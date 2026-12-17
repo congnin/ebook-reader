@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English Ebook Reader</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
+<style>
+:root{font-family:system-ui,sans-serif;color:#202735;background:#f5f3ee}*{box-sizing:border-box}body{margin:0}header{background:#20334b;color:white;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:19px;margin:0}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;background:white;border-bottom:1px solid #ddd}button,input,select,textarea{font:inherit}button,.upload{border:1px solid #bbc6d2;background:white;border-radius:8px;padding:8px 11px;cursor:pointer}button:hover,.upload:hover{background:#eaf2ff}.upload input{display:none}#viewer{height:calc(100dvh - 166px);min-height:330px;background:white;max-width:920px;margin:10px auto;border-radius:12px;box-shadow:0 3px 20px #0001;overflow:hidden}#empty{padding:55px 20px;text-align:center;color:#667}#status{font-size:12px;color:#52616d}#readerControls{display:none;gap:8px;align-items:center}#notePanel{position:fixed;right:12px;bottom:12px;max-width:min(420px,calc(100vw - 24px));width:100%;background:white;padding:16px;border:1px solid #ccd5df;border-radius:14px;box-shadow:0 10px 50px #0003;z-index:20;display:none}#notePanel h2{font-size:18px;margin:0 0 8px}textarea{width:100%;min-height:85px;border:1px solid #bbc6d2;border-radius:8px;padding:10px}#notes{font-size:13px;color:#64748b}#notePanel .actions{display:flex;justify-content:space-between;gap:8px;margin-top:10px}.dark{background:#141a23;color:#eee}.dark #viewer,.dark #notePanel,.dark .toolbar{background:#273142;color:#fff}.dark button{background:#35435a;color:#fff}.dark #status{color:#ddd}
+</style></head>
+<body><header><h1>📖 English Ebook Reader</h1><span id="status">Your book stays in this browser</span></header>
+<div class="toolbar"><label class="upload">📂 Open EPUB <input id="file" type="file" accept=".epub,application/epub+zip"></label>
+<div id="readerControls"><button id="prev" title="Previous page">←</button><button id="next" title="Next page">→</button><button id="smaller">A−</button><button id="larger">A+</button><button id="theme">🌙</button><button id="export">Export notes</button><label class="upload">Import notes<input id="importNotes" type="file" accept=".json"></label></div></div>
+<div id="viewer"><div id="empty"><h2>Open an EPUB to start reading</h2><p>Select text in the book to add a note. Tap a highlighted phrase to see it again.</p><p>Your EPUB and notes are stored locally. No book is uploaded.</p></div></div>
+<section id="notePanel" role="dialog" aria-label="Vocabulary note"><h2 id="phrase"></h2><p id="notes">Add a meaning, example or reminder.</p><textarea id="meaning" placeholder="Meaning, example, context..."></textarea><div class="actions"><button id="close">Close</button><button id="delete">Delete note</button><button id="save">Save note</button></div></section>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const DB_NAME='ebook-reader-v1', STORE='books', NOTES_KEY='ebook-reader-notes-v1';
+let db,book,rendition,currentBookId='',selectedCfi='',selectedPhrase='',fontSize=100,notes={};
+try{notes=JSON.parse(localStorage.getItem(NOTES_KEY)||'{}')}catch{notes={}}
+const setStatus=t=>$('status').textContent=t;
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function dbPut(k,v){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(v,k);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+function dbGet(k){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE);const r=tx.objectStore(STORE).get(k);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function persist(){localStorage.setItem(NOTES_KEY,JSON.stringify(notes))}
+function currentNotes(){return notes[currentBookId]||(notes[currentBookId]={})}
+function keyFor(phrase,cfi){return cfi||phrase.toLowerCase()}
+function openNote(phrase,cfi){selectedPhrase=phrase.trim();selectedCfi=cfi||'';const entry=currentNotes()[keyFor(selectedPhrase,selectedCfi)];$('phrase').textContent=selectedPhrase;$('meaning').value=entry?.meaning||'';$('delete').style.visibility=entry?'visible':'hidden';$('notePanel').style.display='block'}
+function closeNote(){$('notePanel').style.display='none'}
+function highlightNotes(){if(!rendition)return;for(const [cfi,n] of Object.entries(currentNotes())){if(!n.cfi)continue;try{rendition.annotations.highlight(n.cfi,{},()=>openNote(n.phrase,n.cfi),'saved-note',{fill:'#ffe066','fill-opacity':'0.5'})}catch(e){console.warn('Highlight skipped',e)}}}
+async function loadBook(buffer,name){if(book){try{book.destroy()}catch{}}$('empty')?.remove();$('viewer').replaceChildren();currentBookId=name+'-'+buffer.byteLength;book=ePub(buffer);rendition=book.renderTo('viewer',{width:'100%',height:'100%',flow:'paginated',spread:'none'});rendition.on('selected',(cfiRange,contents)=>{const selection=contents.window.getSelection();const phrase=selection?.toString().trim();if(phrase){openNote(phrase,cfiRange);selection.removeAllRanges()}});rendition.on('relocated',location=>{if(location?.start?.cfi){localStorage.setItem('epub-position-'+currentBookId,location.start.cfi)}});const position=localStorage.getItem('epub-position-'+currentBookId);try{await rendition.display(position||undefined)}catch{await rendition.display()}highlightNotes();$('readerControls').style.display='flex';setStatus(name);localStorage.setItem('epub-last',currentBookId);await dbPut(currentBookId,{buffer,name})}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{setStatus('Opening…');await loadBook(await f.arrayBuffer(),f.name)}catch(err){console.error(err);setStatus('Could not open EPUB: '+err.message)}});
+$('prev').onclick=()=>rendition?.prev();$('next').onclick=()=>rendition?.next();
+$('smaller').onclick=()=>{fontSize=Math.max(70,fontSize-10);rendition?.themes.fontSize(fontSize+'%')};
+$('larger').onclick=()=>{fontSize=Math.min(180,fontSize+10);rendition?.themes.fontSize(fontSize+'%')};
+$('theme').onclick=()=>{document.body.classList.toggle('dark');const dark=document.body.classList.contains('dark');rendition?.themes.override('color',dark?'#eee':'#222');rendition?.themes.override('background',dark?'#273142':'#fff')};
+$('save').onclick=()=>{if(!selectedPhrase)return;const cfi=selectedCfi,phrase=selectedPhrase,meaning=$('meaning').value.trim();if(!meaning){alert('Please enter a note.');return}currentNotes()[keyFor(phrase,cfi)]={phrase,meaning,cfi,updatedAt:new Date().toISOString()};persist();highlightNotes();closeNote()};
+$('delete').onclick=()=>{delete currentNotes()[keyFor(selectedPhrase,selectedCfi)];persist();if(selectedCfi)rendition?.annotations.remove(selectedCfi,'highlight');closeNote()};
+$('close').onclick=closeNote;
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ebook-reader-notes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('importNotes').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid notes');notes={...notes,...data};persist();highlightNotes();alert('Notes imported')}catch(err){alert('Import failed: '+err.message)}};
+window.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if(e.key==='ArrowLeft')rendition?.prev();if(e.key==='ArrowRight')rendition?.next()});
+(async()=>{try{db=await openDB();const id=localStorage.getItem('epub-last');if(id){const saved=await dbGet(id);if(saved)await loadBook(saved.buffer,saved.name)}}catch(e){console.error(e);setStatus('Local storage unavailable. You can still try opening an EPUB.')}})();
+</script></body></html>

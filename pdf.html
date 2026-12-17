@@ -96,7 +96,7 @@ async function openBook(buffer,name,id,shouldStore){$('status').textContent='Ope
 let lookupSeq=0,selectedContext='',aiInbox=[],selectionDraft=null,selectionTimer,toastTimer;
 try{aiInbox=JSON.parse(localStorage.getItem('reading-ai-inbox-v1')||'[]');if(!Array.isArray(aiInbox))aiInbox=[]}catch{}
 function updateInbox(){localStorage.setItem('reading-ai-inbox-v1',JSON.stringify(aiInbox));$('inbox').textContent='AI Inbox ('+aiInbox.length+')';cloudNotify()}
-let activeNote=null,activeNoteKey='',detailsExpanded=false,noteEditing=false;
+let activeNote=null,activeNoteKey='',activeNotePage=1,detailsExpanded=false,noteEditing=false;
 function hasBilingual(note){return !!(note?.en?.meaning&&note?.vi?.meaning)}
 function renderNoteContent(){
  const n=activeNote||{},bilingual=hasBilingual(n),lang=prefs.noteLang,translation=bilingual?n[lang]:null;
@@ -110,7 +110,7 @@ function renderNoteContent(){
  $('personalPreview').textContent=n.personalNote?'My note: '+n.personalNote:'';$('personalPreview').hidden=noteEditing||!n.personalNote;
 }
 function setNoteEditing(editing){noteEditing=editing;$('noteEditor').hidden=!editing;$('editNote').hidden=editing;$('save').hidden=!editing;renderNoteContent()}
-function showNote(phrase,existing,key){selected=phrase;activeNoteKey=key||noteKeyFor({book:fileId,page:pageNum,phrase,context:selectedContext,rects});lookupSeq++;activeNote=existing||null;detailsExpanded=false;const meaning=existing?.meaning||'';const bilingual=hasBilingual(existing);$('phrase').textContent=phrase;$('meaning').value=bilingual?(existing.personalNote||''):meaning;$('delete').style.display=existing?'block':'none';$('panel').style.display='block';$('panel').setAttribute('aria-hidden','false');$('noteBackdrop').hidden=false;document.body.classList.add('note-open');$('panel').scrollTop=0;const status=$('autoMeaning');status.classList.toggle('pending',!!existing?.pending);status.textContent=existing?.pending?'⏳ Waiting for AI explanation':bilingual?'':meaning?(existing.legacyLanguage==='vi'?'Vietnamese only · request EN + VI to upgrade':'Saved note · bilingual explanation not available'):'Add a personal note or send to AI Inbox.';$('queueAI').hidden=bilingual||!!existing?.pending;$('queueAI').textContent=meaning?'Get EN + VI':'＋ AI Inbox';$('editNote').textContent=bilingual?'My note':meaning?'Edit note':'Add note';setNoteEditing(!meaning&&!existing?.pending&&!bilingual);if(existing)selectedContext=existing.context||selectedContext;}
+function showNote(phrase,existing,key,notePage=pageNum){selected=phrase;activeNotePage=existing?.page||notePage;activeNoteKey=key||noteKeyFor({book:fileId,page:activeNotePage,phrase,context:selectedContext,rects});lookupSeq++;activeNote=existing||null;detailsExpanded=false;const meaning=existing?.meaning||'';const bilingual=hasBilingual(existing);$('phrase').textContent=phrase;$('meaning').value=bilingual?(existing.personalNote||''):meaning;$('delete').style.display=existing?'block':'none';$('panel').style.display='block';$('panel').setAttribute('aria-hidden','false');$('noteBackdrop').hidden=false;document.body.classList.add('note-open');$('panel').scrollTop=0;const status=$('autoMeaning');status.classList.toggle('pending',!!existing?.pending);status.textContent=existing?.pending?'⏳ Waiting for AI explanation':bilingual?'':meaning?(existing.legacyLanguage==='vi'?'Vietnamese only · request EN + VI to upgrade':'Saved note · bilingual explanation not available'):'Add a personal note or send to AI Inbox.';$('queueAI').hidden=bilingual||!!existing?.pending;$('queueAI').textContent=meaning?'Get EN + VI':'＋ AI Inbox';$('editNote').textContent=bilingual?'My note':meaning?'Edit note':'Add note';setNoteEditing(!meaning&&!existing?.pending&&!bilingual);if(existing)selectedContext=existing.context||selectedContext;}
 $('langEN').onclick=()=>{prefs.noteLang='en';saveSettings();renderNoteContent()};
 $('langVI').onclick=()=>{prefs.noteLang='vi';saveSettings();renderNoteContent()};
 $('moreNote').onclick=()=>{detailsExpanded=!detailsExpanded;renderNoteContent()};
@@ -119,7 +119,7 @@ $('noteBackdrop').addEventListener('click',hideNote);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('panel').style.display==='block')hideNote()});
 function toast(message,undo){clearTimeout(toastTimer);const t=$('toast');t.replaceChildren(document.createTextNode(message));if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{try{undo();toast('Undone')}catch(e){toast('Unable to undo')}};t.append(b)}t.style.display='flex';toastTimer=setTimeout(()=>t.style.display='none',undo?6500:1800)}
 function markQueued(item){
- if(!item?.rects?.length||item.book!==fileId||item.page!==pageNum)return;
+ if(!item?.rects?.length||item.book!==fileId)return;
  const all=bookNotes(),key=noteKeyFor(item,all),existing=all[key];
  if(existing?.meaning){return}
  all[key]={...existing,phrase:item.phrase,meaning:'',context:item.context,page:item.page,rects:item.rects,pending:true,updatedAt:new Date().toISOString()};
@@ -132,7 +132,7 @@ function addToInbox(item){if(!item?.phrase)return false;
  if(!duplicate){aiInbox.push({phrase:item.phrase,context:item.context,page:item.page,book:item.book,noteKey:key,createdAt:new Date().toISOString()});try{updateInbox()}catch(err){aiInbox.pop();throw err}}
  markQueued(request);drawHighlights();return !duplicate
 }
-$('queueAI').onclick=()=>{if(!selected)return;try{const added=addToInbox({phrase:selected,context:selectedContext,page:pageNum,book:fileId,rects});hideNote();toast(added?'✓ Added to AI Inbox':'Already in AI Inbox')}catch(e){toast('Unable to save highlight — please retry')}};
+$('queueAI').onclick=()=>{if(!selected)return;try{const added=addToInbox({phrase:selected,context:selectedContext,page:activeNotePage,book:fileId,rects});hideNote();toast(added?'✓ Added to AI Inbox':'Already in AI Inbox')}catch(e){toast('Unable to save highlight — please retry')}};
 const AI_REPO='congnin/second-brain';
 let checkedInbox=new Set(),githubToken='',githubVerified=false,githubBusy=false;
 const TOKEN_SESSION_KEY='reading-github-token-session-v1',RESULT_DIR='03-Resources/English/reading-tutor';
@@ -184,7 +184,15 @@ $('applySync').onclick=()=>{if(githubBusy)return;try{const raw=$('syncText').val
 updateInbox();
 $('speak').onclick=()=>{if(!selected||!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(selected);u.lang='en-US';u.rate=.85;window.speechSynthesis.speak(u)};
 function hideNote(){lookupSeq++;$('panel').style.display='none';$('panel').setAttribute('aria-hidden','true');$('noteBackdrop').hidden=true;document.body.classList.remove('note-open');if(document.activeElement&&$('panel').contains(document.activeElement))document.activeElement.blur();window.getSelection()?.removeAllRanges()}
-function drawHighlights(){document.querySelectorAll('.highlight').forEach(e=>e.remove());if(!doc||!prefs.highlights)return;for(const [key,n] of Object.entries(bookNotes())){if(n.page!==pageNum)continue;for(const r of n.rects||[]){const el=document.createElement('div');el.className='highlight '+(n.pending?'pending':'saved');Object.assign(el.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});el.title=n.pending?'Waiting for AI: '+n.phrase:n.phrase;el.onclick=()=>{rects=n.rects||[];selectedContext=n.context||'';showNote(n.phrase,n,key);if(n.pending)$('autoMeaning').textContent='⏳ Added to AI Inbox · Waiting for explanation';};$('page').append(el)}}}
+function drawHighlights(){
+ document.querySelectorAll('.highlight').forEach(e=>e.remove());if(!doc||!prefs.highlights)return;
+ const roots=readingMode==='scroll'?[...scrollRendered].map(n=>scrollSlots[n-1]?.querySelector('.scrollPage')).filter(Boolean):[$('page')];
+ for(const root of roots){const rootPage=Number(root.dataset.page)||pageNum;
+  for(const [key,n] of Object.entries(bookNotes())){if(n.page!==rootPage)continue;
+   for(const r of n.rects||[]){const el=document.createElement('div');el.className='highlight '+(n.pending?'pending':'saved');Object.assign(el.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});el.title=n.pending?'Waiting for AI: '+n.phrase:n.phrase;el.onclick=()=>{rects=n.rects||[];selectedContext=n.context||'';setCurrentPage(n.page);showNote(n.phrase,n,key,n.page);if(n.pending)$('autoMeaning').textContent='⏳ Added to AI Inbox · Waiting for explanation';};root.append(el)}
+  }
+ }
+}
 async function render(){if(!doc||!$('libraryScreen').hidden)return;if(rendering){renderPending=true;return}rendering=true;try{do{renderPending=false;if(readingMode==='scroll')await renderContinuous();else{clearContinuous();$('continuousPages').hidden=true;$('page').hidden=false;await renderPage()}}while(renderPending)}finally{rendering=false;updateNav()}}
 async function renderPage(){if(!doc)return;hideSelectionMenu(true);const p=await doc.getPage(pageNum);const main=document.querySelector('main'),style=getComputedStyle(main);const available=Math.max(100,main.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));const natural=p.getViewport({scale:1});scale=available/natural.width*prefs.zoom;const outputScale=Math.min(devicePixelRatio||1,3);const viewport=p.getViewport({scale:scale*outputScale});const cssViewport=p.getViewport({scale});const canvas=$('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width=cssViewport.width+'px';canvas.style.height=cssViewport.height+'px';$('page').style.width=cssViewport.width+'px';$('page').style.height=cssViewport.height+'px';await p.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
 const layer=$('textLayer');layer.replaceChildren();layer.style.width=cssViewport.width+'px';layer.style.height=cssViewport.height+'px';
@@ -315,7 +323,8 @@ window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setT
 // Quick Add: only short, stationary taps on actual text; preserve long-press selection.
 let quickTap=null;
 function wordAtPoint(x,y){
- const layer=$('textLayer');const el=document.elementFromPoint(x,y);if(!el||!layer.contains(el))return null;
+ const el=document.elementFromPoint(x,y),layer=el?.closest?.('.textLayer');if(!layer)return null;
+ const root=layer.parentElement,notePage=Number(root.dataset.page)||pageNum;
  let node,offset;
  if(document.caretPositionFromPoint){const c=document.caretPositionFromPoint(x,y);node=c?.offsetNode;offset=c?.offset}
  else if(document.caretRangeFromPoint){const c=document.caretRangeFromPoint(x,y);node=c?.startContainer;offset=c?.startOffset}
@@ -324,36 +333,56 @@ function wordAtPoint(x,y){
  const words=text.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*/gu);
  for(const m of words){const start=m.index,end=start+m[0].length;if(offset<start||offset>end)continue;
  const r=document.createRange();r.setStart(node,start);r.setEnd(node,end);const b=r.getBoundingClientRect();if(x<b.left-1||x>b.right+1||y<b.top-2||y>b.bottom+2)continue;
- const root=$('page').getBoundingClientRect(),spans=[...layer.querySelectorAll('span')],i=spans.indexOf(span);
+ const bounds=root.getBoundingClientRect(),spans=[...layer.querySelectorAll('span')],i=spans.indexOf(span);
  const context=spans.slice(Math.max(0,i-2),i+3).map(x=>x.textContent).join(' ').slice(0,400);
- const rects=[...r.getClientRects()].filter(v=>v.width>0&&v.height>0).map(v=>({x:(v.left-root.left)/root.width,y:(v.top-root.top)/root.height,w:v.width/root.width,h:v.height/root.height}));
- if(rects.length)return {phrase:m[0],context,rects,page:pageNum,book:fileId};
+ const rects=[...r.getClientRects()].filter(v=>v.width>0&&v.height>0).map(v=>({x:(v.left-bounds.left)/bounds.width,y:(v.top-bounds.top)/bounds.height,w:v.width/bounds.width,h:v.height/bounds.height}));
+ if(rects.length)return {phrase:m[0],context,rects,page:notePage,book:fileId};
  }return null
 }
 function quickSave(item){
  const all=notes[item.book]||(notes[item.book]={}),key=noteKeyFor(item,all),prior=all[key];
- if(prior){rects=prior.rects||item.rects;selectedContext=prior.context||item.context;showNote(item.phrase,prior,key);return}
+ if(prior){rects=prior.rects||item.rects;selectedContext=prior.context||item.context;showNote(item.phrase,prior,key,item.page);return}
  const before=new Set(aiInbox);try{
  const added=addToInbox(item),queued=aiInbox.find(x=>!before.has(x)),mark=all[key];
  toast('✓ Added: '+item.phrase,()=>{if(queued)aiInbox=aiInbox.filter(x=>x!==queued);if(all[key]===mark){delete all[key];saveLocal()}updateInbox();drawHighlights()});
  }catch(e){toast('Unable to save — please retry')}
 }
-$('page').addEventListener('pointerdown',e=>{quickTap=null;if(!prefs.quickAdd||!doc||rendering||!e.isPrimary||e.button!==0||selectionDraft||captureSelection()||$('panel').style.display==='block'||!$('textLayer').contains(e.target))return;quickTap={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),page:pageNum,book:fileId}},{passive:true});
+$('page').addEventListener('pointerdown',e=>{quickTap=null;if(readingMode!=='page'||!prefs.quickAdd||!doc||rendering||!e.isPrimary||e.button!==0||selectionDraft||captureSelection()||$('panel').style.display==='block'||!$('textLayer').contains(e.target))return;quickTap={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),page:pageNum,book:fileId}},{passive:true});
 $('page').addEventListener('pointermove',e=>{if(quickTap&&e.pointerId===quickTap.id&&Math.hypot(e.clientX-quickTap.x,e.clientY-quickTap.y)>10)quickTap=null},{passive:true});
 $('page').addEventListener('pointercancel',()=>{quickTap=null},{passive:true});
 $('page').addEventListener('pointerup',e=>{const t=quickTap;quickTap=null;if(!t||t.id!==e.pointerId||performance.now()-t.time>280||Math.hypot(e.clientX-t.x,e.clientY-t.y)>10||captureSelection()||selectionDraft||t.page!==pageNum||t.book!==fileId||rendering)return;
  const item=wordAtPoint(e.clientX,e.clientY);if(!item)return;setTimeout(()=>{if(prefs.quickAdd&&!rendering&&item.page===pageNum&&item.book===fileId&&!captureSelection()&&!selectionDraft&&$('panel').style.display!=='block')quickSave(item)},60)
 },{passive:true});
+
+let scrollQuickTap=null;
+$('continuousPages').addEventListener('pointerdown',e=>{
+ scrollQuickTap=null;if(readingMode!=='scroll'||!prefs.quickAdd||!doc||rendering||!e.isPrimary||e.button!==0||selectionDraft||captureSelection()||$('panel').style.display==='block'||!e.target.closest?.('.textLayer'))return;
+ const root=e.target.closest('.scrollPage');if(!root)return;
+ scrollQuickTap={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),page:Number(root.dataset.page),book:fileId}
+},{passive:true});
+$('continuousPages').addEventListener('pointermove',e=>{if(scrollQuickTap&&e.pointerId===scrollQuickTap.id&&Math.hypot(e.clientX-scrollQuickTap.x,e.clientY-scrollQuickTap.y)>10)scrollQuickTap=null},{passive:true});
+$('continuousPages').addEventListener('pointercancel',()=>{scrollQuickTap=null},{passive:true});
+$('continuousPages').addEventListener('pointerup',e=>{
+ const t=scrollQuickTap;scrollQuickTap=null;
+ if(!t||t.id!==e.pointerId||performance.now()-t.time>280||Math.hypot(e.clientX-t.x,e.clientY-t.y)>10||captureSelection()||selectionDraft||t.book!==fileId||rendering)return;
+ const item=wordAtPoint(e.clientX,e.clientY);if(!item||item.page!==t.page)return;
+ setTimeout(()=>{if(prefs.quickAdd&&readingMode==='scroll'&&!rendering&&item.book===fileId&&!captureSelection()&&!selectionDraft&&$('panel').style.display!=='block')quickSave(item)},60)
+},{passive:true});
+
 function captureSelection(){
- const sel=window.getSelection(),layer=$('textLayer');if(!doc||!sel||!sel.rangeCount||sel.isCollapsed||!layer.contains(sel.anchorNode)||!layer.contains(sel.focusNode))return null;
+ const sel=window.getSelection();if(!doc||!sel||!sel.rangeCount||sel.isCollapsed)return null;
+ const anchorEl=sel.anchorNode?.nodeType===1?sel.anchorNode:sel.anchorNode?.parentElement;
+ const focusEl=sel.focusNode?.nodeType===1?sel.focusNode:sel.focusNode?.parentElement;
+ const layer=anchorEl?.closest?.('.textLayer');if(!layer||layer!==focusEl?.closest?.('.textLayer'))return null;
+ const root=layer.parentElement,notePage=Number(root.dataset.page)||pageNum;
  const phrase=sel.toString().trim();if(!phrase)return null;
  const spans=[...layer.querySelectorAll('span')];const anchor=sel.anchorNode.nodeType===1?sel.anchorNode:sel.anchorNode.parentElement;const focus=sel.focusNode.nodeType===1?sel.focusNode:sel.focusNode.parentElement;
  const ai=spans.indexOf(anchor.closest('span')),fi=spans.indexOf(focus.closest('span'));
  const context=ai>=0&&fi>=0?spans.slice(Math.max(0,Math.min(ai,fi)-2),Math.max(ai,fi)+3).map(x=>x.textContent).join(' ').slice(0,400):phrase;
- const range=sel.getRangeAt(0),root=$('page').getBoundingClientRect(),bounds=range.getBoundingClientRect();
- const rects=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0).map(r=>({x:(r.left-root.left)/root.width,y:(r.top-root.top)/root.height,w:r.width/root.width,h:r.height/root.height}));
+ const range=sel.getRangeAt(0),rootBounds=root.getBoundingClientRect(),bounds=range.getBoundingClientRect();
+ const rects=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0).map(r=>({x:(r.left-rootBounds.left)/rootBounds.width,y:(r.top-rootBounds.top)/rootBounds.height,w:r.width/rootBounds.width,h:r.height/rootBounds.height}));
  if(!rects.length)return null;
- return {phrase,context,rects,bounds,page:pageNum,book:fileId};
+ return {phrase,context,rects,bounds,page:notePage,book:fileId};
 }
 function hideSelectionMenu(clear=false){clearTimeout(selectionTimer);$('selectionMenu').style.display='none';selectionDraft=null;if(clear)window.getSelection()?.removeAllRanges()}
 function showSelectionMenu(){if($('panel').style.display==='block'){hideSelectionMenu();return}const draft=captureSelection();if(!draft){hideSelectionMenu();return}selectionDraft=draft;const menu=$('selectionMenu'),r=draft.bounds;
@@ -366,18 +395,18 @@ function showSelectionMenu(){if($('panel').style.display==='block'){hideSelectio
 }
 function scheduleSelection(){clearTimeout(selectionTimer);selectionTimer=setTimeout(showSelectionMenu,220)}
 document.addEventListener('selectionchange',scheduleSelection);
-$('textLayer').addEventListener('mouseup',scheduleSelection);
-$('textLayer').addEventListener('touchend',scheduleSelection,{passive:true});
-$('textLayer').addEventListener('contextmenu',e=>{if(captureSelection()){e.preventDefault();scheduleSelection()}});
+$('textLayer').addEventListener('mouseup',scheduleSelection);$('continuousPages').addEventListener('mouseup',scheduleSelection);
+$('textLayer').addEventListener('touchend',scheduleSelection,{passive:true});$('continuousPages').addEventListener('touchend',scheduleSelection,{passive:true});
+$('textLayer').addEventListener('contextmenu',e=>{if(captureSelection()){e.preventDefault();scheduleSelection()}});$('continuousPages').addEventListener('contextmenu',e=>{if(captureSelection()){e.preventDefault();scheduleSelection()}});
 $('selectionMenu').addEventListener('pointerdown',e=>e.preventDefault());
 $('selectionMenu').addEventListener('mousedown',e=>e.preventDefault());
-$('quickAdd').onclick=()=>{const item=selectionDraft;if(!item||item.book!==fileId||item.page!==pageNum)return;try{const added=addToInbox(item);hideSelectionMenu(true);toast(added?'✓ Added to AI Inbox':'Already in AI Inbox')}catch(e){toast('Unable to save — please retry')}};
-$('quickNote').onclick=()=>{const item=selectionDraft;if(!item||item.book!==fileId||item.page!==pageNum)return;hideSelectionMenu(true);selectedContext=item.context;rects=item.rects;showNote(item.phrase,bookNotes()[noteKeyFor(item)],noteKeyFor(item))};
+$('quickAdd').onclick=()=>{const item=selectionDraft;if(!item||item.book!==fileId)return;try{const added=addToInbox(item);hideSelectionMenu(true);toast(added?'✓ Added to AI Inbox':'Already in AI Inbox')}catch(e){toast('Unable to save — please retry')}};
+$('quickNote').onclick=()=>{const item=selectionDraft;if(!item||item.book!==fileId)return;hideSelectionMenu(true);selectedContext=item.context;rects=item.rects;showNote(item.phrase,bookNotes()[noteKeyFor(item)],noteKeyFor(item),item.page)};
 window.addEventListener('scroll',()=>{if(selectionDraft)scheduleSelection()},{passive:true});
 window.addEventListener('resize',()=>{if(selectionDraft)scheduleSelection()});
-document.addEventListener('pointerdown',e=>{if(!$('selectionMenu').contains(e.target)&&!$('textLayer').contains(e.target))hideSelectionMenu()});
-$('save').onclick=()=>{if(!selected)return;const value=$('meaning').value.trim(),key=activeNoteKey||noteKeyFor({book:fileId,page:pageNum,phrase:selected,context:selectedContext,rects}),previous=bookNotes()[key];if(!value&&!hasBilingual(previous))return;bookNotes()[key]={...previous,phrase:selected,context:selectedContext,page:pageNum,rects,...(hasBilingual(previous)?{personalNote:value}:{meaning:value,legacyLanguage:null}),pending:false,updatedAt:new Date().toISOString()};saveLocal();hideNote();drawHighlights()};
-$('delete').onclick=()=>{const key=activeNoteKey||noteKeyFor({book:fileId,page:pageNum,phrase:selected,context:selectedContext,rects});delete bookNotes()[key];saveLocal();const oldLength=aiInbox.length;aiInbox=aiInbox.filter(x=>!(x.book===fileId&&x.page===pageNum&&(x.noteKey===key||(!x.noteKey&&x.phrase===selected&&x.context===selectedContext))));if(oldLength!==aiInbox.length)updateInbox();hideNote();drawHighlights()};$('close').onclick=hideNote;
+document.addEventListener('pointerdown',e=>{if(!$('selectionMenu').contains(e.target)&&!e.target.closest?.('.textLayer'))hideSelectionMenu()});
+$('save').onclick=()=>{if(!selected)return;const value=$('meaning').value.trim(),key=activeNoteKey||noteKeyFor({book:fileId,page:activeNotePage,phrase:selected,context:selectedContext,rects}),previous=bookNotes()[key];if(!value&&!hasBilingual(previous))return;bookNotes()[key]={...previous,phrase:selected,context:selectedContext,page:activeNotePage,rects,...(hasBilingual(previous)?{personalNote:value}:{meaning:value,legacyLanguage:null}),pending:false,updatedAt:new Date().toISOString()};saveLocal();hideNote();drawHighlights()};
+$('delete').onclick=()=>{const key=activeNoteKey||noteKeyFor({book:fileId,page:activeNotePage,phrase:selected,context:selectedContext,rects});delete bookNotes()[key];saveLocal();const oldLength=aiInbox.length;aiInbox=aiInbox.filter(x=>!(x.book===fileId&&x.page===activeNotePage&&(x.noteKey===key||(!x.noteKey&&x.phrase===selected&&x.context===selectedContext))));if(oldLength!==aiInbox.length)updateInbox();hideNote();drawHighlights()};$('close').onclick=hideNote;
 $('export').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}));a.href=url;a.download='pdf-notes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 
 

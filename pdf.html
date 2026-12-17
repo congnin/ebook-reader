@@ -77,7 +77,7 @@ async function showLibrary(){if(openingBook||rendering)return;hideNote();hideSel
  }catch(e){if(req===libraryRequest)list.textContent='Unable to load saved books: '+e.message}}
 $('libraryBtn').onclick=()=>{if(!$('libraryScreen').hidden){if(doc){showReader();render()}return}showLibrary()};
 $('backToReading').onclick=()=>{showReader();render()};
-async function openBook(buffer,name,id,shouldStore){$('status').textContent='Opening…';let stored=true;if(shouldStore){try{await storeBook(id,buffer,name);await storeBook('__last__',new ArrayBuffer(0),id);if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){stored=false;console.warn('PDF cache failed',e)}}doc=await pdfjsLib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;fileId=id;currentBookName=name;currentBookCached=stored;pageNum=Math.max(1,Math.min(doc.numPages,Number(localStorage.getItem('pdf-position-'+id))||1));$('hint').textContent='Swipe left/right to turn pages. Select text to add a note.';await render();localStorage.setItem('pdf-last-book',id);recordReading();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;}
+async function openBook(buffer,name,id,shouldStore){$('status').textContent='Opening…';let stored=true;if(shouldStore){try{await storeBook(id,buffer,name);await storeBook('__last__',new ArrayBuffer(0),id);if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){stored=false;console.warn('PDF cache failed',e)}}doc=await pdfjsLib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;fileId=id;currentBookName=name;currentBookCached=stored;vocabChapterCache.delete(id);pageNum=Math.max(1,Math.min(doc.numPages,Number(localStorage.getItem('pdf-position-'+id))||1));$('hint').textContent='Swipe left/right to turn pages. Select text to add a note.';await render();localStorage.setItem('pdf-last-book',id);recordReading();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;}
 let lookupSeq=0,selectedContext='',aiInbox=[],selectionDraft=null,selectionTimer,toastTimer;
 try{aiInbox=JSON.parse(localStorage.getItem('reading-ai-inbox-v1')||'[]');if(!Array.isArray(aiInbox))aiInbox=[]}catch{}
 function updateInbox(){localStorage.setItem('reading-ai-inbox-v1',JSON.stringify(aiInbox));$('inbox').textContent='AI Inbox ('+aiInbox.length+')';cloudNotify()}
@@ -326,7 +326,7 @@ async function openVocabPage(book,page){
   $('vocabScreen').hidden=true;showReader();
   if(book!==fileId||!doc)await openBook(cached.buffer,cached.name,book,false);
   pageNum=Math.min(Math.max(1,page),doc.numPages);await render();window.scrollTo(0,0);document.querySelector('main').scrollLeft=0
- }catch(e){toast('Unable to open page: '+e.message)}
+ }catch(e){$('vocabSummary').textContent='Unable to open page: '+e.message;toast('Unable to open page: '+e.message)}
  finally{openingBook=false}
 }
 $('vocabBtn').onclick=()=>{

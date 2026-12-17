@@ -238,7 +238,7 @@ const CLOUD_PATH='01-Projects/My-Reading-Space/cloud-state-v1.json';
 const CLOUD_LOCAL='reader-cloud-replica-v1',CLOUD_DEVICE='reader-cloud-device-v1',CLOUD_AUTO='reader-cloud-auto-v1';
 const emptyCloud=()=>({version:1,records:{},conflicts:{}});
 const plain=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
-const safeKey=x=>typeof x==='string'&&x.length>0&&x.length<2048&&!['__proto__','prototype','constructor'].includes(x);
+const safeKey=x=>typeof x==='string'&&x.length>0&&x.length<12000&&!['__proto__','prototype','constructor'].includes(x);
 const canonical=x=>JSON.stringify(x,(_k,v)=>plain(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const equalCloud=(a,b)=>canonical(a)===canonical(b);
 const idKey=(...parts)=>JSON.stringify(parts);
@@ -252,8 +252,8 @@ function validateCloud(data){
   if(!Array.isArray(p)||!p.every(safeKey)||!['note','inbox','progress'].includes(p[0])||p.length!==(p[0]==='note'?3:2)||!plain(r)||!safeKey(r.rev)||!Number.isFinite(r.at)||r.at<0||!Array.isArray(r.ancestors)||r.ancestors.length>24||!r.ancestors.every(safeKey))throw Error('Invalid cloud record');
   if(r.value===null)continue;const v=r.value;
   if(!plain(v))throw Error('Invalid cloud value');
-  if(p[0]==='note'&&(!safeKey(v.phrase)||!Number.isInteger(v.page)||v.page<1||!Array.isArray(v.rects)||!v.rects.every(q=>plain(q)&&['x','y','w','h'].every(k=>Number.isFinite(q[k])))||p[2]!==v.page+':'+v.phrase))throw Error('Invalid note record');
-  if(p[0]==='inbox'&&(v.id!==p[1]||!safeKey(v.book)||!safeKey(v.phrase)||!Number.isInteger(v.page)||v.page<1))throw Error('Invalid inbox record');
+  if(p[0]==='note'&&((typeof v.phrase!=='string'||!v.phrase.length)||!Number.isInteger(v.page)||v.page<1||!Array.isArray(v.rects)||!v.rects.every(q=>plain(q)&&['x','y','w','h'].every(k=>Number.isFinite(q[k])))||p[2]!==v.page+':'+v.phrase))throw Error('Invalid note record');
+  if(p[0]==='inbox'&&(v.id!==p[1]||!safeKey(v.book)||typeof v.phrase!=='string'||!v.phrase.length||!Number.isInteger(v.page)||v.page<1))throw Error('Invalid inbox record');
   if(p[0]==='progress'&&(!Number.isInteger(v.page)||v.page<1||!Number.isInteger(v.total)||v.total<v.page||typeof v.name!=='string'||!Number.isFinite(v.progressAt)))throw Error('Invalid reading position');
  }
  return data
@@ -262,7 +262,7 @@ function cloudStatus(msg,state=''){ $('cloudStatus').textContent='Cloud: '+msg;$
 function cloudNotify(){if(!cloudReady||cloudApplying||cloudCapturing)return;try{captureCloud()}catch(e){cloudStatus('local backup error: '+e.message,'error');return}if(!cloudAuto||!githubToken){cloudStatus('local changes · use Cloud Sync');return}clearTimeout(cloudTimer);cloudStatus('local changes · waiting to sync');cloudTimer=setTimeout(()=>runCloud(false),9000)}
 function cloudSafe(){return !openingBook&&!rendering&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()&&!($('toast').style.display!=='none'&&$('toast').querySelector('button'))}
 function localCloudValues(){
- ensureInboxIds();const out={};for(const [book,items] of Object.entries(notes))for(const [key,n] of Object.entries(items||{})){if(n&&Array.isArray(n.rects))out[idKey('note',book,key)]={value:n,at:Date.parse(n.updatedAt)||0}}
+ ensureInboxIds();const out={};for(const [book,items] of Object.entries(notes))for(const [key,n] of Object.entries(items||{})){if(!plain(n))throw Error('Invalid local note; export a backup before syncing');out[idKey('note',book,key)]={value:{...n,rects:Array.isArray(n.rects)?n.rects:[]},at:Date.parse(n.updatedAt)||0}}
  for(const item of aiInbox)out[idKey('inbox',item.id)]={value:item,at:Date.parse(item.createdAt)||0};
  for(const [book,h] of Object.entries(readingHistory)){if(!h||!Number.isInteger(h.page)||!Number.isInteger(h.total)||h.total<h.page||h.page<1)continue;const at=h.progressAt??h.lastRead??0;out[idKey('progress',book)]={value:{name:h.name,page:h.page,total:h.total,progressAt:at},at}}
  return out

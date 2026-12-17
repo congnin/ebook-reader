@@ -243,7 +243,7 @@ const canonical=x=>JSON.stringify(x,(_k,v)=>plain(v)?Object.fromEntries(Object.k
 const equalCloud=(a,b)=>canonical(a)===canonical(b);
 const idKey=(...parts)=>JSON.stringify(parts);
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
-let cloudDevice=uid(),cloudState=emptyCloud(),cloudAuto=false,cloudTimer=null,cloudRunning=false,cloudApplying=false,cloudLast=0;
+let cloudDevice=uid(),cloudState=emptyCloud(),cloudAuto=false,cloudTimer=null,cloudRunning=false,cloudApplying=false,cloudCapturing=false,cloudLast=0;
 try{cloudDevice=localStorage.getItem(CLOUD_DEVICE)||cloudDevice;localStorage.setItem(CLOUD_DEVICE,cloudDevice);cloudAuto=localStorage.getItem(CLOUD_AUTO)==='1';const saved=localStorage.getItem(CLOUD_LOCAL);if(saved){const parsed=JSON.parse(saved);cloudState=validateCloud(parsed)}}catch(e){console.warn('Cloud local metadata unavailable',e)}
 function validateCloud(data){
  if(!plain(data)||data.version!==1||!plain(data.records)||!plain(data.conflicts))throw Error('Unsupported cloud state format');
@@ -259,8 +259,8 @@ function validateCloud(data){
  return data
 }
 function cloudStatus(msg,state=''){ $('cloudStatus').textContent='Cloud: '+msg;$('cloudBtn').dataset.state=state;$('cloudBtn').textContent=cloudRunning?'☁ Syncing…':'☁ Cloud Sync';$('cloudBtn').disabled=cloudRunning}
-function cloudNotify(){if(!cloudReady||cloudApplying||!cloudAuto||!githubToken)return;clearTimeout(cloudTimer);cloudStatus('local changes · waiting to sync');cloudTimer=setTimeout(()=>runCloud(false),9000)}
-function cloudSafe(){return !openingBook&&!rendering&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()&&!$('toast').querySelector('button')}
+function cloudNotify(){if(!cloudReady||cloudApplying||cloudCapturing)return;try{captureCloud()}catch(e){cloudStatus('local backup error: '+e.message,'error');return}if(!cloudAuto||!githubToken){cloudStatus('local changes · use Cloud Sync');return}clearTimeout(cloudTimer);cloudStatus('local changes · waiting to sync');cloudTimer=setTimeout(()=>runCloud(false),9000)}
+function cloudSafe(){return !openingBook&&!rendering&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()&&!($('toast').style.display!=='none'&&$('toast').querySelector('button'))}
 function localCloudValues(){
  ensureInboxIds();const out={};for(const [book,items] of Object.entries(notes))for(const [key,n] of Object.entries(items||{})){if(n&&Array.isArray(n.rects))out[idKey('note',book,key)]={value:n,at:Date.parse(n.updatedAt)||0}}
  for(const item of aiInbox)out[idKey('inbox',item.id)]={value:item,at:Date.parse(item.createdAt)||0};
@@ -268,16 +268,16 @@ function localCloudValues(){
  return out
 }
 function captureCloud(){
- const current=localCloudValues(),records={...cloudState.records};
- for(const [key,item] of Object.entries(current)){const old=records[key];if(old&&equalCloud(old.value,item.value))continue;const at=old?Math.max(Date.now(),old.at+1,item.at):Math.max(0,item.at);records[key]={rev:cloudDevice+':'+uid(),at,ancestors:old?[old.rev,...old.ancestors].slice(0,24):[],value:JSON.parse(JSON.stringify(item.value))}}
+ cloudCapturing=true;try{const current=localCloudValues(),records={...cloudState.records};
+ for(const [key,item] of Object.entries(current)){const old=records[key];if(old&&equalCloud(old.value,item.value))continue;const at=old?Math.max(old.at+1,item.at):Math.max(0,item.at);records[key]={rev:cloudDevice+':'+uid(),at,ancestors:old?[old.rev,...old.ancestors].slice(0,24):[],value:JSON.parse(JSON.stringify(item.value))}}
  for(const [key,old] of Object.entries(records))if(old.value!==null&&!Object.hasOwn(current,key)){records[key]={rev:cloudDevice+':'+uid(),at:Math.max(Date.now(),old.at+1),ancestors:[old.rev,...old.ancestors].slice(0,24),value:null}}
- const next=validateCloud({version:1,records,conflicts:cloudState.conflicts});localStorage.setItem(CLOUD_LOCAL,JSON.stringify(next));cloudState=next;return next
+ const next=validateCloud({version:1,records,conflicts:cloudState.conflicts});localStorage.setItem(CLOUD_LOCAL,JSON.stringify(next));cloudState=next;return next}finally{cloudCapturing=false}
 }
 function mergeCloud(a,b){
  const records={},conflicts={...a.conflicts,...b.conflicts};
  for(const key of new Set([...Object.keys(a.records),...Object.keys(b.records)])){
   const x=a.records[key],y=b.records[key];if(!x||!y){records[key]=x||y;continue}
-  if(x.rev===y.rev){records[key]=x;continue}
+  if(x.rev===y.rev){records[key]=equalCloud(x.ancestors,y.ancestors)?x:{...x,ancestors:[...new Set([...x.ancestors,...y.ancestors])].sort().slice(0,24)};continue}
   if(x.ancestors.includes(y.rev)){records[key]=x;continue}
   if(y.ancestors.includes(x.rev)){records[key]=y;continue}
   const winner=x.at>y.at||(x.at===y.at&&x.rev>y.rev)?x:y,loser=winner===x?y:x;
@@ -285,7 +285,7 @@ function mergeCloud(a,b){
    const conflictKey=idKey(key,...[x.rev,y.rev].sort());if(!Object.hasOwn(conflicts,conflictKey))conflicts[conflictKey]={recordKey:key,kept:winner,other:loser}
   }
   // A merged record acknowledges both branches; deterministic across devices.
-  records[key]={...winner,ancestors:[...new Set([...winner.ancestors,loser.rev,...loser.ancestors])].slice(0,24)}
+  records[key]={...winner,ancestors:[...new Set([loser.rev,...winner.ancestors,...loser.ancestors])].slice(0,24)}
  }
  return {version:1,records,conflicts}
 }

@@ -31,7 +31,7 @@ let prefs={highlights:true,swipe:true,zoom:1,noteLang:"en",quickAdd:false};
 const READER_MODE_KEY='pdf-reader-mode-v1';
 const desktopReader=matchMedia('(hover: hover) and (pointer: fine)').matches&&innerWidth>=720;
 let readingMode=localStorage.getItem(READER_MODE_KEY);
-if(readingMode!=='scroll'&&readingMode!=='page')readingMode='page'; // enable desktop default after note regression checks
+if(readingMode!=='scroll'&&readingMode!=='page')readingMode=desktopReader?'scroll':'page';
 
 try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');if(typeof saved.quickAdd==='boolean')prefs.quickAdd=saved.quickAdd;if(saved.noteLang==='vi'||saved.noteLang==='en')prefs.noteLang=saved.noteLang;if(typeof saved.highlights==='boolean')prefs.highlights=saved.highlights;if(typeof saved.swipe==='boolean')prefs.swipe=saved.swipe;if(Number.isFinite(saved.zoom))prefs.zoom=Math.max(.65,Math.min(3,saved.zoom))}catch{}
 function syncSettings(){$('readingModeSetting').value=readingMode;$('modeBtn').textContent=readingMode==='scroll'?'↕ Scroll':'▣ Page';$('swipeSetting').disabled=readingMode==='scroll';$('quickMode').textContent=prefs.quickAdd?'⚡ Quick Add on':'⚡ Quick Add off';$('quickMode').setAttribute('aria-pressed',String(prefs.quickAdd));$('quickModeSetting').checked=prefs.quickAdd;const h=$('toggleHighlights');h.textContent=prefs.highlights?'Highlight on':'Highlight off';h.setAttribute('aria-pressed',String(prefs.highlights));$('highlightSetting').checked=prefs.highlights;$('swipeSetting').checked=prefs.swipe;$('fitWidth').setAttribute('aria-pressed',String(prefs.zoom===1));$('page').classList.toggle('zoomed',prefs.zoom>1.001)}
@@ -227,7 +227,7 @@ async function ensureScrollPage(n,token){
   const p=await pdf.getPage(n);
   if(token!==scrollToken||doc!==pdf||readingMode!=='scroll')return;
   const natural=p.getViewport({scale:1}),zoom=scrollWidth/natural.width;
-  const css=p.getViewport({scale:zoom}),pixel=Math.min(devicePixelRatio||1,1.75),viewport=p.getViewport({scale:zoom*pixel});
+  const css=p.getViewport({scale:zoom}),pixel=Math.min(devicePixelRatio||1,1.75,Math.sqrt(6000000/(css.width*css.height))),viewport=p.getViewport({scale:zoom*pixel});
   const root=slot.querySelector('.scrollPage');
   root.style.width=css.width+'px';root.style.height=css.height+'px';
   const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width=css.width+'px';canvas.style.height=css.height+'px';
@@ -299,7 +299,7 @@ $('navPrev').onclick=()=>turnPage(-1);$('navNext').onclick=()=>turnPage(1);
 $('pageSlider').oninput=e=>{$('navLabel').textContent=e.target.value+' / '+(doc?.numPages||0)};
 $('pageSlider').onchange=e=>{const n=Number(e.target.value);if(!doc||rendering)return;if(readingMode==='scroll')scrollToReaderPage(n);else{pageNum=n;void render()}};
 $('minus').onclick=()=>setZoom(prefs.zoom-.15);$('plus').onclick=()=>setZoom(prefs.zoom+.15);
-// Mac/desktop: leave horizontal trackpad gestures to the browser; use keyboard and navigation bar.
+// Mac/desktop: leave horizontal trackpad gestures to the browser; use native vertical scrolling, keyboard and navigation bar.
 function canNavigateReader(){
  return !!doc&&!rendering&&!openingBook&&$('libraryScreen').hidden&&$('aiScreen').hidden
  &&$('vocabScreen').hidden&&$('helpScreen').hidden&&$('readerSettings').hidden

@@ -343,7 +343,7 @@ $('file').onchange=async e=>{const f=e.target.files[0];if(!f||openingBook||rende
 (async()=>{try{let id=localStorage.getItem('pdf-last-book');if(!id){const marker=await retrieveBook('__last__');id=marker?.name}if(!id){await showLibrary();return}const saved=await retrieveBook(id);if(saved){await openBook(saved.buffer,saved.name,id,false)}else{$('status').textContent='⚠ Book cache missing · Reopen PDF';$('hint').textContent='The browser no longer has the saved PDF. Please reopen it once in Chrome (not the in-app browser).'}}catch(e){console.warn('Restore failed',e);$('status').textContent='⚠ Restore failed · Reopen PDF';$('hint').textContent='Unable to restore local book: '+e.message}})();
 function updateNav(){
  const visible=!!doc&&$('libraryScreen').hidden;document.body.classList.toggle('reader-active',visible);$('toolbarToggle').hidden=!visible;$('readingNav').hidden=!visible;if(!visible)return;
- $('pageSlider').max=String(doc.numPages);$('pageSlider').value=String(pageNum);$('navLabel').textContent=pageNum+' / '+doc.numPages;
+ $('pageSlider').max=String(doc.numPages);$('pageSlider').value=String(pageNum);const pageText=pageNum+' / '+doc.numPages;$('navLabel').textContent=pageText;$('counter').textContent=pageText;
  $('navPrev').disabled=pageNum<=1;$('navNext').disabled=pageNum>=doc.numPages
 }
 async function turnPage(delta){if(!doc||rendering)return;const next=pageNum+delta;if(next<1||next>doc.numPages)return;hideNote();if(readingMode==='scroll'){scrollToReaderPage(next);return}pageNum=next;localStorage.setItem('pdf-position-'+fileId,String(pageNum));await render();window.scrollTo(0,0);document.querySelector('main').scrollLeft=0}

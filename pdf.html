@@ -36,6 +36,15 @@ body.reader-active[data-toolbar="hide"]>header{display:none}
 .shelfItem .missing{color:#89540d}
 .shelfNotes{background:#edf4fc;color:#214d78;border:none;border-radius:10px;padding:12px 9px;white-space:nowrap;font-size:13px}
 @media(max-width:480px){.shelfItem .bookIcon,.shelfItem .bookArrow{display:none}}
+.bookOptions{background:transparent;border:0;color:#264367;font-size:24px;min-width:36px;min-height:44px;padding:0}
+.editions{margin:0 0 16px;padding:0 10px 8px;border-left:3px solid #a6bedb}
+.editions summary{cursor:pointer;color:#2d537f;padding:6px;font-weight:600;font-size:13px}
+.manageBook{width:min(360px,90vw);border:none;border-radius:18px;padding:20px;color:#20334b;overflow-wrap:anywhere}
+.manageBook::backdrop{background:#14294280}
+.manageBook h3{margin:0;font-size:17px}.manageBook p{font-size:13px;color:#526880}
+.manageBook button{display:block;width:100%;border:none;padding:14px 8px;margin-top:8px;border-radius:10px;background:#eef4fc;color:#214d78}
+.manageBook button.danger{color:#a51d2a;background:#fff0f0}
+@media(max-width:420px){.shelfItem{gap:3px;padding-right:4px}.shelfNotes{padding:12px 6px}}
 </style></head><body><header><div class="brand"><button id="libraryBtn" type="button" aria-label="Open recent books">☰ Library</button><strong>📖 My Reading Space</strong></div><button id="vocabBtn" type="button" title="Vocabulary by book, chapter and page">📚 Vocabulary</button><button id="cloudBtn" type="button" title="Sync reading data with private Second Brain">☁ Cloud Sync</button><button id="helpBtn" aria-label="Hướng dẫn sử dụng">? Help</button><label class="file">＋ Open PDF<input id="file" type="file" accept=".pdf,application/pdf"></label><div class="controls"><button id="prev" aria-label="Previous page">‹</button><span id="counter">0 / 0</span><button id="next" aria-label="Next page">›</button><button id="minus" aria-label="Zoom out">−</button><button id="fitWidth" title="Fit page to screen width" aria-pressed="true">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="toggleHighlights" aria-pressed="true">Highlight on</button><button id="quickMode" aria-pressed="false" title="Tap a word to save it">⚡ Quick Add off</button><button id="modeBtn" type="button" title="Switch reading mode">▣ Page</button><button id="settingsBtn" aria-label="Reading settings">⚙</button><button id="export">↓ Notes</button><button id="inbox">AI Inbox (0)</button></div><span id="cloudStatus" role="status" aria-live="polite">Cloud: not synced</span><span id="status">Your books stay on this device</span></header><button id="toolbarToggle" type="button" aria-label="Change toolbar display" title="Toolbar: Max → Min → Hide → Max" hidden>▤ Min</button><aside id="readerSettings" hidden aria-label="Reading settings"><strong>Reading settings</strong><label>Auto cloud sync <input id="autoCloud" type="checkbox"></label><button id="cloudBackup" type="button">Export cloud backup / conflicts</button><p class="aiSmall">Cloud Sync saves notes, highlights, AI Inbox and reading progress. PDF files, token and device settings stay local.</p><label>Quick Add <input id="quickModeSetting" type="checkbox"></label><label>Show highlights <input id="highlightSetting" type="checkbox"></label><label>Toolbar display <select id="toolbarDisplaySetting" aria-label="Toolbar display"><option value="max">Max · Full</option><option value="min">Min · Compact</option><option value="hide">Hide · Focus</option></select></label><p class="aiSmall">The floating toolbar button stays visible even when hidden.</p><label>Reading mode <select id="readingModeSetting" aria-label="Reading mode"><option value="scroll">↕ Continuous Scroll</option><option value="page">▣ Page Mode</option></select></label><label>Swipe to turn pages (Page Mode) <input id="swipeSetting" type="checkbox"></label><button id="resetWidth">Fit screen width</button> <button id="closeSettings">Done</button><p style="font-size:12px;color:#64748b;margin-bottom:0">Settings are saved on this device.</p></aside><section id="libraryScreen" hidden aria-label="My library"><div class="libraryHead"><div><h2>My Library</h2><p>All books · newest first</p></div><button id="backToReading">Continue reading →</button></div><div id="libraryList" aria-live="polite"></div><label class="libraryOpen" for="file">＋ Open another PDF</label><p class="libraryFoot">Cloud Sync restores your library, notes and progress. PDFs stay on this device. Choose Locate PDF to reconnect a book.</p></section><section id="vocabScreen" hidden aria-label="Vocabulary by book and page">
  <div class="vocabWrap">
   <div class="vocabHead"><div><h2>📚 My Vocabulary</h2><p>Book → PDF bookmark → Page · repeated words keep their own contexts</p></div><button id="closeVocab" type="button">← Back</button></div>
@@ -49,7 +58,7 @@ body.reader-active[data-toolbar="hide"]>header{display:none}
 <div class="helpStep"><span class="helpNum">4</span><div><strong>Nhận kết quả</strong><p>Sau khi ChatGPT lưu JSON vào second-brain, nhấn <b>AI Inbox → Sync results</b>. Kết quả được lấy và áp dụng trực tiếp. Nếu chưa kết nối GitHub, chọn Manual options → Import JSON để nhập file thủ công.</p></div></div>
 <div class="helpStep"><span class="helpNum">5</span><div><strong>Đọc tiếp và ôn từ</strong><p>Highlight có kết quả chuyển sang xanh lá. Chạm vào đoạn đã đánh dấu để xem nghĩa ngắn bằng tiếng Anh (mặc định). Chọn Tiếng Việt để đổi ngôn ngữ và More details để xem ngữ cảnh, cách dùng, ví dụ. Với ghi chú cũ, chọn Get EN + VI để gửi lại yêu cầu song ngữ.</p></div></div>
 <div class="helpLegend"><span style="background:#ffedaa">Vàng · Chờ AI</span><span style="background:#c7edcf">Xanh · Có nghĩa</span></div></div>
-<div class="helpCard"><h3>📚 Đọc và quản lý sách</h3><div class="helpStep"><span class="helpNum">✓</span><div><strong>Library</strong><p>Mở PDF hoặc chọn sách đã đọc, sắp xếp theo lần đọc gần nhất. Nhấn Notes để xem và sửa ghi chú kể cả khi máy chưa có PDF. Nhấn Locate PDF để chọn lại sách.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Điều khiển đọc</strong><p>Mac: chọn Continuous Scroll để cuộn dọc bằng trackpad, dùng ← / → để nhảy trang; Space / Shift+Space cuộn tiếp/lùi. Điện thoại: Page Mode để vuốt ngang. Toolbar có Max / Min / Hide trong Settings; nút nổi ở góc trên bên phải luôn hiện để chuyển Max → Min → Hide → Max, kể cả khi ẩn toolbar. Dùng Fit để vừa chiều rộng màn hình, Highlight on/off để bật tắt màu và ⚙ để lưu cài đặt.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Ghi chú thủ công</strong><p>Chọn văn bản → Note → nhập nghĩa → Save note. Nhấn loa để nghe phát âm.</p></div></div></div><div class="helpCard"><h3>☁ Đồng bộ giữa các thiết bị</h3><p>1. Cấp Contents: Read and write cho token fine-grained, giới hạn second-brain. 2. Kết nối GitHub và nhấn Cloud Sync trên máy đang có ghi chú; chờ thông báo Synced. 3. Trên máy mới, kết nối GitHub rồi nhấn Cloud Sync, chọn Library → Locate PDF và mở đúng bản PDF. Tên file có thể khác nếu máy cũ đã đồng bộ mã SHA-256. Sau lần đầu thành công, Auto cloud sync được bật; có thể tắt trong Settings. Đồng bộ khi tab mở, có mạng và còn token. Không đóng tab trước khi thấy Synced. Nếu hai máy sửa cùng note, phiên bản mới hơn được dùng và bản khác được giữ trong backup/conflicts. PDF, token và cài đặt giao diện không đồng bộ.</p></div><div class="helpNotice"><b>Lưu ý:</b> Hiện ChatGPT không chạy dịch tự động khi gửi issue. Bạn cần chủ động yêu cầu ChatGPT xử lý rồi nhấn Sync results. Token dùng để gửi/đọc dữ liệu GitHub và ghi metadata nếu bật Cloud Sync, không tự kích hoạt ChatGPT. Chỉ nội dung được chọn và ngữ cảnh đi vào issue private, không phải toàn bộ PDF. Không cần API key. Giữ dữ liệu trình duyệt để bảo toàn sách và ghi chú.</div></div></section><div id="selectionMenu" role="toolbar" aria-label="Selected text actions"><button id="quickAdd" type="button">＋ Add</button><button id="quickNote" type="button">Note</button></div><div id="toast" role="status" aria-live="polite"></div><div id="noteBackdrop" hidden></div><section id="panel" role="dialog" aria-modal="true" aria-labelledby="phrase" aria-hidden="true"><div class="noteHandle" aria-hidden="true"></div><div class="noteHeader"><div class="noteTitle"><span class="noteEyebrow">VOCABULARY</span><h3 id="phrase"></h3></div><button id="speak" type="button" class="noteIcon" aria-label="Listen">🔊</button><button id="close" type="button" class="noteIcon" aria-label="Close note">×</button></div><div id="autoMeaning" class="noteStatus" role="status"></div><div id="noteLanguage" class="noteLanguages" role="group" aria-label="Explanation language" hidden><button id="langEN" type="button" aria-pressed="true">English</button><button id="langVI" type="button" aria-pressed="false">Tiếng Việt</button></div><div id="noteIPA" class="noteIPA" hidden></div><div id="notePreview" class="notePreview" hidden></div><button id="moreNote" type="button" class="noteMore" aria-expanded="false" hidden>More details ▾</button><div id="noteDetails" class="noteDetails" hidden></div><div id="personalPreview" class="notePersonal" hidden></div><div id="noteEditor" hidden><label for="meaning">Your note</label><textarea id="meaning" placeholder="Meaning, usage or example…" rows="4"></textarea></div><footer class="noteActions"><button id="delete" type="button" class="noteDelete">Delete</button><button id="queueAI" type="button" class="noteSecondary">＋ AI Inbox</button><button id="editNote" type="button" class="notePrimary" hidden>Edit note</button><button id="save" type="button" class="notePrimary">Save note</button></footer></section>
+<div class="helpCard"><h3>📚 Đọc và quản lý sách</h3><div class="helpStep"><span class="helpNum">✓</span><div><strong>Library</strong><p>Mở PDF hoặc chọn sách đã đọc, sắp xếp theo lần đọc gần nhất. Nhấn Notes để xem và sửa ghi chú kể cả khi máy chưa có PDF. Nhấn Locate PDF để chọn lại sách. Nhấn ⋮ để đổi tên, gỡ PDF trên máy hoặc xóa sách kèm ghi chú khi đồng bộ. Mục Compare hiện các bản trùng tên.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Điều khiển đọc</strong><p>Mac: chọn Continuous Scroll để cuộn dọc bằng trackpad, dùng ← / → để nhảy trang; Space / Shift+Space cuộn tiếp/lùi. Điện thoại: Page Mode để vuốt ngang. Toolbar có Max / Min / Hide trong Settings; nút nổi ở góc trên bên phải luôn hiện để chuyển Max → Min → Hide → Max, kể cả khi ẩn toolbar. Dùng Fit để vừa chiều rộng màn hình, Highlight on/off để bật tắt màu và ⚙ để lưu cài đặt.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Ghi chú thủ công</strong><p>Chọn văn bản → Note → nhập nghĩa → Save note. Nhấn loa để nghe phát âm.</p></div></div></div><div class="helpCard"><h3>☁ Đồng bộ giữa các thiết bị</h3><p>1. Cấp Contents: Read and write cho token fine-grained, giới hạn second-brain. 2. Kết nối GitHub và nhấn Cloud Sync trên máy đang có ghi chú; chờ thông báo Synced. 3. Trên máy mới, kết nối GitHub rồi nhấn Cloud Sync, chọn Library → Locate PDF và mở đúng bản PDF. Tên file có thể khác nếu máy cũ đã đồng bộ mã SHA-256. Sau lần đầu thành công, Auto cloud sync được bật; có thể tắt trong Settings. Đồng bộ khi tab mở, có mạng và còn token. Không đóng tab trước khi thấy Synced. Nếu hai máy sửa cùng note, phiên bản mới hơn được dùng và bản khác được giữ trong backup/conflicts. PDF, token và cài đặt giao diện không đồng bộ.</p></div><div class="helpNotice"><b>Lưu ý:</b> Hiện ChatGPT không chạy dịch tự động khi gửi issue. Bạn cần chủ động yêu cầu ChatGPT xử lý rồi nhấn Sync results. Token dùng để gửi/đọc dữ liệu GitHub và ghi metadata nếu bật Cloud Sync, không tự kích hoạt ChatGPT. Chỉ nội dung được chọn và ngữ cảnh đi vào issue private, không phải toàn bộ PDF. Không cần API key. Giữ dữ liệu trình duyệt để bảo toàn sách và ghi chú.</div></div></section><div id="selectionMenu" role="toolbar" aria-label="Selected text actions"><button id="quickAdd" type="button">＋ Add</button><button id="quickNote" type="button">Note</button></div><div id="toast" role="status" aria-live="polite"></div><div id="noteBackdrop" hidden></div><section id="panel" role="dialog" aria-modal="true" aria-labelledby="phrase" aria-hidden="true"><div class="noteHandle" aria-hidden="true"></div><div class="noteHeader"><div class="noteTitle"><span class="noteEyebrow">VOCABULARY</span><h3 id="phrase"></h3></div><button id="speak" type="button" class="noteIcon" aria-label="Listen">🔊</button><button id="close" type="button" class="noteIcon" aria-label="Close note">×</button></div><div id="autoMeaning" class="noteStatus" role="status"></div><div id="noteLanguage" class="noteLanguages" role="group" aria-label="Explanation language" hidden><button id="langEN" type="button" aria-pressed="true">English</button><button id="langVI" type="button" aria-pressed="false">Tiếng Việt</button></div><div id="noteIPA" class="noteIPA" hidden></div><div id="notePreview" class="notePreview" hidden></div><button id="moreNote" type="button" class="noteMore" aria-expanded="false" hidden>More details ▾</button><div id="noteDetails" class="noteDetails" hidden></div><div id="personalPreview" class="notePersonal" hidden></div><div id="noteEditor" hidden><label for="meaning">Your note</label><textarea id="meaning" placeholder="Meaning, usage or example…" rows="4"></textarea></div><footer class="noteActions"><button id="delete" type="button" class="noteDelete">Delete</button><button id="queueAI" type="button" class="noteSecondary">＋ AI Inbox</button><button id="editNote" type="button" class="notePrimary" hidden>Edit note</button><button id="save" type="button" class="notePrimary">Save note</button></footer></section>
 <script type="module">
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
@@ -144,8 +153,105 @@ const HISTORY_KEY='pdf-reading-history-v1';
 let readingHistory={};try{const parsed=JSON.parse(localStorage.getItem(HISTORY_KEY)||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))readingHistory=parsed}catch{}
 let currentBookName='',openingBook=false,libraryRequest=0;
 function libraryIds(keys=[]){
+ keys=[...keys].filter(id=>!removedBook(id));
  return [...new Set([...keys,...Object.keys(readingHistory),...Object.keys(notes).filter(k=>vocabEntries(k).length),...aiInbox.map(i=>i.book)])].filter(k=>typeof k==='string'&&k&&k!=='__last__')
 }
+function removedBook(id,state=cloudState){
+ return state.records[idKey('progress',id)]?.value===null
+}
+function titleKey(name){
+ return name.normalize('NFKC').replace(/\.pdf$/i,'').replace(/\s*\(\d+\)$/,'').trim().replace(/\s+/g,' ').toLowerCase()
+}
+function editionInfo(id){
+ const bytes=Number(id.match(/-(\d+)$/)?.[1]),h=readingHistory[id];
+ return [bytes?(bytes/1000000).toFixed(2)+' MB':'',h?.sha256?.slice(0,8),vocabEntries(id).length+' notes'].filter(Boolean).join(' · ')
+}
+function groupEditions(books){
+ const groups=new Map();
+ for(const b of books){
+  const k=titleKey(b.name)||b.id;
+  if(!groups.has(k))groups.set(k,[]);
+  groups.get(k).push(b)
+ }
+ for(const group of groups.values())group.sort((a,b)=>Number(!!vocabEntries(b.id).length)-Number(!!vocabEntries(a.id).length)||b.lastRead-a.lastRead);
+ return [...groups.values()]
+}
+async function evictPdf(id){
+ const db=await openDb();
+ try{await new Promise((resolve,reject)=>{
+  const tx=db.transaction('books','readwrite'),store=tx.objectStore('books');
+  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Unable to clear PDF'));
+  store.delete(id);
+  const marker=store.get('__last__');
+  marker.onsuccess=()=>{if(marker.result?.name===id)store.delete('__last__')}
+ })}finally{db.close()}
+}
+function detachBook(id){
+ vocabChapterCache.delete(id);
+ if(localStorage.getItem('pdf-last-book')===id)localStorage.removeItem('pdf-last-book');
+ if(fileId!==id)return;
+ const old=doc;doc=null;fileId='';pageNum=1;currentBookName='';
+ clearContinuous();$('textLayer').replaceChildren();$('canvas').width=0;
+ $('status').textContent='Choose a book from Library';$('backToReading').hidden=true;
+ old?.destroy().catch(()=>{});
+ if($('libraryScreen').hidden)void showLibrary()
+}
+async function renameBook(id,name){
+ const state=captureCloud(),key=idKey('progress',id),old=state.records[key];
+ const value=old?.value||{page:1,total:1,progressAt:0,metadataOnly:true};
+ const renamedAt=Math.max(Date.now(),(value.renamedAt||0)+1);
+ const record={rev:cloudDevice+':'+uid(),ancestors:old?[old.rev,...old.ancestors].slice(0,24):[],at:old?.at||0,value:{...value,name,renamedAt}};
+ await applyCloud({...state,records:{...state.records,[key]:record}});
+ cloudNotify()
+}
+async function deleteBook(id){
+ const state=captureCloud(),records={...state.records},progress=idKey('progress',id);
+ function remove(key){
+  const old=records[key];
+  records[key]={value:null,at:Math.max(Date.now(),(old?.at||0)+1),rev:cloudDevice+':'+uid(),ancestors:old?[old.rev,...old.ancestors].slice(0,24):[]}
+ }
+ for(const [key,r] of Object.entries(records)){
+  const [kind,book]=JSON.parse(key);
+  if(r.value&&((kind==='note'&&book===id)||(kind==='inbox'&&r.value.book===id)))remove(key)
+ }
+ remove(progress);
+ await applyCloud({...state,records});
+ cloudNotify()
+}
+function manageBook(book,local){
+ const id=book.id,dialog=document.createElement('dialog');dialog.className='manageBook';
+ const heading=addVocabText(dialog,'h3','',book.name);
+ heading.id='manageTitle';dialog.setAttribute('aria-labelledby',heading.id);
+ addVocabText(dialog,'p','','Page '+book.page+' · '+editionInfo(id));
+ const action=(label,fn,danger=false)=>{
+  const btn=addVocabText(dialog,'button',danger?'danger':'',label);
+  btn.onclick=async()=>{
+   if(openingBook||cloudRunning||rendering){dialog.close();toast('Please retry when syncing or loading finishes.');return}
+   if(!libraryIds(local?[id]:[]).includes(id)){dialog.close();return}
+   dialog.close();openingBook=true;
+   try{await fn()}catch(e){toast(e.message)}finally{openingBook=false;await showLibrary()}
+  }
+ };
+ action('Rename',async()=>{
+  const name=prompt('Book title',book.name.replace(/\.pdf$/i,''))?.trim();
+  if(!name)return;
+  if(name.length>240)throw Error('Please use a title under 241 characters.');
+  await renameBook(id,name)
+ });
+ if(local)action('Remove PDF from this device',async()=>{
+  if(!confirm('Remove the cached PDF for “'+book.name+'” from this browser? Notes, progress and your original file will stay.'))return;
+  await indexCachedBooks();
+  if(!readingHistory[id]?.sha256)throw Error('Cannot verify this PDF. Please retry before removing it.');
+  await evictPdf(id);detachBook(id);cloudNotify()
+ });
+ action('Delete from library',async()=>{
+  const pending=aiInbox.filter(x=>x.book===id).length;
+  if(confirm('Delete “'+book.name+'” (page '+book.page+', '+editionInfo(id)+') from your library? This removes its progress, notes and '+pending+' AI Inbox items on synced devices after sync. Your original PDF stays.'))await deleteBook(id)
+ },true);
+ const cancel=addVocabText(dialog,'button','','Cancel');cancel.onclick=()=>dialog.close();
+ dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal()
+}
+
 function bookName(id){return readingHistory[id]?.name||id.replace(/-\d+$/,'')}
 async function fingerprint(buffer){
  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',buffer));
@@ -155,18 +261,18 @@ async function fingerprint(buffer){
 async function indexCachedBooks(){
  const keys=await listBookKeys().catch(()=>[]);
  for(const id of keys){
-  if(id==='__last__'||typeof id!=='string'||readingHistory[id]?.sha256)continue;
+  if(id==='__last__'||typeof id!=='string'||removedBook(id)||readingHistory[id]?.sha256)continue;
   try{
    const cached=await retrieveBook(id);if(!cached)continue;
    const hash=await fingerprint(cached.buffer);
-   let total=readingHistory[id]?.total;
+   let total=readingHistory[id]?.metadataOnly?0:readingHistory[id]?.total;
    if(!total){
     const pdf=await pdfjsLib.getDocument({data:new Uint8Array(cached.buffer)}).promise;
     total=pdf.numPages;await pdf.destroy()
    }
    const h=readingHistory[id];
    if(h?.sha256)continue;
-   readingHistory[id]={name:cached.name,total,page:Math.min(total,Number(localStorage.getItem('pdf-position-'+id))||1),progressAt:h?.lastRead||0,...h,sha256:hash};
+   readingHistory[id]={name:cached.name,page:Math.min(total,Number(localStorage.getItem('pdf-position-'+id))||1),progressAt:h?.lastRead||0,...h,total,metadataOnly:false,sha256:hash};
    localStorage.setItem(HISTORY_KEY,JSON.stringify(readingHistory))
   }catch(e){console.warn('Could not index cached PDF',e)}
  }
@@ -187,6 +293,16 @@ async function importPdf(f,target,key){
   const id=target||matches[0]||legacy,h=readingHistory[id];
   if(h?.sha256&&h.sha256!==hash)throw Error('Different PDF edition. Select the original PDF.');
   if(!h?.sha256&&matches.length)throw Error('This PDF already belongs to '+bookName(matches[0]));
+  if(!target&&!matches.length&&!ids.includes(legacy)){
+   const other=ids.find(k=>titleKey(bookName(k))===titleKey(f.name)||titleKey(k.replace(/-\d+$/,''))===titleKey(f.name));
+   if(other&&!confirm('Already in Library: '+bookName(other)+' ('+editionInfo(other)+'). This file may be a different edition. Add separately with its own notes? Cancel to keep only the existing entry.'))return
+  }
+  if(!target&&matches.length&&keys.includes(id)){
+   $('vocabScreen').hidden=true;showReader();
+   if(fileId===id&&doc)await render();
+   else await openBook(buffer,h.name,id,false,hash);
+   toast('Already in Library · resumed '+bookName(id));return
+  }
   const unverified=ids.includes(id)&&!h?.sha256;
   if(unverified){
    const size=Number(id.match(/-(\d+)$/)?.[1]);
@@ -195,32 +311,44 @@ async function importPdf(f,target,key){
    if(!confirm('No fingerprint for '+bookName(id)+'. Link '+f.name+' only if it is the same edition. A different edition may misplace notes.'))return
   }
   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;
-  if(h?.total&&h.total!==pdf.numPages){await pdf.destroy();throw Error('Page count differs. Select the original PDF.')}
+  if(h?.total&&!h.metadataOnly&&h.total!==pdf.numPages){await pdf.destroy();throw Error('Page count differs. Select the original PDF.')}
   $('vocabScreen').hidden=true;showReader();
   await openBook(buffer,h?.name||f.name,id,true,hash,pdf);
+  if(!target&&matches.length)toast('Already in Library · resumed '+bookName(id));
   if(key){openingBook=false;await openVocabPage(id,key)}
  }catch(err){$('status').textContent=err.message;toast(err.message)}
  finally{openingBook=false}
 }
 
-function recordReading(){if(!doc||!fileId)return;const old=readingHistory[fileId],changed=!old||old.page!==pageNum;const progressAt=changed?(old?.page||pageNum!==1?Date.now():0):(old.progressAt??old.lastRead??0);readingHistory[fileId]={...old,name:currentBookName,page:pageNum,total:doc.numPages,lastRead:Date.now(),progressAt};try{localStorage.setItem(HISTORY_KEY,JSON.stringify(readingHistory));if(changed)cloudNotify()}catch(e){console.warn('Cannot persist reading history',e)}}
+function recordReading(){if(!doc||!fileId)return;const old=readingHistory[fileId],changed=!old||old.page!==pageNum;const progressAt=changed?(old?.page||pageNum!==1?Date.now():0):(old.progressAt??old.lastRead??0);readingHistory[fileId]={...old,metadataOnly:false,name:old?.name||currentBookName,page:pageNum,total:doc.numPages,lastRead:Date.now(),progressAt};try{localStorage.setItem(HISTORY_KEY,JSON.stringify(readingHistory));if(changed)cloudNotify()}catch(e){console.warn('Cannot persist reading history',e)}}
 async function listBookKeys(){const db=await openDb();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('books','readonly'),req=tx.objectStore('books').getAllKeys();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}finally{db.close()}}
 function showReader(){libraryRequest++;$('libraryScreen').hidden=true;document.querySelector('main').hidden=false;document.body.classList.remove('library-mode');$('libraryBtn').textContent='☰ Library';updateNav()}
 async function showLibrary(){if(openingBook||rendering)return;hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;document.querySelector('main').hidden=true;$('libraryScreen').hidden=false;updateNav();document.body.classList.add('library-mode');$('backToReading').hidden=!doc;const list=$('libraryList'),req=++libraryRequest;list.textContent='Loading books…';window.scrollTo(0,0);
- try{const keys=new Set(await listBookKeys().catch(()=>[]));if(doc)keys.add(fileId);if(req!==libraryRequest)return;const last=localStorage.getItem('pdf-last-book');const books=libraryIds(keys).map(id=>{const h=readingHistory[id]||{};return {id,name:h.name||id.replace(/-\d+$/,''),page:Number(localStorage.getItem('pdf-position-'+id))||h.page||1,total:h.total||0,lastRead:h.lastRead||h.progressAt||0}}).sort((a,b)=>b.lastRead-a.lastRead||Number(b.id===last)-Number(a.id===last)||a.name.localeCompare(b.name));
+ try{const keys=new Set(await listBookKeys().catch(()=>[]));if(doc)keys.add(fileId);if(req!==libraryRequest)return;const last=localStorage.getItem('pdf-last-book');const books=libraryIds(keys).map(id=>{const h=readingHistory[id]||{};return {id,name:h.name||id.replace(/-\d+$/,''),page:Number(localStorage.getItem('pdf-position-'+id))||h.page||1,total:h.metadataOnly?0:h.total||0,lastRead:h.lastRead||h.progressAt||0}}).sort((a,b)=>b.lastRead-a.lastRead||Number(b.id===last)-Number(a.id===last)||a.name.localeCompare(b.name));
  list.replaceChildren();if(!books.length){const empty=document.createElement('p');empty.className='libraryEmpty';empty.textContent='No saved books yet. Open a PDF to start reading.';list.append(empty)}
- for(const book of books){const row=document.createElement('button');row.type='button';row.className='bookRow';const icon=document.createElement('span');icon.className='bookIcon';icon.textContent='PDF';const info=document.createElement('span');info.className='bookInfo';const title=document.createElement('span');title.className='bookTitle';title.textContent=book.name.replace(/\.pdf$/i,'');const meta=document.createElement('span');meta.className='bookMeta';meta.textContent='Page '+book.page+(book.total?' / '+book.total:'')+(book.lastRead?' · '+new Date(book.lastRead).toLocaleDateString():'');info.append(title,meta);
+ for(const group of groupEditions(books)){
+ let editions;
+ for(const book of group){const row=document.createElement('button');row.type='button';row.className='bookRow';const icon=document.createElement('span');icon.className='bookIcon';icon.textContent='PDF';const info=document.createElement('span');info.className='bookInfo';const title=document.createElement('span');title.className='bookTitle';title.textContent=book.name.replace(/\.pdf$/i,'');const meta=document.createElement('span');meta.className='bookMeta';meta.textContent='Page '+book.page+(book.total?' / '+book.total:'')+(book.lastRead?' · '+new Date(book.lastRead).toLocaleDateString():'');info.append(title,meta);
  const local=keys.has(book.id),item=document.createElement('div');item.className='shelfItem';item.append(row);
  addVocabText(info,'span',local?'availability':'availability missing',local?'On this device':'Locate PDF ↗');
+ if(group.length>1)addVocabText(info,'span','bookMeta',editionInfo(book.id));
  const count=vocabEntries(book.id).length;
  if(count){
   const view=addVocabText(item,'button','shelfNotes','Notes · '+count);
   view.onclick=()=>showVocabulary(book.id)
  }
+ const menu=addVocabText(item,'button','bookOptions','⋮');menu.setAttribute('aria-label','Manage '+book.name);menu.onclick=()=>manageBook(book,local);
  if(book.total){const progress=document.createElement('span');progress.className='bookProgress';const bar=document.createElement('i');bar.style.width=Math.min(100,Math.max(0,book.page/book.total*100))+'%';progress.append(bar);info.append(progress)}const arrow=document.createElement('span');arrow.className='bookArrow';arrow.textContent='›';row.append(icon,info,arrow);row.onclick=async()=>{if(openingBook)return;
  if(!local){locatePdf(book.id);return}
  if(doc&&fileId===book.id){showReader();await render();return}
- openingBook=true;row.disabled=true;try{const saved=await retrieveBook(book.id);if(!saved)throw Error('Book not found on this device');showReader();await openBook(saved.buffer,saved.name,book.id,false);window.scrollTo(0,0)}catch(e){console.error(e);toast('Could not open book: '+e.message)}finally{openingBook=false;row.disabled=false}};list.append(item)}
+ openingBook=true;row.disabled=true;try{const saved=await retrieveBook(book.id);if(!saved)throw Error('Book not found on this device');showReader();await openBook(saved.buffer,saved.name,book.id,false);window.scrollTo(0,0)}catch(e){console.error(e);toast('Could not open book: '+e.message)}finally{openingBook=false;row.disabled=false}};if(book===group[0]){
+  list.append(item);
+  if(group.length>1){
+   editions=document.createElement('details');editions.className='editions';
+   addVocabText(editions,'summary','',group.length===2?'1 other copy · Compare':'Other copies ('+(group.length-1)+') · Compare');list.append(editions)
+  }
+ }else editions.append(item)
+ }}
  }catch(e){if(req===libraryRequest)list.textContent='Unable to load saved books: '+e.message}}
 $('libraryBtn').onclick=()=>{if(!$('libraryScreen').hidden){if(doc){showReader();render()}return}showLibrary()};
 $('backToReading').onclick=()=>{showReader();render()};
@@ -231,7 +359,7 @@ async function openBook(buffer,name,id,shouldStore,hash,prepared){
  $('status').textContent='Opening…';let stored=true;if(shouldStore){try{await storeBook(id,buffer,name);await storeBook('__last__',new ArrayBuffer(0),id);if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){stored=false;console.warn('PDF cache failed',e)}}doc=pdf;fileId=id;
  const indexed=readingHistory[id]?.sha256;
  if(!indexed)readingHistory[id]={...readingHistory[id],sha256:hash};
- currentBookName=name;vocabChapterCache.delete(id);pageNum=Math.max(1,Math.min(doc.numPages,Number(localStorage.getItem('pdf-position-'+id))||readingHistory[id]?.page||1));refreshReaderHint();await render();localStorage.setItem('pdf-last-book',id);recordReading();if(!indexed)cloudNotify();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;}
+ name=readingHistory[id]?.name||name;currentBookName=name;vocabChapterCache.delete(id);pageNum=Math.max(1,Math.min(doc.numPages,Number(localStorage.getItem('pdf-position-'+id))||readingHistory[id]?.page||1));refreshReaderHint();await render();localStorage.setItem('pdf-last-book',id);recordReading();if(!indexed)cloudNotify();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;}
 let lookupSeq=0,selectedContext='',aiInbox=[],selectionDraft=null,selectionTimer,toastTimer;
 try{aiInbox=JSON.parse(localStorage.getItem('reading-ai-inbox-v1')||'[]');if(!Array.isArray(aiInbox))aiInbox=[]}catch{}
 function updateInbox(){localStorage.setItem('reading-ai-inbox-v1',JSON.stringify(aiInbox));$('inbox').textContent='AI Inbox ('+aiInbox.length+')';cloudNotify()}
@@ -435,7 +563,7 @@ async function renderContinuous(){
 }
 
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';void importPdf(f)};
-(async()=>{try{let id=localStorage.getItem('pdf-last-book');if(!id){const marker=await retrieveBook('__last__');id=marker?.name}if(!id){await showLibrary();return}const saved=await retrieveBook(id);if(saved){await openBook(saved.buffer,saved.name,id,false)}else{await showLibrary();$('status').textContent='⚠ Book cache missing · Reopen PDF';$('hint').textContent='The browser no longer has the saved PDF. Please reopen it once in Chrome (not the in-app browser).'}}catch(e){console.warn('Restore failed',e);await showLibrary();$('status').textContent='⚠ Restore failed · Reopen PDF';$('hint').textContent='Unable to restore local book: '+e.message}})();
+(async()=>{try{let id=localStorage.getItem('pdf-last-book');if(!id){const marker=await retrieveBook('__last__');id=marker?.name}if(!id){await showLibrary();return}const saved=await retrieveBook(id);if(removedBook(id)){await showLibrary();return}if(saved){await openBook(saved.buffer,saved.name,id,false)}else{await showLibrary();$('status').textContent='⚠ Book cache missing · Reopen PDF';$('hint').textContent='The browser no longer has the saved PDF. Please reopen it once in Chrome (not the in-app browser).'}}catch(e){console.warn('Restore failed',e);await showLibrary();$('status').textContent='⚠ Restore failed · Reopen PDF';$('hint').textContent='Unable to restore local book: '+e.message}})();
 function updateNav(){
  const visible=!!doc&&$('libraryScreen').hidden;document.body.classList.toggle('reader-active',visible);$('toolbarToggle').hidden=!visible;$('readingNav').hidden=!visible;if(!visible)return;
  $('pageSlider').max=String(doc.numPages);$('pageSlider').value=String(pageNum);const pageText=pageNum+' / '+doc.numPages;$('navLabel').textContent=pageText;$('counter').textContent=pageText;
@@ -742,17 +870,17 @@ function validateCloud(data){
   if(!plain(v))throw Error('Invalid cloud value');
   if(p[0]==='note'&&((typeof v.phrase!=='string'||!v.phrase.length)||!Number.isInteger(v.page)||v.page<1||!Array.isArray(v.rects)||!v.rects.every(q=>plain(q)&&['x','y','w','h'].every(k=>Number.isFinite(q[k])))||!(p[2]===v.page+':'+v.phrase||p[2].startsWith(v.page+':'+v.phrase+'@'))))throw Error('Invalid note record');
   if(p[0]==='inbox'&&(v.id!==p[1]||!safeKey(v.book)||typeof v.phrase!=='string'||!v.phrase.length||!Number.isInteger(v.page)||v.page<1))throw Error('Invalid inbox record');
-  if(p[0]==='progress'&&((v.sha256!==undefined&&!/^[a-f0-9]{64}$/.test(v.sha256))||!Number.isInteger(v.page)||v.page<1||!Number.isInteger(v.total)||v.total<v.page||typeof v.name!=='string'||!Number.isFinite(v.progressAt)))throw Error('Invalid reading position');
+  if(p[0]==='progress'&&((v.renamedAt!==undefined&&!Number.isFinite(v.renamedAt))||(v.sha256!==undefined&&!/^[a-f0-9]{64}$/.test(v.sha256))||!Number.isInteger(v.page)||v.page<1||!Number.isInteger(v.total)||v.total<v.page||typeof v.name!=='string'||!Number.isFinite(v.progressAt)))throw Error('Invalid reading position');
  }
  return data
 }
 function cloudStatus(msg,state=''){ $('cloudStatus').textContent='Cloud: '+msg;$('cloudBtn').dataset.state=state;$('cloudBtn').textContent=cloudRunning?'☁ Syncing…':'☁ Cloud Sync';$('cloudBtn').disabled=cloudRunning}
 function cloudNotify(){if(!cloudReady||cloudApplying||cloudCapturing)return;try{captureCloud()}catch(e){cloudStatus('local backup error: '+e.message,'error');return}if(!cloudAuto||!githubToken){cloudStatus('local changes · use Cloud Sync');return}clearTimeout(cloudTimer);cloudStatus('local changes · waiting to sync');cloudTimer=setTimeout(()=>runCloud(false),9000)}
-function cloudSafe(){return !openingBook&&!rendering&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()&&!($('toast').style.display!=='none'&&$('toast').querySelector('button'))}
+function cloudSafe(){return !document.querySelector('dialog.manageBook[open]')&&!openingBook&&!rendering&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()&&!($('toast').style.display!=='none'&&$('toast').querySelector('button'))}
 function localCloudValues(){
  ensureInboxIds();const out={};for(const [book,items] of Object.entries(notes))for(const [key,n] of Object.entries(items||{})){if(!plain(n))throw Error('Invalid local note; export a backup before syncing');out[idKey('note',book,key)]={value:{...n,rects:Array.isArray(n.rects)?n.rects:[]},at:Date.parse(n.updatedAt)||0}}
  for(const item of aiInbox)out[idKey('inbox',item.id)]={value:item,at:Date.parse(item.createdAt)||0};
- for(const [book,h] of Object.entries(readingHistory)){if(!h||!Number.isInteger(h.page)||!Number.isInteger(h.total)||h.total<h.page||h.page<1)continue;const at=h.progressAt??h.lastRead??0;out[idKey('progress',book)]={value:{name:h.name,page:h.page,total:h.total,progressAt:at,...(h.sha256?{sha256:h.sha256}:{})},at}}
+ for(const [book,h] of Object.entries(readingHistory)){if(!h||!Number.isInteger(h.page)||!Number.isInteger(h.total)||h.total<h.page||h.page<1)continue;const at=h.progressAt??h.lastRead??0;out[idKey('progress',book)]={value:{name:h.name,page:h.page,total:h.total,progressAt:at,...(h.metadataOnly?{metadataOnly:true}:{}),...(h.renamedAt?{renamedAt:h.renamedAt}:{}),...(h.sha256?{sha256:h.sha256}:{})},at}}
  return out
 }
 function captureCloud(){
@@ -768,18 +896,22 @@ function mergeCloud(a,b){
   if(JSON.parse(key)[0]==='progress'&&x.value&&y.value){
    const aHash=x.value.sha256,bHash=y.value.sha256;
    if(aHash&&bHash&&aHash!==bHash)throw Error('PDF fingerprint conflict: '+x.value.name);
-   // Keep identity even when a device running the old reader has newer progress.
-   if(aHash||bHash){
-    const chosen=x.ancestors.includes(y.rev)?x:y.ancestors.includes(x.rev)?y:x.at>y.at||(x.at===y.at&&x.rev>y.rev)?x:y;
-    if(!chosen.value.sha256){
-     records[key]={...chosen,value:{...chosen.value,sha256:aHash||bHash},rev:cloudDevice+':'+uid(),ancestors:[...new Set([x.rev,y.rev,...chosen.ancestors])].slice(0,24)};continue
-    }
+   // Merge independent title changes without rolling back newer reading progress.
+   const chosen=x.ancestors.includes(y.rev)?x:y.ancestors.includes(x.rev)?y:x.at>y.at||(x.at===y.at&&x.rev>y.rev)?x:y;
+   const label=(x.value.renamedAt||0)>(y.value.renamedAt||0)?x.value:y.value;
+   const value={...chosen.value};
+   if(aHash||bHash)value.sha256=aHash||bHash;
+   if(label.renamedAt){value.name=label.name;value.renamedAt=label.renamedAt}
+   if(!equalCloud(value,chosen.value)){
+    records[key]={...chosen,value,rev:cloudDevice+':'+uid(),ancestors:[...new Set([x.rev,y.rev,...chosen.ancestors])].slice(0,24)};continue
    }
   }
   if(x.rev===y.rev){records[key]=equalCloud(x.ancestors,y.ancestors)?x:{...x,ancestors:[...new Set([...x.ancestors,...y.ancestors])].sort().slice(0,24)};continue}
   if(x.ancestors.includes(y.rev)){records[key]=x;continue}
   if(y.ancestors.includes(x.rev)){records[key]=y;continue}
-  const winner=x.at>y.at||(x.at===y.at&&x.rev>y.rev)?x:y,loser=winner===x?y:x;
+  // A concurrent page turn must not restore a deleted book. Explicit re-import descends from the deletion.
+  const deleted=JSON.parse(key)[0]==='progress'&&(x.value===null)!==(y.value===null);
+  const winner=deleted?(x.value===null?x:y):(x.at>y.at||(x.at===y.at&&x.rev>y.rev)?x:y),loser=winner===x?y:x;
   if(!equalCloud(x.value,y.value)&&JSON.parse(key)[0]==='note'){
    const conflictKey=idKey(key,...[x.rev,y.rev].sort());if(!Object.hasOwn(conflicts,conflictKey))conflicts[conflictKey]={recordKey:key,kept:winner,other:loser}
   }
@@ -791,8 +923,11 @@ function mergeCloud(a,b){
 function encodeCloud(data){const bytes=new TextEncoder().encode(JSON.stringify(data));if(bytes.length>700000)throw Error('Cloud backup exceeds 700 KB. Export backup before further changes.');let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(str)}
 function decodeCloud(file){if(file?.encoding!=='base64'||typeof file.content!=='string')throw Error('Cannot decode cloud backup');return validateCloud(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0)))))}
 async function applyCloud(state){
- const nextNotes=Object.create(null),nextInbox=[],nextHistory={...readingHistory},positions=[];
- for(const [key,r] of Object.entries(state.records)){const [kind,id,k]=JSON.parse(key),v=r.value;if(v===null)continue;if(kind==='note'){(nextNotes[id]||(nextNotes[id]=Object.create(null)))[k]=v}else if(kind==='inbox'){nextInbox.push(v)}else{const old=nextHistory[id];nextHistory[id]={...v,lastRead:Math.max(old?.lastRead||0,v.progressAt)};positions.push([id,v.page])}}
+ const nextNotes=Object.create(null),nextInbox=[],nextHistory={...readingHistory},positions=[],removed=[];
+ for(const [key,r] of Object.entries(state.records)){const [kind,id,k]=JSON.parse(key),v=r.value;if(v===null){
+  if(kind==='progress'){delete nextHistory[id];if(!removedBook(id)||fileId===id)removed.push(id)}
+  continue
+ }if(kind==='note'){(nextNotes[id]||(nextNotes[id]=Object.create(null)))[k]=v}else if(kind==='inbox'){nextInbox.push(v)}else{const old=nextHistory[id];nextHistory[id]={...v,lastRead:Math.max(old?.lastRead||0,v.progressAt)};positions.push([id,v.page])}}
  nextInbox.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))||a.id.localeCompare(b.id));
  // Stage local writes and roll back when storage quota is exceeded. Never clear local queue before saving.
  const changes=[['pdf-notes-v1',JSON.stringify(nextNotes)],['reading-ai-inbox-v1',JSON.stringify(nextInbox)],[HISTORY_KEY,JSON.stringify(nextHistory)],[CLOUD_LOCAL,JSON.stringify(state)],...positions.map(([id,page])=>['pdf-position-'+id,String(page)])];
@@ -801,6 +936,11 @@ async function applyCloud(state){
  cloudApplying=true;try{
   const changed=!equalCloud(notes,nextNotes),inboxChanged=!equalCloud(aiInbox,nextInbox);
   if(changed)notes=nextNotes;if(inboxChanged)aiInbox=nextInbox;readingHistory=nextHistory;cloudState=state;checkedInbox=new Set(aiInbox.map(x=>x.id));updateInbox();if(!$('aiScreen').hidden)renderInbox();
+  for(const id of removed){
+   localStorage.removeItem('pdf-position-'+id);detachBook(id);
+   try{await evictPdf(id)}catch(e){console.warn('Could not clear cached copy',e)}
+  }
+  if(doc&&readingHistory[fileId])currentBookName=readingHistory[fileId].name;
   if(doc){const p=Number(localStorage.getItem('pdf-position-'+fileId));if(p>=1&&p<=doc.numPages&&p!==pageNum){pageNum=p;await render();if(readingMode==='page')window.scrollTo(0,0)}else if(changed)drawHighlights()}
   if(!$('libraryScreen').hidden)await showLibrary();if(!$('vocabScreen').hidden)await renderVocab()
  }finally{cloudApplying=false}

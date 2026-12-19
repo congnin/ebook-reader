@@ -1,0 +1,32 @@
+import { resolveNoteKey, articleNoteKey, validateCloud, mergeCloudRecords, stageResults, writeStorageBatch, idKey, equalCloud } from './core.mjs';
+function assert(ok, message) { if (!ok) throw new Error(message); }
+const book='sample.pdf-100', article='article:sample', key='1:shiny@1000:2000', anchor={blockId:'p1',language:'en',start:0,end:5}, ak=articleNoteKey(anchor,'shiny');
+const note={phrase:'shiny',page:1,rects:[{x:.1,y:.2,w:.03,h:.04}],context:'shiny shoes',pending:true};
+const articleNote={phrase:'shiny',anchor,articleTitle:'Sample',rects:[],pending:true};
+assert(resolveNoteKey({book,...note},{[key]:note})===key,'PDF occurrence');
+assert(resolveNoteKey({book,page:1,phrase:'shiny',rects:[{x:.5,y:.5}]},{[key]:note})!==key,'distinct occurrence');
+assert(resolveNoteKey({book:article,...articleNote})===ak,'article anchor');
+const notes={[book]:{[key]:note},[article]:{[ak]:articleNote}};
+const inbox=[{id:'p',book,noteKey:key,phrase:'shiny',page:1,context:note.context},{id:'a',book:article,noteKey:ak,phrase:'shiny',anchor,articleTitle:'Sample'},{id:'keep',book,page:2,phrase:'other'}];
+const before=JSON.stringify([notes,inbox]);
+const staged=stageResults(notes,inbox,[{id:'p',en:{meaning:'bright'},vi:{meaning:'sáng'}},{id:'a',meaning:'bóng'},{id:'unknown',meaning:'ignore'},{id:'keep',meaning:''}]);
+assert(staged.count===2 && staged.inbox.length===1 && staged.inbox[0].id==='keep','only valid matching IDs');
+assert(equalCloud(staged.notes[book][key].rects,note.rects)&&equalCloud(staged.notes[article][ak].anchor,anchor),'retain anchors');
+assert(JSON.stringify([notes,inbox])===before,'staging does not mutate inputs');
+const rec=(rev,value,at=1,ancestors=[])=>({rev,value,at,ancestors});
+const nk=idKey('note',book,key),pk=idKey('progress',book),ik=idKey('inbox','a');
+const progress={name:'Book',page:1,total:10,progressAt:1};
+const cloud={version:1,records:{[nk]:rec('a',note),[pk]:rec('p',progress),[ik]:rec('i',inbox[1])},conflicts:{}};
+assert(validateCloud(cloud)===cloud,'v1 schema');
+const other={version:1,records:{[nk]:rec('b',{...note,meaning:'other'},2),[pk]:rec('q',{...progress,trashed:true,trashAt:2},2)},conflicts:{}};
+const merged=mergeCloudRecords(cloud,other,()=> 'new');
+assert(merged.records[nk].rev==='b'&&Object.keys(merged.conflicts).length===1&&merged.records[pk].value.trashed,'merge and preserve conflict');
+const deleted={version:1,records:{[nk]:rec('delete',null,3,['b'])},conflicts:{}};
+assert(mergeCloudRecords(merged,deleted,()=> 'new').records[nk].value===null,'descendant tombstone');
+let fail=true;const map=new Map([['notes','old'],['inbox','oldQueue']]);
+const storage={getItem:k=>map.get(k)??null,setItem(k,v){if(k==='inbox'&&fail){fail=false;throw Error('quota')}map.set(k,v)},removeItem:k=>map.delete(k)};
+try {writeStorageBatch(storage,[['notes','new'],['inbox','newQueue']]);throw Error('expected failure')}catch(e){assert(e.message==='quota','quota propagation')}
+assert(map.get('notes')==='old'&&map.get('inbox')==='oldQueue','rollback both');
+writeStorageBatch(storage,[['notes','new'],['inbox','newQueue']]);
+assert(map.get('notes')==='new'&&map.get('inbox')==='newQueue','successful batch');
+console.log('Data core regression tests passed');

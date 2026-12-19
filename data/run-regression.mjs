@@ -2,12 +2,14 @@
 import './core.test.mjs';
 import './repository.test.mjs';
 import './backup.test.mjs';
+import { runScrollAnchorTests } from './scroll-anchor.test.mjs';
 import { runProjectionTests } from './indexed-metadata.test.mjs';
 import { runActiveProjectionTests } from './active-metadata.test.mjs';
 import { runCloudSyncTests } from './cloud-sync.test.mjs';
 import { runCloudConflictTests } from './cloud-conflicts.test.mjs';
 import { runCloudRuntimeTests } from './cloud-runtime.test.mjs';
 import { runPhase5RegressionTests } from './phase5-regression.test.mjs';
+console.log(runScrollAnchorTests());
 console.log(runProjectionTests());
 console.log(runActiveProjectionTests());
 for(const run of [runCloudSyncTests,runCloudConflictTests,runCloudRuntimeTests,runPhase5RegressionTests])console.log(await run());

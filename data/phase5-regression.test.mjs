@@ -22,7 +22,7 @@ function server(initial=emptyCloud()){
 }
 const sync=(remote,capture,extra={})=>syncCloudSnapshot({read:()=>remote.read(),write:(s,sha)=>remote.write(s,sha),capture,merge,assertCurrent:async()=>{},...extra});
 
-export async function runPhase5RegressionTests(){
+export async function runPhase5RegressionTests(digest){
  const names=[],test=async(name,fn)=>{await fn();names.push(name)};
  await test('Lost response after successful upload is idempotent after reopen',async()=>{
   const remote=server(a);const disk=memory({[K.cloud]:JSON.stringify(b)});
@@ -61,16 +61,16 @@ export async function runPhase5RegressionTests(){
   const conflict=merge(a,state({[k]:note('c','other',3)})),id=Object.keys(conflict.conflicts)[0];
   const resolved=resolveNoteConflict(conflict,id,'other',conflict.records[k],()=> 'resolved',4);
   const source=memory({[K.cloud]:JSON.stringify(resolved),[K.notes]:JSON.stringify({book:{'1:bright':resolved.records[k].value}}),'reading-github-token-local-v1':'excluded'});
-  const raw=readBackupRaw(source),result=await createMetadataBackup(raw);
+  const raw=readBackupRaw(source),result=await createMetadataBackup(raw,undefined,digest);
   check(!result.report.blockers.length&&!JSON.stringify(result.backup).includes('excluded'),'unsafe backup');
-  await verifyMetadataBackup(result.backup);
+  await verifyMetadataBackup(result.backup,digest);
   const target=memory();restoreEmptyMetadata(target,result.backup.raw,readBackupRaw(target));
   const restored=JSON.parse(target.getItem(K.cloud));
   check(equalCloud(restored,resolved)&&conflictOverview(restored).archived.length===1&&target.getItem('reader-cloud-auto-v1')==='0','lost receipt or enabled autosync');
  });
  await test('Checksum rejects modified backup',async()=>{
-  const raw=readBackupRaw(memory({[K.cloud]:JSON.stringify(a)})),{backup}=await createMetadataBackup(raw);
-  backup.raw[K.cloud]=JSON.stringify(b);await fails(()=>verifyMetadataBackup(backup),/checksum mismatch/);
+  const raw=readBackupRaw(memory({[K.cloud]:JSON.stringify(a)})),{backup}=await createMetadataBackup(raw,undefined,digest);
+  backup.raw[K.cloud]=JSON.stringify(b);await fails(()=>verifyMetadataBackup(backup,digest),/checksum mismatch/);
  });
  await test('Offline retry pause survives reload and reconnect',async()=>{
   const disk=memory(),base=readSyncRuntime(disk),now=10000;

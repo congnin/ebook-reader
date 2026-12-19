@@ -664,23 +664,55 @@ function flowSelection(sel){
  const boxes=originalRects(flowModel,start,end,flowModel.root);if(!boxes.length)return null;
  return {book:fileId,page:flowModel.page,phrase,rects:boxes,context:flowModel.text.slice(Math.max(0,start-100),end+100),bounds:r.getBoundingClientRect()}
 }
+let flowGeneration=0;
 function closeFlow(){
- hideSelectionMenu(true);$('flowView').hidden=true;flowModel=null;syncPdfPanMode();navSchedule()
+ flowGeneration++;hideSelectionMenu(true);$('flowView').hidden=true;flowModel=null;$('flowText').replaceChildren();syncPdfPanMode();navSchedule()
+}
+// Only skip a page if the rendered canvas is actually white. Textless illustrations
+// and scanned pages must remain accessible, even when no text layer is available.
+function blankPdfCanvas(canvas){
+ if(!canvas?.width||!canvas.height)return false;
+ try{
+  const ctx=canvas.getContext('2d');
+  for(let y=0;y<canvas.height;y+=96){
+   const pixels=ctx.getImageData(0,y,canvas.width,Math.min(96,canvas.height-y)).data;
+   for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]&&(pixels[i]<250||pixels[i+1]<250||pixels[i+2]<250))return false
+  }
+  return true
+ }catch{return false}
+}
+function showFlowFallback(canvas,blank){
+ const body=$('flowText');body.replaceChildren();
+ if(blank||!canvas?.width){
+  const label=document.createElement('p');label.textContent=blank?'Trang trống':'Không tải được trang. Nhấn ← PDF để xem bản gốc.';
+  label.style.cssText='text-align:center;margin:20vh auto;font:16px system-ui;opacity:.75';body.append(label);return
+ }
+ const copy=document.createElement('canvas');
+ copy.width=canvas.width;copy.height=canvas.height;copy.setAttribute('role','img');copy.setAttribute('aria-label','PDF page '+pageNum);
+ copy.style.cssText='width:100%;height:auto;background:white';copy.getContext('2d').drawImage(canvas,0,0);body.append(copy)
 }
 async function openFlow(delta=0){
- if(flowBusy||rendering||openingBook||cloudApplying||!doc)return;
- const target=pageNum+delta;if(target<1||target>doc.numPages)return;
+ if(flowBusy||rendering||openingBook||cloudApplying||metadataSuspended||!doc)return;
+ if(pageNum+delta<1||pageNum+delta>doc.numPages)return;
+ const generation=++flowGeneration,pdf=doc;
  flowBusy=true;hideSelectionMenu(true);$('readerSettings').hidden=true;
  try{
-  if(delta)await turnPage(delta);
-  if(readingMode==='scroll')await ensureScrollPage(pageNum,scrollToken);
-  const root=activePdfRoot(),layer=root?.querySelector('.textLayer');
-  const model=layer?pageText(layer):null;
-  if(!model?.text.trim()){closeFlow();toast('No selectable text on this page · use Fit Content');return}
-  flowModel={...model,root,page:pageNum};$('flowView').hidden=false;
-  $('flowCount').textContent=pageNum+' / '+doc.numPages;$('flowPrev').disabled=pageNum===1;$('flowNext').disabled=pageNum===doc.numPages;
-  paintFlow();styleFlow();$('flowView').scrollTop=0;navSchedule()
- }catch(e){closeFlow();toast('Reader Mode: '+e.message)}finally{flowBusy=false}
+  for(let skipped=0;;skipped++){
+   const target=pageNum+delta;
+   if(delta)await turnPage(delta);
+   if(readingMode==='scroll')await ensureScrollPage(pageNum,scrollToken);
+   if(generation!==flowGeneration||doc!==pdf||pageNum!==target)return;
+   const root=activePdfRoot(),layer=root?.querySelector('.textLayer'),canvas=root?.querySelector('canvas');
+   const model=layer?pageText(layer):null,hasText=!!model?.text.trim();
+   const blank=!hasText&&blankPdfCanvas(canvas);
+   if(blank&&delta&&skipped<10&&pageNum+delta>=1&&pageNum+delta<=doc.numPages)continue;
+   flowModel=hasText?{...model,root,page:pageNum}:null;$('flowView').hidden=false;
+   $('flowCount').textContent=pageNum+' / '+doc.numPages;$('flowPrev').disabled=pageNum===1;$('flowNext').disabled=pageNum===doc.numPages;
+   for(const id of ['flowMinus','flowPlus','flowSpace'])$(id).hidden=!hasText;
+   if(hasText)paintFlow();else showFlowFallback(canvas,blank);
+   styleFlow();$('flowView').scrollTop=0;navSchedule();break
+  }
+ }catch(e){if(generation===flowGeneration){closeFlow();toast('Reader Mode: '+e.message)}}finally{flowBusy=false}
 }
 $('readerShortcut').onclick=()=>{
  if(rendering||openingBook||cloudApplying){toast('Please wait for the page to finish loading');return}

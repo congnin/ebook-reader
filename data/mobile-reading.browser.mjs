@@ -6,11 +6,11 @@ import assert from 'node:assert/strict'
 const require=createRequire(import.meta.url)
 const {chromium}=require('playwright-core')
 function fixture(){
- const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 3 /Kids [3 0 R 4 0 R 5 0 R] >>']
- for(let i=0;i<3;i++)objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 1100] /Resources << /Font << /F1 6 0 R >> >> /Contents '+(7+i)+' 0 R >>')
+ const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 6 /Kids [3 0 R 4 0 R 5 0 R 6 0 R 7 0 R 8 0 R] >>']
+ for(let i=0;i<6;i++)objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 1100] /Resources << /Font << /F1 9 0 R >> >> /Contents '+(10+i)+' 0 R >>')
  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
- for(let i=0;i<3;i++){
-  const stream=i===2?' ':Array.from({length:36},(_,j)=>'BT /F1 16 Tf 110 '+(1040-j*26)+' Td (Reading sample '+i+' line '+j+' with words and phrases.) Tj ET').join('\n')
+ for(let i=0;i<6;i++){
+  const stream=i===4?'0 0 0 rg 80 80 440 890 re f':i>=2?' ':Array.from({length:36},(_,j)=>'BT /F1 16 Tf 110 '+(1040-j*26)+' Td (Reading sample '+i+' line '+j+' with words and phrases.) Tj ET').join('\n')
   objects.push('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream')
  }
  let pdf='%PDF-1.4\n',xref='0000000000 65535 f \n'
@@ -164,8 +164,22 @@ try{
   await page.click('#flowNext')
   await page.waitForFunction(()=>document.querySelector('#flowText').textContent.includes('sample 1'))
   await page.click('#flowNext')
-  await page.waitForSelector('#flowView[hidden]',{state:'attached'})
-  console.log(mode,'Reader Mode, note mapping, page turn and empty page fallback passed')
+  const atPage=async n=>{
+   await page.waitForFunction(n=>!document.querySelector('#flowView').hidden&&document.querySelector('#flowCount').textContent===n+' / 6',n)
+   assert.ok(!await page.isVisible('#toast')||!(await page.innerText('#toast')).includes('No selectable text'))
+  }
+  await atPage(5)
+  assert.equal(await page.locator('#flowText canvas').count(),1)
+  assert.ok(await page.evaluate(()=>{const c=document.querySelector('#flowText canvas');return c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[0]===0}))
+  await page.click('#flowNext');await atPage(6)
+  assert.ok(await page.isDisabled('#flowNext'))
+  assert.match(await page.innerText('#flowText'),/Trang trống/)
+  await page.click('#flowPrev');await atPage(5)
+  await page.click('#flowPrev');await atPage(2)
+  assert.ok(await page.isVisible('#flowPlus'))
+  await page.click('#flowPrev');await atPage(1)
+  await page.waitForSelector('#flowText mark')
+  console.log(mode,'Reader Mode: skips two blanks both directions, preserves artwork, handles blank end page and restores highlights passed')
   await page.close()
  }
 }finally{await browser.close();server.close()}

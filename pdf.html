@@ -148,7 +148,7 @@ body.note-open #articleScreen{overflow:hidden}
 <div class="helpLegend"><span style="background:#ffedaa">Vàng · Chờ AI</span><span style="background:#c7edcf">Xanh · Có nghĩa</span></div></div>
 <div class="helpCard"><h3>📚 Đọc và quản lý sách</h3><div class="helpStep"><span class="helpNum">✓</span><div><strong>Library</strong><p>Mở PDF hoặc chọn sách đã đọc, sắp xếp theo lần đọc gần nhất. Nhấn Notes để xem và sửa ghi chú kể cả khi máy chưa có PDF. Nhấn Locate PDF để chọn lại sách. Nhấn ⋮ để đổi tên, chuyển sách vào Trash sau khi xác nhận. Chọn Undo ngay hoặc Library → Trash → Restore bất kỳ lúc nào. PDF trên máy, ghi chú và tiến độ được giữ nguyên. Mục Compare hiện các bản trùng tên.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Điều khiển đọc</strong><p>Mac: chọn Continuous Scroll để cuộn dọc bằng trackpad, dùng ← / → để nhảy trang; Space / Shift+Space cuộn tiếp/lùi. Điện thoại: Page Mode để vuốt ngang. Toolbar có Max / Min / Hide trong Settings; nút nổi ở góc trên bên phải luôn hiện để chuyển Max → Min → Hide → Max, kể cả khi ẩn toolbar. Dùng Fit để vừa chiều rộng màn hình, Highlight on/off để bật tắt màu và ⚙ để lưu cài đặt.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Ghi chú thủ công</strong><p>Chọn văn bản → Note → nhập nghĩa → Save note. Nhấn loa để nghe phát âm.</p></div></div></div><div class="helpCard"><h3>☁ Đồng bộ giữa các thiết bị</h3><p>1. Cấp Contents: Read and write cho token fine-grained, giới hạn second-brain. 2. Kết nối GitHub và nhấn Cloud Sync trên máy đang có ghi chú; chờ thông báo Synced. 3. Trên máy mới, kết nối GitHub rồi nhấn Cloud Sync, chọn Library → Locate PDF và mở đúng bản PDF. Tên file có thể khác nếu máy cũ đã đồng bộ mã SHA-256. Sau lần đầu thành công, Auto cloud sync được bật; có thể tắt trong Settings. Đồng bộ khi tab mở, có mạng và còn token. Không đóng tab trước khi thấy Synced. Nếu hai máy sửa cùng note, phiên bản mới hơn được dùng và bản khác được giữ trong backup/conflicts. PDF, token và cài đặt giao diện không đồng bộ.</p></div><div class="helpNotice"><b>Lưu ý:</b> Hiện ChatGPT không chạy dịch tự động khi gửi issue. Bạn cần chủ động yêu cầu ChatGPT xử lý rồi nhấn Sync results. Token dùng để gửi/đọc dữ liệu GitHub và ghi metadata nếu bật Cloud Sync, không tự kích hoạt ChatGPT. Chỉ nội dung được chọn và ngữ cảnh đi vào issue private, không phải toàn bộ PDF. Không cần API key. Giữ dữ liệu trình duyệt để bảo toàn sách và ghi chú.</div></div></section><div id="selectionMenu" role="toolbar" aria-label="Selected text actions"><button id="quickAdd" type="button">＋ Add</button><button id="quickNote" type="button">Note</button></div><div id="toast" role="status" aria-live="polite"></div><div id="noteBackdrop" hidden></div><section id="panel" role="dialog" aria-modal="true" aria-labelledby="phrase" aria-hidden="true"><div class="noteHandle" aria-hidden="true"></div><div class="noteHeader"><div class="noteTitle"><span class="noteEyebrow">VOCABULARY</span><h3 id="phrase"></h3></div><button id="speak" type="button" class="noteIcon" aria-label="Listen">🔊</button><button id="close" type="button" class="noteIcon" aria-label="Close note">×</button></div><div id="autoMeaning" class="noteStatus" role="status"></div><div id="noteLanguage" class="noteLanguages" role="group" aria-label="Explanation language" hidden><button id="langEN" type="button" aria-pressed="true">English</button><button id="langVI" type="button" aria-pressed="false">Tiếng Việt</button></div><div id="noteIPA" class="noteIPA" hidden></div><div id="notePreview" class="notePreview" hidden></div><button id="moreNote" type="button" class="noteMore" aria-expanded="false" hidden>More details ▾</button><div id="noteDetails" class="noteDetails" hidden></div><div id="personalPreview" class="notePersonal" hidden></div><div id="noteEditor" hidden><label for="meaning">Your note</label><textarea id="meaning" placeholder="Meaning, usage or example…" rows="4"></textarea></div><footer class="noteActions"><button id="delete" type="button" class="noteDelete">Delete</button><button id="queueAI" type="button" class="noteSecondary">＋ AI Inbox</button><button id="editNote" type="button" class="notePrimary" hidden>Edit note</button><button id="save" type="button" class="notePrimary">Save note</button></footer></section>
 <script type="module">
-import { resolveNoteKey, normalizeWord, hasBilingual, validResult, decodeResultFile, emptyCloud, plain, safeKey, canonical, equalCloud, idKey, uid, validateCloud, mergeCloudRecords, encodeCloud, decodeCloud, isArticleBook, articleBook, validArticleNoteAnchor, articleNoteKey, stageResults, writeStorageBatch } from './data/core.mjs?v=1';
+import { resolveNoteKey, normalizeWord, hasBilingual, validResult, decodeResultFile, emptyCloud, plain, safeKey, canonical, equalCloud, idKey, uid, validateCloud, mergeCloudRecords, encodeCloud, decodeCloud, isArticleBook, articleBook, validArticleNoteAnchor, articleNoteKey, stageResults } from './data/core.mjs?v=1';
 import { LocalMetadataRepository, METADATA_KEYS, stageQueue, stageQuickUndo, stageInboxIds, stageIssueNumbers } from './data/repository.mjs?v=1';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
@@ -158,6 +158,7 @@ let initialMetadata;
 try{initialMetadata=metadataRepository.load()}catch(e){
  $('status').textContent='⚠ '+e.message;
  $('hint').textContent='Metadata was not overwritten. Reload or recover the original local data before continuing.';
+ const recover=document.createElement('button');recover.textContent='Export raw metadata backup';recover.onclick=()=>{try{const raw=Object.fromEntries(Object.values(METADATA_KEYS).map(key=>[key,localStorage.getItem(key)]));const url=URL.createObjectURL(new Blob([JSON.stringify({format:'reading-space-recovery-v1',raw},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='reading-space-recovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(error){$('status').textContent='Backup failed: '+error.message}};$('hint').after(recover);
  throw e
 }
 function showHelp(){hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('helpScreen').hidden=false;$('helpScreen').scrollTop=0;$('helpCopyStatus').textContent=''}
@@ -235,7 +236,7 @@ function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open('
 async function storeBook(id,buffer,name){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction('books','readwrite');tx.objectStore('books').put({buffer,name},id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
 async function retrieveBook(id){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction('books');const r=tx.objectStore('books').get(id);r.onsuccess=()=>{db.close();resolve(r.result)};r.onerror=()=>{db.close();reject(r.error)}})}
 let readingHistory=initialMetadata.history;
-let currentBookName='',openingBook=false,libraryRequest=0;
+let currentBookName='',currentBookFingerprint='',openingBook=false,libraryRequest=0;
 function libraryIds(keys=[]){
  keys=[...keys].filter(id=>!removedBook(id));
  return [...new Set([...keys,...Object.keys(readingHistory),...Object.keys(notes).filter(k=>vocabEntries(k).length),...aiInbox.map(i=>i.book)])].filter(k=>typeof k==='string'&&k&&k!=='__last__'&&!isArticleBook(k))
@@ -264,7 +265,7 @@ function detachBook(id){
  vocabChapterCache.delete(id);
  if(localStorage.getItem('pdf-last-book')===id)localStorage.removeItem('pdf-last-book');
  if(fileId!==id)return;
- const old=doc;doc=null;fileId='';pageNum=1;currentBookName='';
+ const old=doc;doc=null;fileId='';pageNum=1;currentBookName='';currentBookFingerprint='';
  clearContinuous();$('textLayer').replaceChildren();$('canvas').width=0;
  $('status').textContent='Choose a book from Library';$('backToReading').hidden=true;
  old?.destroy().catch(()=>{});
@@ -411,10 +412,10 @@ async function importPdf(f,target,key){
 }
 
 function recordReading(){
- if(!doc||!fileId)return;const old=readingHistory[fileId],changed=!old||old.page!==pageNum;
+ if(!doc||!fileId)return;const old=readingHistory[fileId],changed=!old||old.page!==pageNum,identityChanged=!!currentBookFingerprint&&old?.sha256!==currentBookFingerprint;
  const progressAt=changed?(old?.page||pageNum!==1?Date.now():0):(old.progressAt??old.lastRead??0);
- const next={...readingHistory,[fileId]:{...old,metadataOnly:false,name:old?.name||currentBookName,page:pageNum,total:doc.numPages,lastRead:Date.now(),progressAt}};
- try{metadataRepository.saveHistory(next,[[fileId,pageNum]]);readingHistory=next;if(changed)cloudNotify()}catch(e){console.warn('Cannot persist reading history',e);toast('Reading progress not saved: '+e.message)}
+ const next={...readingHistory,[fileId]:{...old,metadataOnly:false,name:old?.name||currentBookName,page:pageNum,total:doc.numPages,lastRead:Date.now(),progressAt,...(currentBookFingerprint?{sha256:currentBookFingerprint}:{})}};
+ try{metadataRepository.saveHistory(next,[[fileId,pageNum]]);readingHistory=next;if(changed||identityChanged)cloudNotify()}catch(e){console.warn('Cannot persist reading history',e);toast('Reading progress not saved: '+e.message)}
 }
 async function listBookKeys(){const db=await openDb();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('books','readonly'),req=tx.objectStore('books').getAllKeys();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}finally{db.close()}}
 function showReader(){libraryRequest++;$('libraryScreen').hidden=true;document.querySelector('main').hidden=false;document.body.classList.remove('library-mode');$('libraryBtn').textContent='☰ Library';updateNav()}
@@ -455,9 +456,8 @@ async function openBook(buffer,name,id,shouldStore,hash,prepared){
  if(readingHistory[id]?.sha256&&readingHistory[id].sha256!==hash)throw Error('PDF does not match this library entry');
  const pdf=prepared||await pdfjsLib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;
  $('status').textContent='Opening…';let stored=true;if(shouldStore){try{await storeBook(id,buffer,name);await storeBook('__last__',new ArrayBuffer(0),id);if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){stored=false;console.warn('PDF cache failed',e)}}doc=pdf;fileId=id;
- const indexed=readingHistory[id]?.sha256;
- if(!indexed){const next={...readingHistory,[id]:{...readingHistory[id],sha256:hash}};metadataRepository.saveHistory(next);readingHistory=next}
- name=readingHistory[id]?.name||name;currentBookName=name;vocabChapterCache.delete(id);pageNum=Math.max(1,Math.min(doc.numPages,metadataRepository.position(id)||readingHistory[id]?.page||1));refreshReaderHint();await render();localStorage.setItem('pdf-last-book',id);recordReading();if(!indexed)cloudNotify();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;}
+ currentBookFingerprint=hash;
+ name=readingHistory[id]?.name||name;currentBookName=name;vocabChapterCache.delete(id);pageNum=Math.max(1,Math.min(doc.numPages,metadataRepository.position(id)||readingHistory[id]?.page||1));refreshReaderHint();await render();localStorage.setItem('pdf-last-book',id);recordReading();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;}
 let lookupSeq=0,selectedContext='',aiInbox=initialMetadata.inbox,selectionDraft=null,selectionTimer,toastTimer;
 function updateInbox(){ $('inbox').textContent='AI Inbox ('+aiInbox.length+')';$('compactInbox').textContent='🤖 AI Inbox ('+aiInbox.length+')'}
 function persistInbox(next){if(next===aiInbox)return;metadataRepository.saveInbox(next);aiInbox=next;updateInbox();cloudNotify()}
@@ -1010,7 +1010,7 @@ document.addEventListener('pointerdown',e=>{for(const m of $('vocabList').queryS
 // Cloud metadata replication. Record-level merge, deletion tombstones and optimistic GitHub SHA writes.
 var cloudReady=false;
 const CLOUD_PATH='01-Projects/My-Reading-Space/cloud-state-v1.json';
-const CLOUD_LOCAL='reader-cloud-replica-v1',CLOUD_DEVICE='reader-cloud-device-v1',CLOUD_AUTO='reader-cloud-auto-v1';
+const CLOUD_DEVICE='reader-cloud-device-v1',CLOUD_AUTO='reader-cloud-auto-v1';
 let cloudDevice=uid(),cloudState=initialMetadata.cloud,cloudAuto=false,cloudTimer=null,cloudRunning=false,cloudApplying=false,cloudCapturing=false,cloudLast=0;
 try{cloudDevice=localStorage.getItem(CLOUD_DEVICE)||cloudDevice;localStorage.setItem(CLOUD_DEVICE,cloudDevice);cloudAuto=localStorage.getItem(CLOUD_AUTO)==='1';}catch(e){console.warn('Cloud local metadata unavailable',e)}
 function cloudStatus(msg,state=''){ $('cloudStatus').textContent='Cloud: '+msg;$('cloudBtn').dataset.state=state;$('cloudBtn').textContent=cloudRunning?'☁ Syncing…':'☁ Cloud Sync';$('cloudBtn').disabled=cloudRunning}

@@ -479,7 +479,7 @@ function renderNoteContent(){
  $('personalPreview').textContent=n.personalNote?'My note: '+n.personalNote:'';$('personalPreview').hidden=noteEditing||!n.personalNote;
 }
 function setNoteEditing(editing){noteEditing=editing;$('noteEditor').hidden=!editing;$('editNote').hidden=editing;$('save').hidden=!editing;renderNoteContent()}
-function showNote(phrase,existing,key,notePage=pageNum){activeArticleDraft=null;selected=phrase;activeNotePage=existing?.page||notePage;activeNoteKey=key||noteKeyFor({book:fileId,page:activeNotePage,phrase,context:selectedContext,rects});lookupSeq++;activeNote=existing||null;detailsExpanded=false;const meaning=existing?.meaning||'';const bilingual=hasBilingual(existing);$('phrase').textContent=phrase;$('meaning').value=bilingual?(existing.personalNote||''):meaning;$('delete').style.display=existing?'block':'none';$('panel').style.display='block';$('panel').setAttribute('aria-hidden','false');$('noteBackdrop').hidden=false;document.body.classList.add('note-open');$('panel').scrollTop=0;const status=$('autoMeaning');status.classList.toggle('pending',!!existing?.pending);status.textContent=existing?.pending?'⏳ Waiting for AI explanation':bilingual?'':meaning?(existing.legacyLanguage==='vi'?'Vietnamese only · request EN + VI to upgrade':'Saved note · bilingual explanation not available'):'Add a personal note or send to AI Inbox.';$('queueAI').hidden=bilingual||!!existing?.pending;$('queueAI').textContent=meaning?'Get EN + VI':'＋ AI Inbox';$('editNote').textContent=bilingual?'My note':meaning?'Edit note':'Add note';setNoteEditing(!meaning&&!existing?.pending&&!bilingual);if(existing)selectedContext=existing.context||selectedContext;}
+function showNote(phrase,existing,key,notePage=pageNum){activeArticleDraft=null;selected=phrase;activeNotePage=existing?.page||notePage;activeNoteKey=key||noteKeyFor({book:fileId,page:activeNotePage,phrase,context:selectedContext,rects});lookupSeq++;activeNote=existing||null;detailsExpanded=false;const meaning=existing?.meaning||'';const bilingual=hasBilingual(existing);$('phrase').textContent=phrase;$('meaning').value=bilingual?(existing.personalNote||''):meaning;$('delete').style.display=existing?'block':'none';$('panel').style.display='block';navReconcile();$('panel').setAttribute('aria-hidden','false');$('noteBackdrop').hidden=false;document.body.classList.add('note-open');$('panel').scrollTop=0;const status=$('autoMeaning');status.classList.toggle('pending',!!existing?.pending);status.textContent=existing?.pending?'⏳ Waiting for AI explanation':bilingual?'':meaning?(existing.legacyLanguage==='vi'?'Vietnamese only · request EN + VI to upgrade':'Saved note · bilingual explanation not available'):'Add a personal note or send to AI Inbox.';$('queueAI').hidden=bilingual||!!existing?.pending;$('queueAI').textContent=meaning?'Get EN + VI':'＋ AI Inbox';$('editNote').textContent=bilingual?'My note':meaning?'Edit note':'Add note';setNoteEditing(!meaning&&!existing?.pending&&!bilingual);if(existing)selectedContext=existing.context||selectedContext;}
 $('langEN').onclick=()=>{prefs.noteLang='en';saveSettings();renderNoteContent()};
 $('langVI').onclick=()=>{prefs.noteLang='vi';saveSettings();renderNoteContent()};
 $('moreNote').onclick=()=>{detailsExpanded=!detailsExpanded;renderNoteContent()};
@@ -998,7 +998,7 @@ async function openVocabPage(book,key,edit=false){
 }
 $('vocabBtn').onclick=()=>showVocabulary();
 function showVocabulary(){
- hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('articleSettings').hidden=true;$('vocabScreen').hidden=false;
+ hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('articleSettings').hidden=true;$('vocabScreen').hidden=false;navReconcile();
  resetVocabFilters();$('vocabSort').value='recent';$('vocabView').value='words';$('vocabFilterPanel').open=false;
  vocabSelecting=false;vocabSelectedKeys.clear();vocabOpenGroups.clear();updateVocabSelection();
  try{if(!vocabTracker){const cached=JSON.parse(localStorage.getItem(VOCAB_TRACKER_KEY)||'null');if(cached)vocabTracker=validateVocabTracker(cached)}}catch{}
@@ -1549,9 +1549,9 @@ $('adaptiveSync').onclick=async()=>{if(reviewBusy||githubBusy)return;if(!githubT
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reviewScreen').hidden&&!reviewBusy)closeReview()});
 
 
-/* Browser Back bridge: one same-document guard, live UI hierarchy, no fake PDF page history. */
-const NAV_MARK='reading-space-back-v1';
-let navArmed=false,navHandling=false,navScheduled=false,navInteracted=false;
+/* Per-screen browser history. Explicit entries for vocabulary and notes. */
+const NAV_MARK='reading-space-stack-v2';
+let navClosing=false,navScheduled=false;
 function navVisible(id){const e=$(id);return !!e&&!e.hidden}
 function navBackAction(){
  const modal=[...document.querySelectorAll('dialog[open]')].pop();
@@ -1582,27 +1582,38 @@ function navBackAction(){
  if(!navVisible('libraryScreen')&&doc)return ()=>{if(openingBook||rendering){toast('Please wait for the book to finish loading.');return}void showLibrary()};
  return null;
 }
-function navArm(){
- if(navHandling||!navInteracted||!navBackAction()||history.state?.[NAV_MARK])return;
- try{history.pushState({...history.state,[NAV_MARK]:true},'');navArmed=true}catch(e){console.warn('Back navigation unavailable',e)}
-}
-function navSchedule(){
- if(navScheduled)return;navScheduled=true;queueMicrotask(()=>{navScheduled=false;navArm()})
-}
-function navInteract(){navInteracted=true;navSchedule()}
-document.addEventListener('pointerdown',navInteract,{capture:true,passive:true});
-document.addEventListener('click',navInteract,true);
-document.addEventListener('keydown',navInteract,true);
-const navObserver=new MutationObserver(navSchedule);
-for(const id of ['libraryScreen','helpScreen','reviewScreen','reviewSession','adaptivePanel','vocabScreen','aiScreen','connectionPanel','syncPanel','articleScreen','articleSettings','articleForm','articleNoteActions','readerSettings','compactMenu','panel','selectionMenu','articleZoom'])navObserver.observe($(id),{attributes:true,attributeFilter:['hidden','open','style','class']});
-navObserver.observe(document.body,{childList:true});
-window.addEventListener('popstate',()=>{
- if(history.state?.[NAV_MARK]){navArmed=true;return}
- navArmed=false;navHandling=true;
- try{const action=navBackAction();if(action)action()}
- finally{navHandling=false;navSchedule()}
-});
-// At Library the guard is not rearmed: another Back leaves normally.
-// Reload/forward may restore a marked entry; no additional entry is added.
 
+function navLayers(){
+ const a=[];
+ if(!navVisible('libraryScreen')&&doc)a.push('pdf');
+ if(navVisible('articleScreen')){a.push('articles');if(articleActive)a.push('article');if(navVisible('articleForm')&&!articleActive)a.push('articleForm');if(navVisible('articleSettings'))a.push('articleSettings')}
+ if(navVisible('aiScreen')){a.push('inbox');if(navVisible('connectionPanel'))a.push('connection');if(navVisible('syncPanel'))a.push('sync')}
+ if(navVisible('vocabScreen'))a.push('vocabulary');
+ if(navVisible('reviewScreen')){a.push('review');if(navVisible('reviewSession'))a.push('session');else if(navVisible('adaptivePanel'))a.push('adaptive')}
+ if(navVisible('helpScreen'))a.push('help');
+ if(navVisible('readerSettings'))a.push('settings');
+ if($('compactMenu').open)a.push('menu');
+ if($('panel').style.display==='block')a.push('note');
+ if($('articleZoom').open)a.push('image');
+ return a
+}
+function navReconcile(){
+ if(navClosing)return;
+ const next=navLayers(),prior=history.state?.[NAV_MARK]||[];
+ let common=0;while(common<prior.length&&common<next.length&&prior[common]===next[common])common++;
+ if(common<prior.length){navClosing=true;history.go(common-prior.length);return}
+ for(let i=common;i<next.length;i++)history.pushState({[NAV_MARK]:next.slice(0,i+1)},'');
+}
+function navSchedule(){if(navScheduled)return;navScheduled=true;queueMicrotask(()=>{navScheduled=false;navReconcile()})}
+history.replaceState({[NAV_MARK]:[]},'');
+window.addEventListener('popstate',()=>{
+ const target=history.state?.[NAV_MARK]||[];
+ if(navClosing){navClosing=false;navSchedule();return}
+ const current=navLayers();
+ if(target.length<current.length){const action=navBackAction();if(action)action()}
+ navSchedule()
+});
+const navObserver=new MutationObserver(navSchedule);
+for(const id of ['libraryScreen','helpScreen','reviewScreen','reviewSession','adaptivePanel','vocabScreen','aiScreen','connectionPanel','syncPanel','articleScreen','articleSettings','articleForm','readerSettings','compactMenu','panel','articleZoom'])navObserver.observe($(id),{attributes:true,attributeFilter:['hidden','open','style','class']});
+document.addEventListener('click',navSchedule,true);
 </script></body></html>

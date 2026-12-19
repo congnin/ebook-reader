@@ -606,7 +606,7 @@ $('minus').onclick=()=>setZoom(prefs.zoom-.15);$('plus').onclick=()=>setZoom(pre
 // Mac/desktop: leave horizontal trackpad gestures to the browser; use native vertical scrolling, keyboard and navigation bar.
 function canNavigateReader(){
  return !!doc&&!rendering&&!openingBook&&$('libraryScreen').hidden&&$('aiScreen').hidden
- &&$('vocabScreen').hidden&&$('helpScreen').hidden&&$('readerSettings').hidden
+ &&$('vocabScreen').hidden&&$('articleScreen').hidden&&$('helpScreen').hidden&&$('readerSettings').hidden
  &&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()
 }
 document.addEventListener('keydown',e=>{
@@ -1070,7 +1070,7 @@ function renderArticleReader(){
  const meta=articleAdd(root,'p','articleMeta',a.source.name+(a.source.published_at?' · '+a.source.published_at:'')+(a.kind==='summary'?' · Bilingual summary (not full article)':a.kind==='original'?' · Original practice reading':' · Bilingual translation'));
  if(a.source.url){meta.append(document.createTextNode(' · '));articleLink(meta,a.source.url,'Read original ↗','articleSource')}
  for(const b of a.blocks){if(b.type==='paragraph'){articleAdd(root,'p','articleParagraph',articleLanguage(b));if(articleMode==='both')articleAdd(root,'p','articleTranslation',b.vi)}
- else{const i=b.image,fig=articleAdd(root,'figure','articleFigure'),placeholder=articleAdd(fig,'div','articleImageMissing','Image unavailable or not loaded'),img=articleAdd(fig,'img','');img.alt=articleLanguage(i.caption);img.hidden=true;img.referrerPolicy='no-referrer';img.decoding='async';img.loading='lazy';img.tabIndex=0;
+ else{const i=b.image,fig=articleAdd(root,'figure','articleFigure'),placeholder=articleAdd(fig,'div','articleImageMissing','Image unavailable or not loaded'),img=articleAdd(fig,'img','');img.alt=articleLanguage(i.caption);img.hidden=true;img.referrerPolicy='no-referrer';img.decoding='async';img.loading='eager';img.tabIndex=0;
   const zoom=()=>{if(img.hidden||!img.src)return;$('articleZoomImage').src=img.src;$('articleZoomImage').alt=img.alt;$('articleZoomCaption').textContent=articleCaption(i.caption);$('articleZoom').showModal()};img.onclick=zoom;img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zoom()}};
   articleAdd(fig,'figcaption','',articleCaption(i.caption));const credit=articleAdd(fig,'div','articleCredit',i.credit+' · '+i.rights);if(i.source_url){credit.append(document.createTextNode(' · '));articleLink(credit,i.source_url,'Image source ↗','articleSource')}void loadArticleImage(a,i,img,placeholder,token)}
  }
@@ -1116,7 +1116,7 @@ $('articleBack').onclick=()=>{if(articleActive)closeArticleReader();else{release
 $('articleConnect').onclick=articleConnect;$('articleSync').onclick=syncArticles;
 $('articleImportToggle').onclick=()=>{$('articleForm').hidden=!$('articleForm').hidden};
 $('articleInputMode').onchange=articleInputChanged;$('articleInput').oninput=()=>{articleRequestId=''};$('articleRequestCategory').onchange=()=>{articleRequestId=''};
-$('articleForm').onsubmit=sendArticleRequest;
+$('articleForm').onsubmit=sendArticleRequest;articleInputChanged();
 $('articleCopyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('articlePrompt').textContent);$('articleRequestStatus').textContent='✓ ChatGPT prompt copied'}catch{const r=document.createRange();r.selectNodeContents($('articlePrompt'));const sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);$('articleRequestStatus').textContent='Copy the selected prompt manually'}};
 $('articleCategory').onchange=renderArticleCatalog;$('articleSearch').oninput=renderArticleCatalog;
 for(const [id,mode] of [['articleEN','en'],['articleVI','vi'],['articleBoth','both']])$(id).onclick=()=>{articleMode=mode;try{localStorage.setItem('reader-article-language-v1',mode)}catch{}renderArticleReader()};

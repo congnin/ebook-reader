@@ -71,3 +71,12 @@ export function stageQuickUndo(notes,inbox,book,key,mark,request){
 }
 export function stageInboxIds(inbox,newId){let changed=false;const next=inbox.map(item=>{if(item.id)return item;changed=true;return {...item,id:newId()}});return changed?next:inbox}
 export function stageIssueNumbers(inbox,assignments){let changed=false;const next=inbox.map(item=>{const number=assignments.get(item.id);if(!Number.isInteger(number)||number<1||number===item.issueNumber)return item;changed=true;return {...item,issueNumber:number}});return changed?next:inbox}
+
+export function stageRegenerate(notes,inbox,book,key,newId,now){
+ const all=notes[book],n=all?.[key];
+ if(!hasBilingual(n))throw Error('Open a translated note first.');
+ if(inbox.some(x=>x.book===book&&resolveNoteKey(x,all)===key))return {inbox,added:false};
+ const request={id:newId(),book,noteKey:key,phrase:n.phrase,context:n.context||'',regenerate:true,createdAt:now,
+  ...(isArticleBook(book)?{anchor:n.anchor,articleTitle:n.articleTitle}:{page:n.page})};
+ return {inbox:[...inbox,request],added:true}
+}

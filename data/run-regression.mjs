@@ -1,3 +1,4 @@
+import './regenerate.test.mjs';
 import './mobile-reading.test.mjs';
 // Run all pure-data suites with native ES modules and Web Crypto (Node 22+).
 import './core.test.mjs';

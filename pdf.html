@@ -164,12 +164,12 @@ body.note-open #articleScreen{overflow:hidden}
 <pre id="dataBackupPreview" aria-live="polite">No backup selected.</pre>
 <p id="dataBackupStatus" role="status" aria-live="polite"></p></dialog>
 <script type="module">
-import { resolveNoteKey, normalizeWord, hasBilingual, validResult, decodeResultFile, emptyCloud, plain, safeKey, canonical, equalCloud, idKey, uid, validateCloud, mergeCloudRecords, encodeCloud, decodeCloud, isArticleBook, articleBook, validArticleNoteAnchor, articleNoteKey, stageResults } from './data/core.mjs?v=1';
+import { resolveNoteKey, normalizeWord, hasBilingual, validResult, decodeResultFile, emptyCloud, plain, safeKey, canonical, equalCloud, idKey, uid, validateCloud, mergeCloudRecords, encodeCloud, decodeCloud, isArticleBook, articleBook, validArticleNoteAnchor, articleNoteKey, stageResults } from './data/core.mjs?v=2';
 import { stageQueue, stageQuickUndo, stageInboxIds, stageIssueNumbers } from './data/repository.mjs?v=2';
 import { readBackupRaw, inspectBackupRaw, createMetadataBackup, verifyMetadataBackup } from './data/backup.mjs?v=1';
 import { stageMetadataMigration, readMigrationCheckpoint } from './data/indexed-metadata.mjs?v=1';
 import { ActiveMetadataRepository } from './data/active-metadata.mjs?v=2';
-import { createCloudReader, syncCloudSnapshot } from './data/cloud-sync.mjs?v=2';
+import { createCloudReader, syncCloudSnapshot } from './data/cloud-sync.mjs?v=3';
 import { conflictOverview, resolveNoteConflict, pendingCloudCount } from './data/cloud-conflicts.mjs?v=1';
 import { readSyncRuntime, saveSyncRuntime, retryDecision, syncGate, retryHint } from './data/cloud-runtime.mjs?v=2';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';

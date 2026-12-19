@@ -172,7 +172,7 @@ import { ActiveMetadataRepository } from './data/active-metadata.mjs?v=2';
 import { createCloudReader, syncCloudSnapshot } from './data/cloud-sync.mjs?v=3';
 import { conflictOverview, resolveNoteConflict, pendingCloudCount } from './data/cloud-conflicts.mjs?v=1';
 import { readSyncRuntime, saveSyncRuntime, retryDecision, syncGate, retryHint } from './data/cloud-runtime.mjs?v=2';
-import { capturePageAnchor, anchorScrollTop, readValidScrollAnchor, resumeScrollPage } from './data/scroll-anchor.mjs?v=1';
+import { capturePageAnchor, anchorScrollTop, readValidScrollAnchor, resumeScrollPage, viewportReadingLine, preserveViewportPosition } from './data/scroll-anchor.mjs?v=2';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const $=id=>document.getElementById(id);
@@ -215,13 +215,14 @@ function setToolbarMode(mode){
  if(!Object.hasOwn(toolbarCycle,mode)||mode===toolbarMode)return;
  const inArticle=!$('articleScreen').hidden&&$('articleScreen').classList.contains('article-reading');const articleAnchor=inArticle?captureArticleAnchor():null;
  const scrollAnchor=inArticle?null:currentScrollAnchor();
- const anchor=inArticle||scrollAnchor?null:$('page');
- const oldTop=anchor?.getBoundingClientRect().top;
- toolbarMode=mode;try{localStorage.setItem(TOOLBAR_MODE_KEY,mode)}catch{}
- $('compactMenu').open=false;syncToolbar();
- if(mode==='hide'){$('readerSettings').hidden=true;$('articleSettings').hidden=true}if(inArticle){restoreArticleAnchor(articleAnchor);return}
- if(scrollAnchor){requestAnimationFrame(()=>{if(currentScrollAnchor()){placeScrollAnchor(scrollAnchor);updateActiveScrollPage(true)}});return}
- if(Number.isFinite(oldTop)&&anchor?.isConnected)requestAnimationFrame(()=>{const shift=anchor.getBoundingClientRect().top-oldTop;if(Math.abs(shift)>1)window.scrollBy(0,shift)})
+ const anchor=inArticle?null:scrollAnchor?scrollSlots[scrollAnchor.page-1]:readingMode==='page'&&doc&&$('libraryScreen').hidden?$('page'):null;
+ preserveViewportPosition(anchor,()=>{
+  toolbarMode=mode;try{localStorage.setItem(TOOLBAR_MODE_KEY,mode)}catch{}
+  $('compactMenu').open=false;syncToolbar();
+  if(mode==='hide'){$('readerSettings').hidden=true;$('articleSettings').hidden=true}
+ });
+ if(inArticle){restoreArticleAnchor(articleAnchor);return}
+ if(scrollAnchor)updateActiveScrollPage(true)
 }
 function applyReaderTheme(){document.body.dataset.readerTheme=readerTheme;$('readerTheme').value=readerTheme;$('articleTheme').value=readerTheme;$('articleScreen').dataset.theme=readerTheme}
 function changeReaderTheme(value){readerTheme=value==='dark'?'dark':'light';try{localStorage.setItem('reader-theme-v1',readerTheme)}catch{}applyReaderTheme()}
@@ -490,7 +491,7 @@ async function openBook(buffer,name,id,shouldStore,hash,prepared){
  const pdf=prepared||await pdfjsLib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;
  $('status').textContent='Opening…';let stored=true;if(shouldStore){try{await storeBook(id,buffer,name);await storeBook('__last__',new ArrayBuffer(0),id);if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){stored=false;console.warn('PDF cache failed',e)}}doc=pdf;fileId=id;
  currentBookFingerprint=hash;
- name=readingHistory[id]?.name||name;currentBookName=name;vocabChapterCache.delete(id);pageNum=Math.max(1,Math.min(doc.numPages,metadataRepository.position(id)||readingHistory[id]?.page||1));if(readingMode==='scroll')pageNum=resumeScrollPage(rawScrollAnchor(id),pageNum,readingHistory[id]?.progressAt??0,doc.numPages);refreshReaderHint();await render();await recordReading(true);$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;}
+ name=readingHistory[id]?.name||name;currentBookName=name;vocabChapterCache.delete(id);pageNum=Math.max(1,Math.min(doc.numPages,metadataRepository.position(id)||readingHistory[id]?.page||1));if(readingMode==='scroll')pageNum=resumeScrollPage(rawScrollAnchor(id),pageNum,readingHistory[id]?.progressAt??0,doc.numPages);refreshReaderHint();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;updateNav();await render();await recordReading(true);}
 let lookupSeq=0,selectedContext='',aiInbox=initialMetadata.inbox,selectionDraft=null,selectionTimer,toastTimer;
 function updateInbox(){ $('inbox').textContent='AI Inbox ('+aiInbox.length+')';$('compactInbox').textContent='🤖 AI Inbox ('+aiInbox.length+')'}
 async function persistInbox(next){const expected=aiInbox;if(next===expected)return;await enqueueMetadata(async()=>{if(aiInbox!==expected)throw Error('Inbox changed; retry');await commitCore({inbox:next})});updateInbox();cloudNotify()}
@@ -604,7 +605,7 @@ function clearContinuous(){
  scrollToken++;scrollPlaced=false;scrollSlots=[];scrollRendered.clear();scrollRendering.clear();
  $('continuousPages').replaceChildren()
 }
-function readingLine(){const toolbar=pdfToolbarOffset();return toolbar+Math.max(80,innerHeight-toolbar)*.36}
+function readingLine(){return viewportReadingLine(innerHeight)}
 function currentScrollAnchor(){
  if(readingMode!=='scroll'||!doc||scrollLayoutPdf!==doc||!scrollPlaced||!$('libraryScreen').hidden)return null;
  return capturePageAnchor(scrollSlots,readingLine())
@@ -632,12 +633,8 @@ function forgetScrollAnchor(id){
 }
 function placeScrollAnchor(anchor){
  const slot=scrollSlots[anchor.page-1];if(!slot)return;
- // Compact toolbar scrolls out of view, so the reading line can move after the first scroll.
- for(let attempt=0;attempt<3;attempt++){
-  const top=anchorScrollTop(anchor,slot,readingLine(),window.scrollY);
-  if(Math.abs(top-window.scrollY)<1)break;
-  const before=window.scrollY;window.scrollTo({top,behavior:'auto'});if(Math.abs(window.scrollY-before)<1)break
- }
+ const top=anchorScrollTop(anchor,slot,readingLine(),window.scrollY);
+ if(Math.abs(top-window.scrollY)>.5)window.scrollTo({top,behavior:'auto'})
 }
 function flushScrollPosition(){
  if(readingMode!=='scroll'||!doc||rendering||openingBook||cloudApplying||metadataSuspended)return;

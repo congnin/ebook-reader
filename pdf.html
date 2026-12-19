@@ -152,13 +152,13 @@ body.note-open #articleScreen{overflow:hidden}
 <p class="aiSmall">Learning metadata only. Includes notes, highlights, AI requests, PDF and article positions, adaptive request draft, cloud revisions and deleted-record markers. PDF files, article content cache, review tracker, token and device settings are not included.</p>
 <div class="backupActions"><button id="dataBackupCheck" type="button">Check integrity</button><button id="dataBackupExport" type="button" class="backupPrimary">Export backup</button><button id="dataBackupRaw" type="button">Export raw recovery</button></div>
 <pre id="dataBackupReport" aria-live="polite"></pre>
-<hr><h3>Restore from backup</h3><p class="backupWarning">Restore only into an empty metadata store. Existing learning data, trash and deletion markers are never overwritten. Auto Cloud Sync is turned off after restore. Close other reader tabs first. Reopen original PDFs and sync articles separately.</p>
+<hr><h3>Restore from backup</h3><p class="backupWarning">Restore only into an empty metadata store. Existing learning data, trash and deletion markers are never overwritten. Auto Cloud Sync is turned off after restore. Close other reader tabs first. Reopen original PDFs and sync articles separately. This check is local only; an older backup may differ from Second Brain. If cloud data is available, prefer Cloud Sync for recovery before using an older backup.</p>
 <div class="backupActions"><label class="file" for="dataBackupFile">Choose backup JSON</label><input id="dataBackupFile" type="file" accept=".json,application/json"><button id="dataBackupRestore" type="button" disabled>Restore &amp; reload</button></div>
 <pre id="dataBackupPreview" aria-live="polite">No backup selected.</pre>
 <p id="dataBackupStatus" role="status" aria-live="polite"></p></dialog>
 <script type="module">
 import { resolveNoteKey, normalizeWord, hasBilingual, validResult, decodeResultFile, emptyCloud, plain, safeKey, canonical, equalCloud, idKey, uid, validateCloud, mergeCloudRecords, encodeCloud, decodeCloud, isArticleBook, articleBook, validArticleNoteAnchor, articleNoteKey, stageResults } from './data/core.mjs?v=1';
-import { LocalMetadataRepository, METADATA_KEYS, stageQueue, stageQuickUndo, stageInboxIds, stageIssueNumbers } from './data/repository.mjs?v=2';
+import { LocalMetadataRepository, stageQueue, stageQuickUndo, stageInboxIds, stageIssueNumbers } from './data/repository.mjs?v=2';
 import { readBackupRaw, inspectBackupRaw, createMetadataBackup, verifyMetadataBackup, restoreEmptyMetadata } from './data/backup.mjs?v=1';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
@@ -168,7 +168,7 @@ let initialMetadata;
 try{initialMetadata=metadataRepository.load()}catch(e){
  $('status').textContent='⚠ '+e.message;
  $('hint').textContent='Metadata was not overwritten. Reload or recover the original local data before continuing.';
- const recover=document.createElement('button');recover.textContent='Export raw metadata backup';recover.onclick=()=>{try{const raw=Object.fromEntries(Object.values(METADATA_KEYS).map(key=>[key,localStorage.getItem(key)]));const url=URL.createObjectURL(new Blob([JSON.stringify({format:'reading-space-recovery-v1',raw},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='reading-space-recovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(error){$('status').textContent='Backup failed: '+error.message}};$('hint').after(recover);
+ const recover=document.createElement('button');recover.textContent='Export raw metadata backup';recover.onclick=()=>{try{const raw=readBackupRaw(localStorage);const url=URL.createObjectURL(new Blob([JSON.stringify({format:'reading-space-recovery-v1',raw},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='reading-space-recovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(error){$('status').textContent='Backup failed: '+error.message}};$('hint').after(recover);
  throw e
 }
 function showHelp(){hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('helpScreen').hidden=false;$('helpScreen').scrollTop=0;$('helpCopyStatus').textContent=''}
@@ -1584,7 +1584,7 @@ $('dataBackupFile').onchange=async e=>{
  const current=backupCheck();$('dataBackupPreview').textContent='Checksum verified · '+backup.created_at+'\n'+backupReportText(report);
  if(report.blockers.length||report.empty){backupStatus('This backup cannot be restored: '+(report.empty?'no metadata':'integrity blockers'));return}
  if(!current?.report.empty){backupStatus('Restore blocked: this device already has learning metadata or cannot be safely inspected. Nothing changed.');return}
- backupSelected=backup;backupExpected=current.raw;$('dataBackupRestore').disabled=false;backupStatus('Ready for local restore. Cloud Sync will remain off until you enable it.')
+ backupSelected=backup;backupExpected=current.raw;$('dataBackupRestore').disabled=false;backupStatus('Ready for local restore. Remote changes have not been checked; automatic sync will be off after reload.')
  }catch(error){if(generation===backupGeneration)backupStatus('Backup rejected: '+error.message)}
 };
 $('dataBackupRestore').onclick=()=>{

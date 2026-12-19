@@ -41,6 +41,23 @@ try{
   const root=mode==='scroll'?'.scrollSlot[data-page="1"] .scrollPage':'#page'
   await page.waitForSelector(root+' .textLayer span')
   await page.waitForTimeout(350)
+  for(const toolbar of ['sticky','hide','full','compact']){
+   await page.waitForSelector('body[data-toolbar="'+toolbar+'"]')
+   const before=await page.evaluate(()=>{
+    const nav=document.querySelector('#readingNav'),btn=document.querySelector('#readerShortcut').getBoundingClientRect()
+    return {y:scrollY,overflow:nav.scrollWidth-nav.clientWidth,button:btn.right<=innerWidth&&btn.bottom<=innerHeight,header:document.querySelector('header').getBoundingClientRect().height,height:innerHeight}
+   })
+   assert.ok(before.button&&before.overflow<=1&&before.header<=before.height*.30+1)
+   await page.tap('#readerShortcut')
+   await page.waitForSelector('#flowView:not([hidden])')
+   assert.match(await page.innerText('#flowText'),/Reading sample/)
+   await page.tap('#flowExit')
+   await page.waitForSelector('#flowView',{state:'hidden'})
+   assert.equal(await page.getAttribute('body','data-toolbar'),toolbar)
+   assert.ok(Math.abs(await page.evaluate(()=>scrollY)-before.y)<2)
+   await page.tap('#toolbarToggle')
+  }
+  console.log(mode,'Reader shortcut: sticky, hidden, full, compact passed')
   await page.click('#compactSettings')
   await page.click('#contentFit')
   await page.waitForFunction(()=>document.querySelector('main').classList.contains('pdf-touch-pan'))

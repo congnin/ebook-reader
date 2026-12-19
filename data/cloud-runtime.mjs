@@ -3,7 +3,7 @@
 export const SYNC_RUNTIME_KEY='reader-cloud-runtime-v1';
 const MAX_DELAY=5*60*1000;
 const finite=x=>Number.isSafeInteger(x)&&x>=0;
-const cleanHistory=x=>Array.isArray(x)?x.filter(e=>e&&finite(e.time)&&typeof e.message==='string'&&e.message.length<=160).slice(0,30):[];
+const cleanHistory=x=>Array.isArray(x)?x.filter(e=>e&&finite(e.time)&&typeof e.message==='string'&&e.message.length<=160).slice(0,30).map(({time,message})=>({time,message})):[];
 export function readSyncRuntime(storage){
  const fallback={pending:true,lastSuccess:0,failures:0,retryAt:0,blocked:null,history:[]};
  try{

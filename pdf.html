@@ -146,13 +146,13 @@ body.note-open #articleScreen{overflow:hidden}
 <div class="helpStep"><span class="helpNum">4</span><div><strong>Nhận kết quả</strong><p>Sau khi AI lưu JSON vào second-brain, nhấn <b>AI Inbox → Sync results</b>. Kết quả được lấy và áp dụng trực tiếp. Nếu chưa kết nối GitHub, chọn Manual options → Import JSON để nhập file thủ công.</p></div></div>
 <div class="helpStep"><span class="helpNum">5</span><div><strong>Đọc tiếp và ôn từ</strong><p>Highlight có kết quả chuyển sang xanh lá. Chạm vào đoạn đã đánh dấu để xem nghĩa ngắn bằng tiếng Anh (mặc định). Chọn Tiếng Việt để đổi ngôn ngữ và More details để xem ngữ cảnh, cách dùng, ví dụ. Với ghi chú cũ, chọn Get EN + VI để gửi lại yêu cầu song ngữ.</p></div></div>
 <div class="helpLegend"><span style="background:#ffedaa">Vàng · Chờ AI</span><span style="background:#c7edcf">Xanh · Có nghĩa</span></div></div>
-<div class="helpCard"><h3>📚 Đọc và quản lý sách</h3><div class="helpStep"><span class="helpNum">✓</span><div><strong>Library</strong><p>Mở PDF hoặc chọn sách đã đọc, sắp xếp theo lần đọc gần nhất. Nhấn Notes để xem và sửa ghi chú kể cả khi máy chưa có PDF. Nhấn Locate PDF để chọn lại sách. Nhấn ⋮ để đổi tên, chuyển sách vào Trash sau khi xác nhận. Chọn Undo ngay hoặc Library → Trash → Restore bất kỳ lúc nào. PDF trên máy, ghi chú và tiến độ được giữ nguyên. Mục Compare hiện các bản trùng tên.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Điều khiển đọc</strong><p>Mac: chọn Continuous Scroll để cuộn dọc bằng trackpad, dùng ← / → để nhảy trang; Space / Shift+Space cuộn tiếp/lùi. Điện thoại: Page Mode để vuốt ngang. Toolbar có Full / Compact / Compact · Sticky / Immersive trong Settings; dùng nút nổi để chuyển chế độ hoặc hiện lại toolbar. Dùng Fit để vừa chiều rộng màn hình, Highlight on/off để bật tắt màu và ⚙ để lưu cài đặt.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Ghi chú thủ công</strong><p>Chọn văn bản → Note → nhập nghĩa → Save note. Nhấn loa để nghe phát âm.</p></div></div></div><div class="helpCard"><h3>☁ Đồng bộ giữa các thiết bị</h3><p>Library hoặc Settings → Sync Center để xem trạng thái, thay đổi đang chờ, lịch sử trong phiên và xử lý xung đột ghi chú. Chọn phiên bản sau khi so sánh; bản gốc vẫn được giữ để phục hồi.</p><p>1. Cấp Contents: Read and write cho token fine-grained, giới hạn second-brain. 2. Kết nối GitHub và nhấn Cloud Sync trên máy đang có ghi chú; chờ thông báo Synced. 3. Trên máy mới, kết nối GitHub rồi nhấn Cloud Sync, chọn Library → Locate PDF và mở đúng bản PDF. Tên file có thể khác nếu máy cũ đã đồng bộ mã SHA-256. Sau lần đầu thành công, Auto cloud sync được bật; có thể tắt trong Settings. Đồng bộ khi tab mở, có mạng và còn token. Không đóng tab trước khi thấy Synced. Nếu hai máy sửa cùng note, phiên bản mới hơn được dùng và bản khác được giữ trong backup/conflicts. PDF, token và cài đặt giao diện không đồng bộ.</p></div><div class="helpCard"><h3>📰 Articles &amp; Review</h3><p>Library → Add / Sync articles: gửi URL, văn bản được phép chia sẻ hoặc chủ đề. Chọn Copy AI prompt, gửi cho AI assistant có quyền đọc/ghi repository, rồi Sync Articles khi kết quả đã được lưu. Review &amp; Read dùng tracker hiện tại; Adaptive Reading tạo yêu cầu bài đọc mới qua cùng luồng Article Inbox. Không tự tạo kết quả ôn khi chỉ đọc bài.</p></div><div class="helpCard"><h3>🛡 Backup &amp; Restore</h3><p>Library → Backup &amp; Restore: Check integrity và Export backup để giữ bản JSON riêng. Restore chỉ vào vùng metadata trống; không xóa dữ liệu hiện tại để thử. PDF và article cache cần mở hoặc đồng bộ riêng, tracker vẫn ở Second Brain.</p></div><div class="helpCard"><h3>🤖 Chọn AI assistant</h3><p>My Reading Space không tích hợp SDK hay API của một nhà cung cấp AI. Có thể dùng bất kỳ AI assistant hoặc agent nào hỗ trợ đọc/ghi GitHub và tuân thủ schema. Nếu AI không truy cập được repo, dùng Manual options → Copy request để đưa payload từ vựng cho AI, rồi Import JSON. Article và Adaptive Reading cần kết quả được ghi đúng repository trước khi Sync Articles. Không gửi PAT trong prompt; cấp quyền bằng cơ chế kết nối an toàn của công cụ AI.</p></div><div class="helpNotice"><b>Lưu ý:</b> Gửi issue không tự kích hoạt AI. Bạn cần chủ động yêu cầu AI assistant xử lý rồi nhấn Sync results. Token dùng để gửi/đọc dữ liệu GitHub và ghi metadata nếu bật Cloud Sync, không tự kích hoạt AI. Chỉ nội dung được chọn và ngữ cảnh đi vào issue private, không phải toàn bộ PDF. Không cần API key. Giữ dữ liệu trình duyệt để bảo toàn sách và ghi chú.</div></div></section><div id="selectionMenu" role="toolbar" aria-label="Selected text actions"><button id="quickAdd" type="button">＋ Add</button><button id="quickNote" type="button">Note</button></div><div id="toast" role="status" aria-live="polite"></div><div id="noteBackdrop" hidden></div><section id="panel" role="dialog" aria-modal="true" aria-labelledby="phrase" aria-hidden="true"><div class="noteHandle" aria-hidden="true"></div><div class="noteHeader"><div class="noteTitle"><span class="noteEyebrow">VOCABULARY</span><h3 id="phrase"></h3></div><button id="speak" type="button" class="noteIcon" aria-label="Listen">🔊</button><button id="close" type="button" class="noteIcon" aria-label="Close note">×</button></div><div id="autoMeaning" class="noteStatus" role="status"></div><div id="noteLanguage" class="noteLanguages" role="group" aria-label="Explanation language" hidden><button id="langEN" type="button" aria-pressed="true">English</button><button id="langVI" type="button" aria-pressed="false">Tiếng Việt</button></div><div id="noteIPA" class="noteIPA" hidden></div><div id="notePreview" class="notePreview" hidden></div><button id="moreNote" type="button" class="noteMore" aria-expanded="false" hidden>More details ▾</button><div id="noteDetails" class="noteDetails" hidden></div><div id="personalPreview" class="notePersonal" hidden></div><div id="noteEditor" hidden><label for="meaning">Your note</label><textarea id="meaning" placeholder="Meaning, usage or example…" rows="4"></textarea></div><footer class="noteActions"><button id="delete" type="button" class="noteDelete">Delete</button><button id="queueAI" type="button" class="noteSecondary">＋ AI Inbox</button><button id="editNote" type="button" class="notePrimary" hidden>Edit note</button><button id="save" type="button" class="notePrimary">Save note</button></footer></section>
+<div class="helpCard"><h3>📚 Đọc và quản lý sách</h3><div class="helpStep"><span class="helpNum">✓</span><div><strong>Library</strong><p>Mở PDF hoặc chọn sách đã đọc, sắp xếp theo lần đọc gần nhất. Nhấn Notes để xem và sửa ghi chú kể cả khi máy chưa có PDF. Nhấn Locate PDF để chọn lại sách. Nhấn ⋮ để đổi tên, chuyển sách vào Trash sau khi xác nhận. Chọn Undo ngay hoặc Library → Trash → Restore bất kỳ lúc nào. PDF trên máy, ghi chú và tiến độ được giữ nguyên. Mục Compare hiện các bản trùng tên.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Điều khiển đọc</strong><p>Mac: chọn Continuous Scroll để cuộn dọc bằng trackpad, dùng ← / → để nhảy trang; Space / Shift+Space cuộn tiếp/lùi. Điện thoại: Page Mode để vuốt ngang. Toolbar có Full / Compact / Compact · Sticky / Immersive trong Settings; dùng nút nổi để chuyển chế độ hoặc hiện lại toolbar. Dùng Fit để vừa chiều rộng màn hình, Highlight on/off để bật tắt màu và ⚙ để lưu cài đặt.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Ghi chú thủ công</strong><p>Chọn văn bản → Note → nhập nghĩa → Save note. Nhấn loa để nghe phát âm.</p></div></div></div><div class="helpCard"><h3>☁ Đồng bộ giữa các thiết bị</h3><p>Library hoặc Settings → Sync Center để xem trạng thái, thay đổi đang chờ, lịch sử trên thiết bị và xử lý xung đột ghi chú. Chọn phiên bản sau khi so sánh; bản gốc vẫn được giữ để phục hồi.</p><p>1. Cấp Contents: Read and write cho token fine-grained, giới hạn second-brain. 2. Kết nối GitHub và nhấn Cloud Sync trên máy đang có ghi chú; chờ thông báo Synced. 3. Trên máy mới, kết nối GitHub rồi nhấn Cloud Sync, chọn Library → Locate PDF và mở đúng bản PDF. Tên file có thể khác nếu máy cũ đã đồng bộ mã SHA-256. Sau lần đầu thành công, Auto cloud sync được bật; có thể tắt trong Settings. Đồng bộ khi tab mở, có mạng và còn token. Không đóng tab trước khi thấy Synced. Nếu hai máy sửa cùng note, phiên bản mới hơn được dùng và bản khác được giữ trong backup/conflicts. PDF, token và cài đặt giao diện không đồng bộ.</p></div><div class="helpCard"><h3>📰 Articles &amp; Review</h3><p>Library → Add / Sync articles: gửi URL, văn bản được phép chia sẻ hoặc chủ đề. Chọn Copy AI prompt, gửi cho AI assistant có quyền đọc/ghi repository, rồi Sync Articles khi kết quả đã được lưu. Review &amp; Read dùng tracker hiện tại; Adaptive Reading tạo yêu cầu bài đọc mới qua cùng luồng Article Inbox. Không tự tạo kết quả ôn khi chỉ đọc bài.</p></div><div class="helpCard"><h3>🛡 Backup &amp; Restore</h3><p>Library → Backup &amp; Restore: Check integrity và Export backup để giữ bản JSON riêng. Restore chỉ vào vùng metadata trống; không xóa dữ liệu hiện tại để thử. PDF và article cache cần mở hoặc đồng bộ riêng, tracker vẫn ở Second Brain.</p></div><div class="helpCard"><h3>🤖 Chọn AI assistant</h3><p>My Reading Space không tích hợp SDK hay API của một nhà cung cấp AI. Có thể dùng bất kỳ AI assistant hoặc agent nào hỗ trợ đọc/ghi GitHub và tuân thủ schema. Nếu AI không truy cập được repo, dùng Manual options → Copy request để đưa payload từ vựng cho AI, rồi Import JSON. Article và Adaptive Reading cần kết quả được ghi đúng repository trước khi Sync Articles. Không gửi PAT trong prompt; cấp quyền bằng cơ chế kết nối an toàn của công cụ AI.</p></div><div class="helpNotice"><b>Lưu ý:</b> Gửi issue không tự kích hoạt AI. Bạn cần chủ động yêu cầu AI assistant xử lý rồi nhấn Sync results. Token dùng để gửi/đọc dữ liệu GitHub và ghi metadata nếu bật Cloud Sync, không tự kích hoạt AI. Chỉ nội dung được chọn và ngữ cảnh đi vào issue private, không phải toàn bộ PDF. Không cần API key. Giữ dữ liệu trình duyệt để bảo toàn sách và ghi chú.</div></div></section><div id="selectionMenu" role="toolbar" aria-label="Selected text actions"><button id="quickAdd" type="button">＋ Add</button><button id="quickNote" type="button">Note</button></div><div id="toast" role="status" aria-live="polite"></div><div id="noteBackdrop" hidden></div><section id="panel" role="dialog" aria-modal="true" aria-labelledby="phrase" aria-hidden="true"><div class="noteHandle" aria-hidden="true"></div><div class="noteHeader"><div class="noteTitle"><span class="noteEyebrow">VOCABULARY</span><h3 id="phrase"></h3></div><button id="speak" type="button" class="noteIcon" aria-label="Listen">🔊</button><button id="close" type="button" class="noteIcon" aria-label="Close note">×</button></div><div id="autoMeaning" class="noteStatus" role="status"></div><div id="noteLanguage" class="noteLanguages" role="group" aria-label="Explanation language" hidden><button id="langEN" type="button" aria-pressed="true">English</button><button id="langVI" type="button" aria-pressed="false">Tiếng Việt</button></div><div id="noteIPA" class="noteIPA" hidden></div><div id="notePreview" class="notePreview" hidden></div><button id="moreNote" type="button" class="noteMore" aria-expanded="false" hidden>More details ▾</button><div id="noteDetails" class="noteDetails" hidden></div><div id="personalPreview" class="notePersonal" hidden></div><div id="noteEditor" hidden><label for="meaning">Your note</label><textarea id="meaning" placeholder="Meaning, usage or example…" rows="4"></textarea></div><footer class="noteActions"><button id="delete" type="button" class="noteDelete">Delete</button><button id="queueAI" type="button" class="noteSecondary">＋ AI Inbox</button><button id="editNote" type="button" class="notePrimary" hidden>Edit note</button><button id="save" type="button" class="notePrimary">Save note</button></footer></section>
 <dialog id="syncCenter" aria-labelledby="syncCenterTitle">
 <div class="syncRow"><h2 id="syncCenterTitle">☁ Sync Center</h2><button id="syncCenterClose" type="button">Close</button></div>
-<div class="syncCard"><p id="syncCenterConnection"></p><p id="syncCenterLast"></p><p id="syncCenterPending"></p><p id="syncCenterStatus" role="status" aria-live="polite"></p><div class="syncRow"><button id="syncCenterNow" type="button">Sync now</button><label><input id="syncCenterAuto" type="checkbox"> Auto sync</label></div></div>
+<div class="syncCard"><p id="syncCenterConnection"></p><p id="syncCenterLast"></p><p id="syncCenterPending"></p><p id="syncCenterRetry"></p><p id="syncCenterStatus" role="status" aria-live="polite"></p><div class="syncRow"><button id="syncCenterNow" type="button">Sync now</button><label><input id="syncCenterAuto" type="checkbox"> Auto sync</label></div></div>
 <h3 id="syncCenterConflictTitle">Note conflicts</h3><p class="aiSmall">Compare the current note with its saved alternative. Your choice becomes a new revision; both original versions stay in the backup. Sync again to share the decision.</p><div id="syncCenterConflicts"></div>
 <details><summary>Resolved conflict backups</summary><div id="syncCenterArchive"></div></details>
-<h3>Sync history · this session</h3><div id="syncCenterHistory"></div>
+<h3>Sync history · this device</h3><div id="syncCenterHistory"></div>
 </dialog>
 <dialog id="dataBackupDialog" aria-labelledby="dataBackupTitle">
 <div class="backupHead"><h2 id="dataBackupTitle">Data safety</h2><button id="dataBackupClose" type="button">Close</button></div>
@@ -171,6 +171,7 @@ import { stageMetadataMigration, readMigrationCheckpoint } from './data/indexed-
 import { ActiveMetadataRepository } from './data/active-metadata.mjs?v=2';
 import { createCloudReader, syncCloudSnapshot } from './data/cloud-sync.mjs?v=2';
 import { conflictOverview, resolveNoteConflict, pendingCloudCount } from './data/cloud-conflicts.mjs?v=1';
+import { readSyncRuntime, saveSyncRuntime, retryDecision, syncGate, retryHint } from './data/cloud-runtime.mjs?v=1';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const $=id=>document.getElementById(id);
@@ -527,17 +528,17 @@ function showConnection(){ $('connectionPanel').hidden=false;$('connectionPanel'
 function setGitHubBusy(value){githubBusy=value;for(const id of ['articleSync','articleSend','articleConnect'])$(id).disabled=value;syncInboxButtons();for(const id of ['openSync','manualSend','manualSync','connectGitHub','disconnectGitHub'])$(id).disabled=value||(id==='disconnectGitHub'&&!githubToken)}
 async function ghRequest(endpoint,{method='GET',body,allow404=false,token=githubToken,conditional=false,etag=null}={}){
  if(!token)throw Error('Connect GitHub first.');
- const response=await fetch('https://api.github.com/repos/'+AI_REPO+endpoint,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(conditional&&etag?{'If-None-Match':etag}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?AbortSignal.timeout(25000):undefined});
+ let response;try{response=await fetch('https://api.github.com/repos/'+AI_REPO+endpoint,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(conditional&&etag?{'If-None-Match':etag}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?AbortSignal.timeout(25000):undefined});}catch(e){const error=Error('Network request failed or timed out.');error.cloudNetwork=true;throw error}
  if(conditional&&response.status===304)return {notModified:true};
  if(response.status===404&&allow404)return conditional?{file:null}:null;
- if(!response.ok){if(response.status===401)throw Error('Token expired or invalid. Reconnect GitHub.');if(response.status===403)throw Error('GitHub denied access or rate limited. Check token permissions and try again.');if(response.status===404)throw Error('Private repository not accessible. Check selected repository and token permissions.');const error=Error('GitHub request failed (HTTP '+response.status+').');error.status=response.status;throw error}
+ if(!response.ok){const message=response.status===401?'Token expired or invalid. Reconnect GitHub.':response.status===403?'GitHub denied access or rate limited.':response.status===404?'Private repository not accessible. Check token permissions.':'GitHub request failed (HTTP '+response.status+').';const error=Error(message);error.status=response.status;Object.assign(error,retryHint(response.headers,Date.now()));throw error}
  return conditional?{file:await response.json(),etag:response.headers.get('ETag')}:response.json()
 }
 async function verifyGitHub(token=githubToken){const repo=await ghRequest('',{token});if(repo.full_name?.toLowerCase()!==AI_REPO||repo.private!==true)throw Error('Expected the private second-brain repository. Refusing to send data.');await ghRequest('/issues?state=open&per_page=1',{token});await ghRequest('/contents',{token});githubVerified=true;connectionUI()}
 async function ensureGitHub(){if(!githubToken){showConnection();throw Error('Connect GitHub once before using direct send or sync.')}if(!githubVerified)await verifyGitHub()}
 $('connectionBtn').onclick=()=>{$('connectionPanel').hidden=!$('connectionPanel').hidden};
-$('connectGitHub').onclick=async()=>{if(githubBusy)return;const value=$('githubToken').value.trim();if(!value.startsWith('github_pat_')){aiStatus('Use a fine-grained GitHub token starting with github_pat_.');return}setGitHubBusy(true);try{await verifyGitHub(value);cloudReader.clear();cloudConfirmed=null;githubToken=value;$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY);if($('rememberToken').checked)localStorage.setItem(TOKEN_LOCAL_KEY,value);else sessionStorage.setItem(TOKEN_SESSION_KEY,value)}catch(e){aiStatus('Connected, but browser could not save token: '+e.message)}$('connectionPanel').hidden=true;connectionUI();aiStatus('✓ Connected. Translate All and Sync results are ready. Issue creation permission will be tested when sending.')}catch(e){githubVerified=false;aiStatus('Connection failed: '+e.message)}finally{setGitHubBusy(false);connectionUI();cloudNotify()}};
-$('disconnectGitHub').onclick=()=>{if(githubBusy)return;cloudReader.clear();cloudConfirmed=null;githubToken='';githubVerified=false;$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY)}catch{}connectionUI();aiStatus('Disconnected. Revoke the token in GitHub settings if no longer needed.')};
+$('connectGitHub').onclick=async()=>{if(githubBusy)return;const value=$('githubToken').value.trim();if(!value.startsWith('github_pat_')){aiStatus('Use a fine-grained GitHub token starting with github_pat_.');return}setGitHubBusy(true);try{await verifyGitHub(value);cloudReader.clear();cloudConfirmed=null;githubToken=value;resetCloudRetry();$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY);if($('rememberToken').checked)localStorage.setItem(TOKEN_LOCAL_KEY,value);else sessionStorage.setItem(TOKEN_SESSION_KEY,value)}catch(e){aiStatus('Connected, but browser could not save token: '+e.message)}$('connectionPanel').hidden=true;connectionUI();aiStatus('✓ Connected. Translate All and Sync results are ready. Issue creation permission will be tested when sending.')}catch(e){githubVerified=false;aiStatus('Connection failed: '+e.message)}finally{setGitHubBusy(false);connectionUI();cloudNotify()}};
+$('disconnectGitHub').onclick=()=>{if(githubBusy)return;cloudReader.clear();cloudConfirmed=null;githubToken='';githubVerified=false;clearTimeout(cloudTimer);cloudTimer=null;$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY)}catch{}connectionUI();aiStatus('Disconnected. Revoke the token in GitHub settings if no longer needed.')};
 function requestedIds(body){try{const i=body.indexOf('\n\n[');if(i<0)return [];const rows=JSON.parse(body.slice(i+2));return Array.isArray(rows)?rows.map(x=>x.id).filter(x=>typeof x==='string'):[]}catch{return []}}
 async function openRequestIds(){const ids=new Map();for(let page=1;page<=10;page++){const issues=await ghRequest('/issues?state=open&per_page=100&page='+page);for(const issue of issues){if(issue.pull_request||!issue.title?.startsWith('[Reading Tutor]'))continue;for(const id of requestedIds(issue.body||''))ids.set(id,issue.number)}if(issues.length<100)return ids}throw Error('Too many open issues to safely check duplicates. Use manual options.')}
 function resultPath(number){return RESULT_DIR+'/issue-'+number+'.json'}
@@ -1039,10 +1040,30 @@ const CLOUD_PATH='01-Projects/My-Reading-Space/cloud-state-v1.json';
 const cloudReader=createCloudReader(etag=>ghRequest('/contents/'+CLOUD_PATH,{allow404:true,conditional:true,etag}),decodeCloud);
 const CLOUD_DEVICE='reader-cloud-device-v1',CLOUD_AUTO='reader-cloud-auto-v1';
 let cloudDevice=uid(),cloudState=initialMetadata.cloud,cloudAuto=false,cloudTimer=null,cloudRunning=false,cloudApplying=false,cloudLast=0;
-let cloudConfirmed=null,syncCenterResolving=false,syncCenterHistory=[];
+let cloudConfirmed=null,syncCenterResolving=false;
+let cloudRuntime=readSyncRuntime(localStorage),runtimeSaved=true;
+cloudLast=cloudRuntime.lastSuccess;
 try{cloudDevice=localStorage.getItem(CLOUD_DEVICE)||cloudDevice;localStorage.setItem(CLOUD_DEVICE,cloudDevice);cloudAuto=localStorage.getItem(CLOUD_AUTO)==='1';}catch(e){console.warn('Cloud local metadata unavailable',e)}
 function cloudStatus(msg,state=''){ $('cloudStatus').textContent='Cloud: '+msg;$('cloudBtn').dataset.state=state;$('cloudBtn').textContent=cloudRunning?'☁ Syncing…':'☁ Cloud Sync';$('cloudBtn').disabled=cloudRunning;refreshSyncCenter()}
-function cloudNotify(){if(!cloudReady||cloudApplying||cloudRunning)return;if(!cloudAuto||!githubToken){cloudStatus('local changes · use Cloud Sync');return}clearTimeout(cloudTimer);cloudStatus('local changes · waiting to sync');cloudTimer=setTimeout(()=>runCloud(false),9000)}
+function persistCloudRuntime(){runtimeSaved=saveSyncRuntime(localStorage,cloudRuntime)}
+function markCloudPending(){if(!cloudRuntime.pending){cloudRuntime.pending=true;persistCloudRuntime()}}
+function cloudGate(manual=false){return syncGate(cloudRuntime,{auto:cloudAuto,manual,connected:!!githubToken,online:navigator.onLine!==false,now:Date.now()})}
+function scheduleCloud(delay=9000){
+ clearTimeout(cloudTimer);cloudTimer=null;
+ const gate=cloudGate();
+ if(!cloudReady||metadataSuspended||!['ready','backoff'].includes(gate))return;
+ const wait=Math.min(2147480000,Math.max(delay,cloudRuntime.retryAt-Date.now(),0));
+ cloudTimer=setTimeout(()=>{cloudTimer=null;void runCloud(false)},wait)
+}
+function resetCloudRetry(){cloudRuntime.failures=0;cloudRuntime.retryAt=0;cloudRuntime.blocked=null;persistCloudRuntime()}
+function cloudNotify(){
+ if(!cloudReady||cloudApplying||cloudRunning)return;
+ const gate=cloudGate();
+ if(gate==='offline'){cloudStatus('offline · changes remain on this device');return}
+ if(gate==='blocked'){cloudStatus('sync paused · review error and use Sync now','error');return}
+ if(!cloudAuto||!githubToken){cloudStatus('local changes · use Cloud Sync');return}
+ cloudStatus(gate==='backoff'?'local changes · retry scheduled':'local changes · waiting to sync');scheduleCloud()
+}
 function cloudSafe(){return !metadataPending&&!metadataSuspended&&!$('dataBackupDialog').open&&!reviewBusy&&!document.querySelector('dialog.manageBook[open]')&&!openingBook&&!rendering&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()&&!($('toast').style.display!=='none'&&$('toast').querySelector('button'))}
 function localCloudValues(localNotes,localInbox,localHistory){
  const out={};for(const [book,items] of Object.entries(localNotes))for(const [key,n] of Object.entries(items||{})){if(!plain(n))throw Error('Invalid local note; export a backup before syncing');out[idKey('note',book,key)]={value:{...n,rects:Array.isArray(n.rects)?n.rects:[]},at:Date.parse(n.updatedAt)||0}}
@@ -1059,6 +1080,7 @@ function buildCloudState(localNotes,localInbox,localHistory,base=cloudState){
 async function commitCore(fields={},positions=[],extra={}){
  const nextNotes=fields.notes??notes,nextInbox=stageInboxIds(fields.inbox??aiInbox,uid),nextHistory=fields.history??readingHistory,nextCloud=buildCloudState(nextNotes,nextInbox,nextHistory);
  await metadataRepository.commit({notes:nextNotes,inbox:nextInbox,history:nextHistory,cloud:nextCloud},positions,extra);
+ if(!equalCloud(cloudState,nextCloud))markCloudPending();
  notes=nextNotes;aiInbox=nextInbox;readingHistory=nextHistory;cloudState=nextCloud;return nextCloud
 }
 function captureCloud(){return enqueueMetadata(()=>commitCore())}
@@ -1077,7 +1099,7 @@ async function applyCloud(state,expectedCloud=null){
    nextInbox.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))||a.id.localeCompare(b.id));
    const last=metadataRepository.get('pdf-last-book');if(last&&(removed.includes(last)||nextHistory[last]?.trashed))extra['pdf-last-book']=null;
    await metadataRepository.commit({notes:nextNotes,inbox:nextInbox,history:nextHistory,cloud:applied},positions,extra);
-   const changed=!equalCloud(notes,nextNotes);notes=nextNotes;aiInbox=nextInbox;readingHistory=nextHistory;cloudState=applied;
+   const changed=!equalCloud(notes,nextNotes);if(!equalCloud(cloudState,applied))markCloudPending();notes=nextNotes;aiInbox=nextInbox;readingHistory=nextHistory;cloudState=applied;
    return {changed,removed,applied}
   });
   checkedInbox=new Set(aiInbox.map(x=>x.id));updateInbox();if(!$('aiScreen').hidden)renderInbox();
@@ -1090,9 +1112,14 @@ async function applyCloud(state,expectedCloud=null){
  }finally{cloudApplying=false}
 }
 async function runCloud(manual,enableAuto=manual){
- if(cloudRunning||githubBusy||syncCenterResolving||!cloudSafe()){if(manual)cloudStatus('finish the current action, then retry');else if(cloudAuto&&githubToken){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>runCloud(false),9000)}return}
- if(!githubToken){if(manual){$('inbox').click();showConnection();aiStatus('Connect GitHub first. Cloud Sync needs Contents: Read and write.')}return}
- clearTimeout(cloudTimer);cloudRunning=true;setGitHubBusy(true);cloudStatus('syncing notes and progress…');
+ if(cloudRunning)return;
+ const gate=cloudGate(manual);
+ if(gate==='disconnected'){if(manual){$('inbox').click();showConnection();aiStatus('Connect GitHub first. Cloud Sync needs Contents: Read and write.')}return}
+ if(gate==='offline'){cloudStatus('offline · local data retained');return}
+ if(gate==='disabled'||gate==='blocked')return;
+ if(gate==='backoff'){cloudStatus('retry scheduled · '+new Date(cloudRuntime.retryAt).toLocaleTimeString());scheduleCloud(0);return}
+ if(githubBusy||syncCenterResolving||!cloudSafe()){if(manual)cloudStatus('finish the current action, then retry');else scheduleCloud();return}
+ clearTimeout(cloudTimer);cloudTimer=null;cloudRunning=true;setGitHubBusy(true);cloudStatus('syncing notes and progress…');
  try{
   await metadataRepository.assertCurrent();
   await verifyGitHub();
@@ -1105,24 +1132,26 @@ async function runCloud(manual,enableAuto=manual){
   cloudConfirmed=JSON.parse(JSON.stringify(merged));
   // Capture edits made during the network request before applying remote data.
   const latest=await captureCloud();let finalState=mergeCloud(latest,merged);
-  if(!cloudSafe()){addSyncHistory('Cloud checked · local restore deferred');cloudStatus('saved to cloud · local restore deferred until reading action ends');if(cloudAuto||manual){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>runCloud(manual,enableAuto),9000)}return}
+  if(!cloudSafe()){markCloudPending();resetCloudRetry();addSyncHistory('Cloud checked · local restore deferred');cloudStatus('cloud checked · local restore deferred; retry when reading action ends');scheduleCloud();return}
   if(!equalCloud(cloudState,finalState))finalState=await applyCloud(finalState);
   const moreChanges=!equalCloud(finalState,merged);
-  cloudLast=Date.now();if(enableAuto){cloudAuto=true;localStorage.setItem(CLOUD_AUTO,'1');$('autoCloud').checked=true}
+  cloudLast=Date.now();cloudRuntime.lastSuccess=cloudLast;cloudRuntime.pending=moreChanges;resetCloudRetry();if(enableAuto){cloudAuto=true;localStorage.setItem(CLOUD_AUTO,'1');$('autoCloud').checked=true}
   const count=Object.values(finalState.records).filter(r=>r.value!==null).length,conflicts=conflictOverview(finalState).pending.length;
   addSyncHistory(wrote?'Uploaded snapshot · '+changedRecords+' record changes':'Checked cloud · no upload');
   cloudStatus((moreChanges?'more local changes pending':'Synced '+new Date(cloudLast).toLocaleTimeString())+' · '+count+' records'+(wrote?' · '+changedRecords+' updated':' · no upload')+(conflicts?' · '+conflicts+' conflict backup(s)':'') ,moreChanges?'':'ok');
-  if(moreChanges&&cloudAuto){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>runCloud(false),9000)}
- }catch(e){cloudReader.clear();addSyncHistory('Sync failed · local data retained');cloudStatus(e.message+' · check Contents: Read and write; local data retained','error')}
+  if(moreChanges)scheduleCloud();
+ }catch(e){cloudReader.clear();Object.assign(cloudRuntime,retryDecision(e,cloudRuntime,Date.now()));persistCloudRuntime();addSyncHistory(cloudRuntime.blocked==='action'?'Sync paused · action required':'Sync failed · temporary error');cloudStatus(e.message+(cloudRuntime.blocked==='action'?' · review error before retrying':cloudAuto?' · local data retained; retry scheduled':' · local data retained; use Sync now'),'error');scheduleCloud(0)}
  finally{cloudRunning=false;setGitHubBusy(false);$('cloudBtn').disabled=false;$('cloudBtn').textContent='☁ Cloud Sync';refreshSyncCenter()}
 }
 $('cloudBtn').onclick=()=>runCloud(true);
-$('autoCloud').checked=cloudAuto;$('autoCloud').onchange=e=>{cloudAuto=e.target.checked;localStorage.setItem(CLOUD_AUTO,cloudAuto?'1':'0');if(cloudAuto)runCloud(false);else{clearTimeout(cloudTimer);cloudStatus('auto sync off · use Cloud Sync manually')}};
-window.addEventListener('online',()=>{if(cloudAuto)runCloud(false)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudAuto&&Date.now()-cloudLast>15000)runCloud(false)});
-window.addEventListener('focus',()=>{if(cloudAuto&&Date.now()-cloudLast>15000)runCloud(false)});
-setInterval(()=>{if(cloudAuto&&githubToken&&!document.hidden&&Date.now()-cloudLast>90000)runCloud(false)},90000);
-function addSyncHistory(message){syncCenterHistory.unshift({time:Date.now(),message});syncCenterHistory=syncCenterHistory.slice(0,20)}
+$('autoCloud').checked=cloudAuto;$('autoCloud').onchange=e=>{cloudAuto=e.target.checked;localStorage.setItem(CLOUD_AUTO,cloudAuto?'1':'0');if(cloudAuto){if(cloudGate()==='blocked')cloudStatus('sync paused · use Sync now after resolving the error','error');else if(cloudGate()==='offline')cloudStatus('offline · waiting for network');else scheduleCloud(0)}else{clearTimeout(cloudTimer);cloudTimer=null;cloudStatus('auto sync off · use Cloud Sync manually')}};
+window.addEventListener('offline',()=>{clearTimeout(cloudTimer);cloudTimer=null;cloudStatus('offline · local data retained')});
+window.addEventListener('online',()=>{if(cloudAuto){cloudStatus('network available · checking retry policy');scheduleCloud(0)}else cloudStatus('network available · use Sync now')});
+function checkCloudOnResume(){if(!cloudRunning&&!document.hidden&&cloudAuto&&(cloudRuntime.pending||!cloudConfirmed||Date.now()-cloudLast>15000)&&!cloudTimer)scheduleCloud(0)}
+document.addEventListener('visibilitychange',checkCloudOnResume);
+window.addEventListener('focus',checkCloudOnResume);
+setInterval(()=>{if(!cloudRunning&&cloudAuto&&githubToken&&!document.hidden&&Date.now()-cloudLast>90000&&!cloudTimer)scheduleCloud(0)},90000);
+function addSyncHistory(message){cloudRuntime.history.unshift({time:Date.now(),message});cloudRuntime.history=cloudRuntime.history.slice(0,30);persistCloudRuntime()}
 function syncText(tag,value){const e=document.createElement(tag);e.textContent=value;return e}
 function noteVersion(label,record){
  const box=document.createElement('section');box.append(syncText('strong',label));
@@ -1146,9 +1175,10 @@ let syncCenterRenderedState=null,syncCenterRenderedBusy=null;
 function refreshSyncCenter(force=false){
  if(!$('syncCenter').open)return;
  $('syncCenterConnection').textContent=githubToken?(githubVerified?'● Connected to Second Brain':'● Token saved · verification pending'):'○ GitHub not connected';
- $('syncCenterLast').textContent='Last completed sync: '+(cloudLast?new Date(cloudLast).toLocaleString():'Not yet in this session');
+ $('syncCenterLast').textContent='Last completed sync: '+(cloudLast?new Date(cloudLast).toLocaleString():'Not recorded on this device');
  const pending=pendingCloudCount(cloudState,cloudConfirmed);
- $('syncCenterPending').textContent=pending?'Pending against last confirmed cloud: '+pending.records+' records · '+pending.conflictChanges+' conflict changes':'Pending changes: unknown until cloud is checked';
+ $('syncCenterPending').textContent=pending?'Pending against last confirmed cloud: '+pending.records+' records · '+pending.conflictChanges+' conflict changes':(cloudRuntime.pending?'Local sync check pending · exact count after cloud check':'Pending changes: unknown until cloud is checked');
+ $('syncCenterRetry').textContent=(navigator.onLine===false?'Offline · waiting for network':cloudRuntime.blocked==='action'?'Auto retry paused · fix the error and use Sync now':Date.now()<cloudRuntime.retryAt?'Retry allowed after: '+new Date(cloudRuntime.retryAt).toLocaleString():cloudAuto?'Auto retry ready':'Auto retry off')+(runtimeSaved?'':' · Retry history could not be saved on this device');
  $('syncCenterStatus').textContent=$('cloudStatus').textContent;
  $('syncCenterAuto').checked=cloudAuto;$('syncCenterAuto').disabled=syncCenterResolving;
  $('syncCenterNow').disabled=cloudRunning||githubBusy||syncCenterResolving;
@@ -1164,7 +1194,7 @@ function refreshSyncCenter(force=false){
   if(!view.archived.length)archive.append(syncText('p','No resolved backups.'));
   syncCenterRenderedState=cloudState;syncCenterRenderedBusy=busy;
  }
- $('syncCenterHistory').replaceChildren(...(syncCenterHistory.length?syncCenterHistory.map(x=>syncText('p',new Date(x.time).toLocaleTimeString()+' · '+x.message)):[syncText('p','No sync attempts yet.')]));
+ $('syncCenterHistory').replaceChildren(...(cloudRuntime.history.length?cloudRuntime.history.map(x=>syncText('p',new Date(x.time).toLocaleString()+' · '+x.message)):[syncText('p','No sync attempts yet.')]));
 }
 async function chooseSyncConflict(item,choice){
  if(syncCenterResolving||cloudRunning||githubBusy||metadataPending||metadataSuspended)return;
@@ -1191,7 +1221,7 @@ $('syncCenterClose').onclick=()=>{if(!syncCenterResolving)$('syncCenter').close(
 $('syncCenter').addEventListener('cancel',e=>{if(syncCenterResolving)e.preventDefault()});
 $('syncCenterNow').onclick=()=>{if(!githubToken){$('syncCenter').close();void runCloud(true,false);return}void runCloud(true,false)};
 $('syncCenterAuto').onchange=e=>{$('autoCloud').checked=e.target.checked;$('autoCloud').dispatchEvent(new Event('change'))};
-cloudReady=true;if(cloudAuto&&githubToken){cloudTimer=setTimeout(()=>runCloud(false),2500)}
+cloudReady=true;if(cloudAuto&&githubToken){if(cloudGate()==='blocked')cloudStatus('sync paused · use Sync now after resolving the error','error');else if(cloudGate()==='offline')cloudStatus('offline · waiting for network');else scheduleCloud(2500)}
 
 
 /* Articles v1 — private catalog and independent offline text cache. PDF data untouched. */

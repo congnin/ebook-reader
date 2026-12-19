@@ -148,6 +148,7 @@ body.note-open #articleScreen{overflow:hidden}
 <div class="helpLegend"><span style="background:#ffedaa">Vàng · Chờ AI</span><span style="background:#c7edcf">Xanh · Có nghĩa</span></div></div>
 <div class="helpCard"><h3>📚 Đọc và quản lý sách</h3><div class="helpStep"><span class="helpNum">✓</span><div><strong>Library</strong><p>Mở PDF hoặc chọn sách đã đọc, sắp xếp theo lần đọc gần nhất. Nhấn Notes để xem và sửa ghi chú kể cả khi máy chưa có PDF. Nhấn Locate PDF để chọn lại sách. Nhấn ⋮ để đổi tên, chuyển sách vào Trash sau khi xác nhận. Chọn Undo ngay hoặc Library → Trash → Restore bất kỳ lúc nào. PDF trên máy, ghi chú và tiến độ được giữ nguyên. Mục Compare hiện các bản trùng tên.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Điều khiển đọc</strong><p>Mac: chọn Continuous Scroll để cuộn dọc bằng trackpad, dùng ← / → để nhảy trang; Space / Shift+Space cuộn tiếp/lùi. Điện thoại: Page Mode để vuốt ngang. Toolbar có Max / Min / Hide trong Settings; nút nổi ở góc trên bên phải luôn hiện để chuyển Max → Min → Hide → Max, kể cả khi ẩn toolbar. Dùng Fit để vừa chiều rộng màn hình, Highlight on/off để bật tắt màu và ⚙ để lưu cài đặt.</p></div></div><div class="helpStep"><span class="helpNum">✓</span><div><strong>Ghi chú thủ công</strong><p>Chọn văn bản → Note → nhập nghĩa → Save note. Nhấn loa để nghe phát âm.</p></div></div></div><div class="helpCard"><h3>☁ Đồng bộ giữa các thiết bị</h3><p>1. Cấp Contents: Read and write cho token fine-grained, giới hạn second-brain. 2. Kết nối GitHub và nhấn Cloud Sync trên máy đang có ghi chú; chờ thông báo Synced. 3. Trên máy mới, kết nối GitHub rồi nhấn Cloud Sync, chọn Library → Locate PDF và mở đúng bản PDF. Tên file có thể khác nếu máy cũ đã đồng bộ mã SHA-256. Sau lần đầu thành công, Auto cloud sync được bật; có thể tắt trong Settings. Đồng bộ khi tab mở, có mạng và còn token. Không đóng tab trước khi thấy Synced. Nếu hai máy sửa cùng note, phiên bản mới hơn được dùng và bản khác được giữ trong backup/conflicts. PDF, token và cài đặt giao diện không đồng bộ.</p></div><div class="helpNotice"><b>Lưu ý:</b> Hiện ChatGPT không chạy dịch tự động khi gửi issue. Bạn cần chủ động yêu cầu ChatGPT xử lý rồi nhấn Sync results. Token dùng để gửi/đọc dữ liệu GitHub và ghi metadata nếu bật Cloud Sync, không tự kích hoạt ChatGPT. Chỉ nội dung được chọn và ngữ cảnh đi vào issue private, không phải toàn bộ PDF. Không cần API key. Giữ dữ liệu trình duyệt để bảo toàn sách và ghi chú.</div></div></section><div id="selectionMenu" role="toolbar" aria-label="Selected text actions"><button id="quickAdd" type="button">＋ Add</button><button id="quickNote" type="button">Note</button></div><div id="toast" role="status" aria-live="polite"></div><div id="noteBackdrop" hidden></div><section id="panel" role="dialog" aria-modal="true" aria-labelledby="phrase" aria-hidden="true"><div class="noteHandle" aria-hidden="true"></div><div class="noteHeader"><div class="noteTitle"><span class="noteEyebrow">VOCABULARY</span><h3 id="phrase"></h3></div><button id="speak" type="button" class="noteIcon" aria-label="Listen">🔊</button><button id="close" type="button" class="noteIcon" aria-label="Close note">×</button></div><div id="autoMeaning" class="noteStatus" role="status"></div><div id="noteLanguage" class="noteLanguages" role="group" aria-label="Explanation language" hidden><button id="langEN" type="button" aria-pressed="true">English</button><button id="langVI" type="button" aria-pressed="false">Tiếng Việt</button></div><div id="noteIPA" class="noteIPA" hidden></div><div id="notePreview" class="notePreview" hidden></div><button id="moreNote" type="button" class="noteMore" aria-expanded="false" hidden>More details ▾</button><div id="noteDetails" class="noteDetails" hidden></div><div id="personalPreview" class="notePersonal" hidden></div><div id="noteEditor" hidden><label for="meaning">Your note</label><textarea id="meaning" placeholder="Meaning, usage or example…" rows="4"></textarea></div><footer class="noteActions"><button id="delete" type="button" class="noteDelete">Delete</button><button id="queueAI" type="button" class="noteSecondary">＋ AI Inbox</button><button id="editNote" type="button" class="notePrimary" hidden>Edit note</button><button id="save" type="button" class="notePrimary">Save note</button></footer></section>
 <script type="module">
+import { resolveNoteKey, normalizeWord, hasBilingual, validResult, decodeResultFile, emptyCloud, plain, safeKey, canonical, equalCloud, idKey, uid, validateCloud, mergeCloudRecords, encodeCloud, decodeCloud, isArticleBook, articleBook, validArticleNoteAnchor, articleNoteKey, stageResults, writeStorageBatch } from './data/core.mjs?v=1';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const $=id=>document.getElementById(id);
@@ -222,22 +223,7 @@ async function setZoom(value){prefs.zoom=Math.round(Math.max(.65,Math.min(3,valu
 $('fitWidth').onclick=()=>setZoom(1);$('resetWidth').onclick=()=>setZoom(1);
 const saveLocal=()=>{localStorage.setItem('pdf-notes-v1',JSON.stringify(notes));cloudNotify()};
 const bookNotes=()=>notes[fileId]||(notes[fileId]={});
-function noteKeyFor(item,all=notes[item.book]||{}){
- if(isArticleBook(item.book))return item.noteKey||articleNoteKey(item.anchor,item.phrase);
- const legacy=item.page+':'+item.phrase;
- if(item.noteKey)return item.noteKey;
- const first=item.rects?.[0];
- for(const [key,n] of Object.entries(all)){
-  if(n?.page!==item.page||n.phrase!==item.phrase)continue;
-  const r=n.rects?.[0];
-  if(first&&r&&Math.abs(first.x-r.x)<.008&&Math.abs(first.y-r.y)<.008)return key;
-  if(!first&&(key===legacy||n.context===item.context))return key;
-  if(first&&!r&&key===legacy&&n.context===item.context)return key;
- }
- if(!first)return legacy;
- return legacy+'@'+Math.round(first.x*10000)+':'+Math.round(first.y*10000)
-}
-const normalizeWord=x=>String(x||'').normalize('NFKC').toLocaleLowerCase('en').replace(/\s+/g,' ').trim();
+function noteKeyFor(item,all=notes[item.book]||{}){return resolveNoteKey(item,all)}
 
 function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open('ebook-reader-pdf-v1',2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains('books'))db.createObjectStore('books')};r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('books')){db.close();reject(new Error('PDF book storage is missing'))}else resolve(db)};r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error('Close other reader tabs and retry'))})}
 async function storeBook(id,buffer,name){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction('books','readwrite');tx.objectStore('books').put({buffer,name},id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
@@ -466,7 +452,6 @@ let lookupSeq=0,selectedContext='',aiInbox=[],selectionDraft=null,selectionTimer
 try{aiInbox=JSON.parse(localStorage.getItem('reading-ai-inbox-v1')||'[]');if(!Array.isArray(aiInbox))aiInbox=[]}catch{}
 function updateInbox(){localStorage.setItem('reading-ai-inbox-v1',JSON.stringify(aiInbox));$('inbox').textContent='AI Inbox ('+aiInbox.length+')';$('compactInbox').textContent='🤖 AI Inbox ('+aiInbox.length+')';cloudNotify()}
 let activeNote=null,activeNoteKey='',activeNotePage=1,detailsExpanded=false,noteEditing=false;
-function hasBilingual(note){return !!(note?.en?.meaning&&note?.vi?.meaning)}
 function renderNoteContent(){
  const n=activeNote||{},bilingual=hasBilingual(n),lang=prefs.noteLang,translation=bilingual?n[lang]:null;
  const text=translation?.meaning||n.meaning||'';
@@ -524,9 +509,6 @@ $('disconnectGitHub').onclick=()=>{if(githubBusy)return;githubToken='';githubVer
 function requestedIds(body){try{const i=body.indexOf('\n\n[');if(i<0)return [];const rows=JSON.parse(body.slice(i+2));return Array.isArray(rows)?rows.map(x=>x.id).filter(x=>typeof x==='string'):[]}catch{return []}}
 async function openRequestIds(){const ids=new Map();for(let page=1;page<=10;page++){const issues=await ghRequest('/issues?state=open&per_page=100&page='+page);for(const issue of issues){if(issue.pull_request||!issue.title?.startsWith('[Reading Tutor]'))continue;for(const id of requestedIds(issue.body||''))ids.set(id,issue.number)}if(issues.length<100)return ids}throw Error('Too many open issues to safely check duplicates. Use manual options.')}
 function resultPath(number){return RESULT_DIR+'/issue-'+number+'.json'}
-function validResult(result){return typeof result?.id==='string'&&((typeof result.en?.meaning==='string'&&result.en.meaning.trim()&&typeof result.vi?.meaning==='string'&&result.vi.meaning.trim())||(typeof result.meaning==='string'&&result.meaning.trim()))}
-function decodeResultFile(file){if(!file||file.encoding!=='base64'||typeof file.content!=='string')throw Error('Unexpected result file encoding');const bytes=Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0));const parsed=JSON.parse(new TextDecoder().decode(bytes));if(!Array.isArray(parsed.results))throw Error('Expected results array');return parsed.results.filter(validResult)}
-
 function ensureInboxIds(){let changed=false;for(const item of aiInbox){if(!item.id){item.id=globalThis.crypto?.randomUUID?.()||('vocab-'+Date.now()+'-'+Math.random().toString(36).slice(2));changed=true}}if(changed)updateInbox()}
 function aiStatus(message){$('aiStatus').hidden=!message;$('aiStatus').textContent=message||''}
 function renderInbox(){ensureInboxIds();$('aiCount').textContent='('+aiInbox.length+')';const list=$('aiList');list.replaceChildren();
@@ -548,7 +530,7 @@ $('manualSync').onclick=()=>{$('syncPanel').hidden=!$('syncPanel').hidden;if(!$(
 $('openSync').onclick=async()=>{if(githubBusy)return;if(!aiInbox.length){aiStatus('Inbox is already up to date.');return}setGitHubBusy(true);try{await ensureGitHub();aiStatus('Checking Second Brain for results…');const directory=await ghRequest('/contents/'+RESULT_DIR,{allow404:true});if(!directory){aiStatus('No AI results saved yet. Ask ChatGPT to process your inbox.');return}if(!Array.isArray(directory))throw Error('Expected a results folder');const files=directory.filter(x=>x.type==='file'&&/^issue-\d+\.json$/.test(x.name)).sort((a,b)=>Number(b.name.match(/\d+/)[0])-Number(a.name.match(/\d+/)[0]));const waiting=new Set(aiInbox.map(x=>x.id)),found=new Map();let failures=0;for(const file of files){try{const payload=await ghRequest('/contents/'+RESULT_DIR+'/'+file.name);for(const result of decodeResultFile(payload)){if(waiting.has(result.id)&&!found.has(result.id))found.set(result.id,result)}if(found.size===waiting.size)break}catch(e){failures++}}if(!found.size){aiStatus(failures?'No matching results imported; '+failures+' file(s) could not be read.':'No matching results yet. Ask ChatGPT to process the inbox.');return}const count=applyResults([...found.values()]);aiStatus('✓ Synced '+count+' explanation(s) directly from Second Brain. '+aiInbox.length+' still waiting.'+(failures?' '+failures+' file(s) could not be read.':''))}catch(e){aiStatus('Sync failed: '+e.message)}finally{setGitHubBusy(false)}};
 
 $('syncFile').onchange=async e=>{const file=e.target.files[0];if(file){try{$('syncText').value=await file.text()}catch(err){aiStatus('Could not read JSON file')}e.target.value=''}};
-function applyResults(results){const applied=new Set();for(const result of results){if(!validResult(result))continue;const bilingual=hasBilingual(result);const item=aiInbox.find(x=>x.id===result.id);if(!item)continue;const all=notes[item.book]||(notes[item.book]={});const key=noteKeyFor(item,all);const prev=all[key];all[key]={...prev,phrase:item.phrase,context:item.context,...(isArticleBook(item.book)?{anchor:item.anchor,articleTitle:item.articleTitle}:{page:item.page}),rects:prev?.rects||[],meaning:bilingual?result.en.meaning.trim():result.meaning.trim(),...(bilingual?{en:result.en,vi:result.vi,ipa:typeof result.ipa==='string'?result.ipa:'',legacyLanguage:null,personalNote:prev?.personalNote||(!prev?.legacyLanguage&&!hasBilingual(prev)?prev?.meaning||'':'')} :{legacyLanguage:'vi'}),pending:false,createdAt:prev?.createdAt||item.createdAt||prev?.updatedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};applied.add(item.id)}if(!applied.size)return 0;saveLocal();aiInbox=aiInbox.filter(x=>!applied.has(x.id));for(const id of applied)checkedInbox.delete(id);updateInbox();drawHighlights();renderInbox();return applied.size}
+function applyResults(results){const staged=stageResults(notes,aiInbox,results);if(!staged.count)return 0;persistVocabularyState(staged.notes,staged.inbox);return staged.count}
 $('applySync').onclick=()=>{if(githubBusy)return;try{const raw=$('syncText').value.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,'');const parsed=JSON.parse(raw);if(!Array.isArray(parsed.results))throw Error('Expected a results array');const count=applyResults(parsed.results);if(!count){aiStatus('No matching results found. Keep the original request IDs.');return}$('syncText').value='';$('syncPanel').hidden=true;aiStatus('✓ Imported '+count+' explanation(s). '+aiInbox.length+' still waiting.')}catch(e){aiStatus('Import failed: '+e.message)}};
 updateInbox();
 $('speak').onclick=()=>{if(!selected||!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(selected);u.lang='en-US';u.rate=.85;window.speechSynthesis.speak(u)};
@@ -850,8 +832,7 @@ function updateVocabSelection(){
 function persistVocabChanges(book,nextBook,nextInbox){persistVocabularyState({...notes,[book]:nextBook},nextInbox)}
 function persistVocabularyState(nextNotes,nextInbox){
  const writes=[['pdf-notes-v1',JSON.stringify(nextNotes)],['reading-ai-inbox-v1',JSON.stringify(nextInbox)]];
- const previous=writes.map(([k])=>[k,localStorage.getItem(k)]);
- try{for(const [k,v] of writes)localStorage.setItem(k,v)}catch(e){for(const [k,v] of previous){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}throw e}
+ writeStorageBatch(localStorage,writes);
  notes=nextNotes;aiInbox=nextInbox;const ids=new Set(aiInbox.map(x=>x.id));
  for(const id of checkedInbox)if(!ids.has(id))checkedInbox.delete(id);
  $('inbox').textContent='AI Inbox ('+aiInbox.length+')';$('compactInbox').textContent='🤖 AI Inbox ('+aiInbox.length+')';cloudNotify();drawHighlights();
@@ -1016,30 +997,8 @@ document.addEventListener('pointerdown',e=>{for(const m of $('vocabList').queryS
 var cloudReady=false;
 const CLOUD_PATH='01-Projects/My-Reading-Space/cloud-state-v1.json';
 const CLOUD_LOCAL='reader-cloud-replica-v1',CLOUD_DEVICE='reader-cloud-device-v1',CLOUD_AUTO='reader-cloud-auto-v1';
-const emptyCloud=()=>({version:1,records:{},conflicts:{}});
-const plain=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
-const safeKey=x=>typeof x==='string'&&x.length>0&&x.length<12000&&!['__proto__','prototype','constructor'].includes(x);
-const canonical=x=>JSON.stringify(x,(_k,v)=>plain(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
-const equalCloud=(a,b)=>canonical(a)===canonical(b);
-const idKey=(...parts)=>JSON.stringify(parts);
-const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
 let cloudDevice=uid(),cloudState=emptyCloud(),cloudAuto=false,cloudTimer=null,cloudRunning=false,cloudApplying=false,cloudCapturing=false,cloudLast=0;
 try{cloudDevice=localStorage.getItem(CLOUD_DEVICE)||cloudDevice;localStorage.setItem(CLOUD_DEVICE,cloudDevice);cloudAuto=localStorage.getItem(CLOUD_AUTO)==='1';const saved=localStorage.getItem(CLOUD_LOCAL);if(saved){const parsed=JSON.parse(saved);cloudState=validateCloud(parsed)}}catch(e){console.warn('Cloud local metadata unavailable',e)}
-function validateCloud(data){
- if(!plain(data)||data.version!==1||!plain(data.records)||!plain(data.conflicts))throw Error('Unsupported cloud state format');
- for(const [key,r] of Object.entries(data.records)){
-  let p;try{p=JSON.parse(key)}catch{throw Error('Invalid cloud record key')}
-  if(!Array.isArray(p)||!p.every(safeKey)||!['note','inbox','progress'].includes(p[0])||p.length!==(p[0]==='note'?3:2)||!plain(r)||!safeKey(r.rev)||!Number.isFinite(r.at)||r.at<0||!Array.isArray(r.ancestors)||r.ancestors.length>24||!r.ancestors.every(safeKey))throw Error('Invalid cloud record');
-  if(r.value===null)continue;const v=r.value;
-  if(!plain(v))throw Error('Invalid cloud value');
-  if(p[0]==='note'&&isArticleBook(p[1])){if(!validArticleNoteAnchor(v.anchor)||!safeKey(v.phrase)||v.phrase.length!==v.anchor.end-v.anchor.start||typeof v.articleTitle!=='string'||p[2]!==articleNoteKey(v.anchor,v.phrase))throw Error('Invalid article note record');continue}
-  if(p[0]==='note'&&((typeof v.phrase!=='string'||!v.phrase.length)||!Number.isInteger(v.page)||v.page<1||!Array.isArray(v.rects)||!v.rects.every(q=>plain(q)&&['x','y','w','h'].every(k=>Number.isFinite(q[k])))||!(p[2]===v.page+':'+v.phrase||p[2].startsWith(v.page+':'+v.phrase+'@'))))throw Error('Invalid note record');
-  if(p[0]==='inbox'&&isArticleBook(v.book)){if(v.id!==p[1]||!validArticleNoteAnchor(v.anchor)||!safeKey(v.phrase)||v.phrase.length!==v.anchor.end-v.anchor.start||v.noteKey!==articleNoteKey(v.anchor,v.phrase)||typeof v.articleTitle!=='string')throw Error('Invalid article inbox record');continue}
-  if(p[0]==='inbox'&&(v.id!==p[1]||!safeKey(v.book)||typeof v.phrase!=='string'||!v.phrase.length||!Number.isInteger(v.page)||v.page<1))throw Error('Invalid inbox record');
-  if(p[0]==='progress'&&((v.trashAt!==undefined&&(!Number.isSafeInteger(v.trashAt)||v.trashAt<1||typeof v.trashed!=='boolean'))||(v.trashed!==undefined&&!v.trashAt)||(v.renamedAt!==undefined&&!Number.isFinite(v.renamedAt))||(v.sha256!==undefined&&!/^[a-f0-9]{64}$/.test(v.sha256))||!Number.isInteger(v.page)||v.page<1||!Number.isInteger(v.total)||v.total<v.page||typeof v.name!=='string'||!Number.isFinite(v.progressAt)))throw Error('Invalid reading position');
- }
- return data
-}
 function cloudStatus(msg,state=''){ $('cloudStatus').textContent='Cloud: '+msg;$('cloudBtn').dataset.state=state;$('cloudBtn').textContent=cloudRunning?'☁ Syncing…':'☁ Cloud Sync';$('cloudBtn').disabled=cloudRunning}
 function cloudNotify(){if(!cloudReady||cloudApplying||cloudCapturing)return;try{captureCloud()}catch(e){cloudStatus('local backup error: '+e.message,'error');return}if(!cloudAuto||!githubToken){cloudStatus('local changes · use Cloud Sync');return}clearTimeout(cloudTimer);cloudStatus('local changes · waiting to sync');cloudTimer=setTimeout(()=>runCloud(false),9000)}
 function cloudSafe(){return !reviewBusy&&!document.querySelector('dialog.manageBook[open]')&&!openingBook&&!rendering&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()&&!($('toast').style.display!=='none'&&$('toast').querySelector('button'))}
@@ -1055,43 +1014,7 @@ function captureCloud(){
  for(const [key,old] of Object.entries(records))if(old.value!==null&&!Object.hasOwn(current,key)){records[key]={rev:cloudDevice+':'+uid(),at:Math.max(Date.now(),old.at+1),ancestors:[old.rev,...old.ancestors].slice(0,24),value:null}}
  const next=validateCloud({version:1,records,conflicts:cloudState.conflicts});localStorage.setItem(CLOUD_LOCAL,JSON.stringify(next));cloudState=next;return next}finally{cloudCapturing=false}
 }
-function mergeCloud(a,b){
- const records={},conflicts={...a.conflicts,...b.conflicts};
- for(const key of new Set([...Object.keys(a.records),...Object.keys(b.records)])){
-  const x=a.records[key],y=b.records[key];if(!x||!y){records[key]=x||y;continue}
-  if(JSON.parse(key)[0]==='progress'&&x.value&&y.value){
-   const aHash=x.value.sha256,bHash=y.value.sha256;
-   if(aHash&&bHash&&aHash!==bHash)throw Error('PDF fingerprint conflict: '+x.value.name);
-   // Merge independent title changes without rolling back newer reading progress.
-   const chosen=x.ancestors.includes(y.rev)?x:y.ancestors.includes(x.rev)?y:x.at>y.at||(x.at===y.at&&x.rev>y.rev)?x:y;
-   const label=(x.value.renamedAt||0)>(y.value.renamedAt||0)?x.value:y.value;
-   const value={...chosen.value};
-   // A page turn on another device must not undo a move to Trash or a restore.
-   const tx=x.value.trashAt||0,ty=y.value.trashAt||0;
-   const visibility=tx===ty?(x.rev>y.rev?x:y):(tx>ty?x:y);
-   if(visibility.value.trashAt){value.trashAt=visibility.value.trashAt;value.trashed=visibility.value.trashed}
-   if(aHash||bHash)value.sha256=aHash||bHash;
-   if(label.renamedAt){value.name=label.name;value.renamedAt=label.renamedAt}
-   if(!equalCloud(value,chosen.value)){
-    records[key]={...chosen,value,rev:cloudDevice+':'+uid(),ancestors:[...new Set([x.rev,y.rev,...chosen.ancestors])].slice(0,24)};continue
-   }
-  }
-  if(x.rev===y.rev){records[key]=equalCloud(x.ancestors,y.ancestors)?x:{...x,ancestors:[...new Set([...x.ancestors,...y.ancestors])].sort().slice(0,24)};continue}
-  if(x.ancestors.includes(y.rev)){records[key]=x;continue}
-  if(y.ancestors.includes(x.rev)){records[key]=y;continue}
-  // A concurrent page turn must not restore a deleted book. Explicit re-import descends from the deletion.
-  const deleted=JSON.parse(key)[0]==='progress'&&(x.value===null)!==(y.value===null);
-  const winner=deleted?(x.value===null?x:y):(x.at>y.at||(x.at===y.at&&x.rev>y.rev)?x:y),loser=winner===x?y:x;
-  if(!equalCloud(x.value,y.value)&&JSON.parse(key)[0]==='note'){
-   const conflictKey=idKey(key,...[x.rev,y.rev].sort());if(!Object.hasOwn(conflicts,conflictKey))conflicts[conflictKey]={recordKey:key,kept:winner,other:loser}
-  }
-  // A merged record acknowledges both branches; deterministic across devices.
-  records[key]={...winner,ancestors:[...new Set([loser.rev,...winner.ancestors,...loser.ancestors])].slice(0,24)}
- }
- return {version:1,records,conflicts}
-}
-function encodeCloud(data){const bytes=new TextEncoder().encode(JSON.stringify(data));if(bytes.length>700000)throw Error('Cloud backup exceeds 700 KB. Export backup before further changes.');let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(str)}
-function decodeCloud(file){if(file?.encoding!=='base64'||typeof file.content!=='string')throw Error('Cannot decode cloud backup');return validateCloud(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0)))))}
+function mergeCloud(a,b){return mergeCloudRecords(a,b,()=>cloudDevice+':'+uid())}
 async function applyCloud(state){
  const nextNotes=Object.create(null),nextInbox=[],nextHistory={...readingHistory},positions=[],removed=[];
  for(const [key,r] of Object.entries(state.records)){const [kind,id,k]=JSON.parse(key),v=r.value;if(v===null){
@@ -1101,8 +1024,7 @@ async function applyCloud(state){
  nextInbox.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))||a.id.localeCompare(b.id));
  // Stage local writes and roll back when storage quota is exceeded. Never clear local queue before saving.
  const changes=[['pdf-notes-v1',JSON.stringify(nextNotes)],['reading-ai-inbox-v1',JSON.stringify(nextInbox)],[HISTORY_KEY,JSON.stringify(nextHistory)],[CLOUD_LOCAL,JSON.stringify(state)],...positions.map(([id,page])=>['pdf-position-'+id,String(page)])];
- const previous=changes.map(([k])=>[k,localStorage.getItem(k)]);
- try{for(const [k,v] of changes)localStorage.setItem(k,v)}catch(e){for(const [k,v] of previous){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}throw Error('Local storage could not save merged data. Export your backup and free space.')}
+ try{writeStorageBatch(localStorage,changes)}catch(e){throw Error('Local storage could not save merged data. Export your backup and free space.',{cause:e})}
  cloudApplying=true;try{
   const changed=!equalCloud(notes,nextNotes),inboxChanged=!equalCloud(aiInbox,nextInbox);
   if(changed)notes=nextNotes;if(inboxChanged)aiInbox=nextInbox;readingHistory=nextHistory;cloudState=state;checkedInbox=new Set(aiInbox.map(x=>x.id));updateInbox();if(!$('aiScreen').hidden)renderInbox();
@@ -1317,10 +1239,6 @@ $('articleZoomClose').onclick=()=>$('articleZoom').close();$('articleZoom').addE
 
 /* Article annotations: source-specific text anchors, never fake PDF pages. */
 var activeArticleDraft=null;
-function isArticleBook(book){return typeof book==='string'&&/^article:[a-zA-Z0-9][a-zA-Z0-9_-]{0,100}$/.test(book)}
-function articleBook(id){return 'article:'+id}
-function validArticleNoteAnchor(a){return !!a&&typeof a.blockId==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,100}$/.test(a.blockId)&&['en','vi'].includes(a.language)&&Number.isSafeInteger(a.start)&&Number.isSafeInteger(a.end)&&a.start>=0&&a.end>a.start&&a.end-a.start<=2000}
-function articleNoteKey(a,phrase){return JSON.stringify([a.blockId,a.language,a.start,a.end,phrase])}
 function articleSelectable(parent,tag,cls,text,id,lang){const el=articleAdd(parent,tag,(cls?cls+' ':'')+'articleSelectable',text);el.dataset.noteBlock=id;el.dataset.noteLang=lang;return el}
 function captureArticleSelection(sel){
  if(!articleActive||!$('aiScreen').hidden||!$('vocabScreen').hidden||!$('helpScreen').hidden)return null;

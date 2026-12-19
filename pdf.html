@@ -1089,7 +1089,7 @@ async function applyCloud(state,expectedCloud=null){
   return applied
  }finally{cloudApplying=false}
 }
-async function runCloud(manual){
+async function runCloud(manual,enableAuto=manual){
  if(cloudRunning||githubBusy||syncCenterResolving||!cloudSafe()){if(manual)cloudStatus('finish the current action, then retry');else if(cloudAuto&&githubToken){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>runCloud(false),9000)}return}
  if(!githubToken){if(manual){$('inbox').click();showConnection();aiStatus('Connect GitHub first. Cloud Sync needs Contents: Read and write.')}return}
  clearTimeout(cloudTimer);cloudRunning=true;setGitHubBusy(true);cloudStatus('syncing notes and progress…');
@@ -1105,10 +1105,10 @@ async function runCloud(manual){
   cloudConfirmed=JSON.parse(JSON.stringify(merged));
   // Capture edits made during the network request before applying remote data.
   const latest=await captureCloud();let finalState=mergeCloud(latest,merged);
-  if(!cloudSafe()){addSyncHistory('Cloud checked · local restore deferred');cloudStatus('saved to cloud · local restore deferred until reading action ends');if(cloudAuto||manual){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>runCloud(manual),9000)}return}
+  if(!cloudSafe()){addSyncHistory('Cloud checked · local restore deferred');cloudStatus('saved to cloud · local restore deferred until reading action ends');if(cloudAuto||manual){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>runCloud(manual,enableAuto),9000)}return}
   if(!equalCloud(cloudState,finalState))finalState=await applyCloud(finalState);
   const moreChanges=!equalCloud(finalState,merged);
-  cloudLast=Date.now();if(manual){cloudAuto=true;localStorage.setItem(CLOUD_AUTO,'1');$('autoCloud').checked=true}
+  cloudLast=Date.now();if(enableAuto){cloudAuto=true;localStorage.setItem(CLOUD_AUTO,'1');$('autoCloud').checked=true}
   const count=Object.values(finalState.records).filter(r=>r.value!==null).length,conflicts=conflictOverview(finalState).pending.length;
   addSyncHistory(wrote?'Uploaded snapshot · '+changedRecords+' record changes':'Checked cloud · no upload');
   cloudStatus((moreChanges?'more local changes pending':'Synced '+new Date(cloudLast).toLocaleTimeString())+' · '+count+' records'+(wrote?' · '+changedRecords+' updated':' · no upload')+(conflicts?' · '+conflicts+' conflict backup(s)':'') ,moreChanges?'':'ok');
@@ -1171,16 +1171,16 @@ async function chooseSyncConflict(item,choice){
  const [,book,key]=JSON.parse(item.entry.recordKey);
  if(choice==='other'&&aiInbox.some(x=>x.book===book&&resolveNoteKey(x,notes[book]||{})===key)){toast('Finish the linked AI Inbox request before replacing this note.');return}
  if(!confirm(choice==='current'?'Keep the current note and archive this conflict?':'Replace the current note with the saved alternative? Original versions remain in the backup.'))return;
- syncCenterResolving=true;refreshSyncCenter(true);
+ syncCenterResolving=true;refreshSyncCenter(true);let committed=false;
  try{
   await metadataRepository.assertCurrent();
   const expected=cloudState;
   const resolved=resolveNoteConflict(expected,item.id,choice,item.current,()=>cloudDevice+':'+uid(),Date.now());
-  await applyCloud(resolved,expected);
+  await applyCloud(resolved,expected);committed=true;
   addSyncHistory('Conflict resolved locally · sync pending');
   cloudStatus('conflict resolved locally · sync pending');
  }catch(e){cloudStatus('Conflict not changed or refresh required: '+e.message,'error')}
- finally{syncCenterResolving=false;refreshSyncCenter(true);cloudNotify()}
+ finally{syncCenterResolving=false;refreshSyncCenter(true);if(committed&&cloudAuto&&githubToken)cloudNotify()}
 }
 function openSyncCenter(){
  if(syncCenterResolving||$('syncCenter').open)return;
@@ -1189,7 +1189,7 @@ function openSyncCenter(){
 $('openSyncCenter').onclick=openSyncCenter;$('librarySyncCenter').onclick=openSyncCenter;
 $('syncCenterClose').onclick=()=>{if(!syncCenterResolving)$('syncCenter').close()};
 $('syncCenter').addEventListener('cancel',e=>{if(syncCenterResolving)e.preventDefault()});
-$('syncCenterNow').onclick=()=>{if(!githubToken){$('syncCenter').close();void runCloud(true);return}void runCloud(true)};
+$('syncCenterNow').onclick=()=>{if(!githubToken){$('syncCenter').close();void runCloud(true,false);return}void runCloud(true,false)};
 $('syncCenterAuto').onchange=e=>{$('autoCloud').checked=e.target.checked;$('autoCloud').dispatchEvent(new Event('change'))};
 cloudReady=true;if(cloudAuto&&githubToken){cloudTimer=setTimeout(()=>runCloud(false),2500)}
 

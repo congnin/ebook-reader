@@ -1548,4 +1548,61 @@ $('adaptiveCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('a
 $('adaptiveSync').onclick=async()=>{if(reviewBusy||githubBusy)return;if(!githubToken){$('adaptiveStatus').textContent='Connect GitHub in AI Inbox first';return}reviewSetBusy(true);try{await syncArticles();renderAdaptiveReadings();$('adaptiveStatus').textContent=$('articleStatus').textContent;if(adaptiveDraft&&articleRows.some(a=>a.id===adaptiveDraft.id)){$('adaptiveStatus').textContent='✓ Your reading is available below';adaptiveDraft=null;try{localStorage.removeItem(ADAPTIVE_DRAFT_KEY)}catch{}}}finally{reviewSetBusy(false);renderReviewHome()}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reviewScreen').hidden&&!reviewBusy)closeReview()});
 
+
+/* Browser Back bridge: one same-document guard, live UI hierarchy, no fake PDF page history. */
+const NAV_MARK='reading-space-back-v1';
+let navArmed=false,navHandling=false,navScheduled=false,navInteracted=false;
+function navVisible(id){const e=$(id);return !!e&&!e.hidden}
+function navBackAction(){
+ const modal=[...document.querySelectorAll('dialog[open]')].pop();
+ if(modal)return ()=>modal.close();
+ if($('panel').style.display==='block')return hideNote;
+ if($('selectionMenu').style.display==='block')return ()=>hideSelectionMenu(true);
+ if(navVisible('helpScreen'))return ()=>$('closeHelp').click();
+ if(navVisible('reviewScreen')){
+  if(reviewBusy)return ()=>toast('Please wait for review sync to finish.');
+  if(navVisible('reviewSession'))return ()=>$('reviewEnd').click();
+  if(navVisible('adaptivePanel'))return ()=>{$('adaptivePanel').hidden=true};
+  return closeReview;
+ }
+ if(navVisible('vocabScreen'))return ()=>$('closeVocab').click();
+ if(navVisible('aiScreen')){
+  if(navVisible('connectionPanel'))return ()=>{$('connectionPanel').hidden=true};
+  if(navVisible('syncPanel'))return ()=>{$('syncPanel').hidden=true};
+  return ()=>$('closeInbox').click();
+ }
+ if(navVisible('articleScreen')){
+  if(navVisible('articleSettings'))return ()=>{$('articleSettings').hidden=true};
+  if($('articleNoteActions').open)return ()=>{$('articleNoteActions').open=false};
+  if(!articleActive&&navVisible('articleForm'))return ()=>{$('articleForm').hidden=true};
+  return ()=>$('articleBack').click();
+ }
+ if(navVisible('readerSettings'))return ()=>{$('readerSettings').hidden=true};
+ if($('compactMenu').open)return ()=>{$('compactMenu').open=false};
+ if(!navVisible('libraryScreen')&&doc)return ()=>{if(openingBook||rendering){toast('Please wait for the book to finish loading.');return}void showLibrary()};
+ return null;
+}
+function navArm(){
+ if(navHandling||!navInteracted||!navBackAction()||history.state?.[NAV_MARK])return;
+ try{history.pushState({...history.state,[NAV_MARK]:true},'');navArmed=true}catch(e){console.warn('Back navigation unavailable',e)}
+}
+function navSchedule(){
+ if(navScheduled)return;navScheduled=true;queueMicrotask(()=>{navScheduled=false;navArm()})
+}
+function navInteract(){navInteracted=true;navSchedule()}
+document.addEventListener('pointerdown',navInteract,{capture:true,passive:true});
+document.addEventListener('click',navInteract,true);
+document.addEventListener('keydown',navInteract,true);
+const navObserver=new MutationObserver(navSchedule);
+for(const id of ['libraryScreen','helpScreen','reviewScreen','reviewSession','adaptivePanel','vocabScreen','aiScreen','connectionPanel','syncPanel','articleScreen','articleSettings','articleForm','articleNoteActions','readerSettings','compactMenu','panel','selectionMenu','articleZoom'])navObserver.observe($(id),{attributes:true,attributeFilter:['hidden','open','style','class']});
+navObserver.observe(document.body,{childList:true});
+window.addEventListener('popstate',()=>{
+ if(history.state?.[NAV_MARK]){navArmed=true;return}
+ navArmed=false;navHandling=true;
+ try{const action=navBackAction();if(action)action()}
+ finally{navHandling=false;navSchedule()}
+});
+// At Library the guard is not rearmed: another Back leaves normally.
+// Reload/forward may restore a marked entry; no additional entry is added.
+
 </script></body></html>

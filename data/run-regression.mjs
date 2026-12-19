@@ -9,6 +9,8 @@ import { runCloudSyncTests } from './cloud-sync.test.mjs';
 import { runCloudConflictTests } from './cloud-conflicts.test.mjs';
 import { runCloudRuntimeTests } from './cloud-runtime.test.mjs';
 import { runPhase5RegressionTests } from './phase5-regression.test.mjs';
+import {runPdfPanTests} from './pdf-pan.test.mjs';
+console.log(runPdfPanTests());
 console.log(runScrollAnchorTests());
 console.log(runProjectionTests());
 console.log(runActiveProjectionTests());

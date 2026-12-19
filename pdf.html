@@ -105,7 +105,17 @@ body.note-open #articleScreen{overflow:hidden}
 @media(max-width:480px){#vocabScreen{padding:12px}.vocabFilters label{min-width:125px}.vocabGroup{padding:11px}.vocabManage{gap:6px}}
 
 #reviewScreen{position:fixed;inset:0;z-index:57;overflow:auto;overscroll-behavior:contain;background:#eef0f4;padding:16px;color:#20334b}#reviewScreen[hidden]{display:none!important}.reviewWrap{max-width:690px;margin:auto;padding-bottom:28px}.reviewEntry{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.reviewEntry button{min-height:38px}.reviewCard{background:#fff;border:1px solid #d8e1eb;border-radius:14px;padding:17px;margin:13px 0}.reviewCard h3{margin:0 0 12px}.reviewChips{display:flex;gap:7px;flex-wrap:wrap}.reviewChips span{padding:6px 10px;border-radius:15px;background:#e7edf6;font-size:13px}.reviewContext{font-size:19px;line-height:1.6;white-space:pre-wrap}.reviewCard textarea,.reviewCard select{display:block;width:100%;padding:10px;border:1px solid #c9d4e0;border-radius:8px;background:#fff;color:#20334b;font:inherit;margin:8px 0}.reviewCard textarea{resize:vertical}.reviewChoice{display:block;width:100%;text-align:left;margin:7px 0;padding:12px;white-space:normal}.reviewChoice[data-result="correct"]{background:#d9f0dd;border-color:#76b685}.reviewChoice[data-result="wrong"]{background:#ffe1dd;border-color:#d39991}.reviewReading{display:block;width:100%;text-align:left;white-space:normal;margin:8px 0;padding:12px}#reviewRatings button[data-rating="hard"]{background:#ffe1dd}#reviewRatings button[data-rating="known"]{background:#d9f0dd}#reviewRatings button[data-rating="ignore"]{color:#68798a}#reviewExplanation{white-space:pre-wrap;line-height:1.5}
-#syncCenter{box-sizing:border-box;border:1px solid #c7d3df;border-radius:16px;padding:18px;width:min(640px,calc(100vw - 24px));max-height:85dvh;overflow:auto;color:#20334b;background:#fff}#syncCenter::backdrop{background:#17283b80}#syncCenter h2{margin:0;font-size:21px}#syncCenter h3{margin:18px 0 8px}#syncCenter .syncRow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}#syncCenter .syncCard{border:1px solid #d8e1eb;border-radius:12px;padding:12px;margin:9px 0;overflow-wrap:anywhere}#syncCenter .syncCompare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:8px}#syncCenter pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f5f8;border-radius:8px;padding:10px;font:13px/1.5 system-ui;max-height:260px;overflow:auto}#syncCenter button{white-space:normal;min-height:38px}#syncCenter button:disabled{opacity:.5}#syncCenter label{display:flex;gap:8px;align-items:center}#syncCenter p{overflow-wrap:anywhere}#dataBackupDialog{border:1px solid #c7d3df;border-radius:18px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:85dvh;overflow:auto;color:#20334b;background:#fff;box-shadow:0 12px 50px #14283c40}#dataBackupDialog::backdrop{background:#17283b80}#dataBackupDialog h2{margin:0;font-size:20px}#dataBackupDialog .backupHead{display:flex;align-items:center;justify-content:space-between;gap:12px}#dataBackupDialog .backupActions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#dataBackupDialog .backupPrimary{background:#244d73;color:white}#dataBackupDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;background:#eef3f7;border-radius:10px;padding:12px}#dataBackupDialog .backupWarning{background:#fff3d5;padding:10px;border-radius:9px;font-size:13px}#dataBackupDialog button:disabled{opacity:.45;cursor:default}</style></head><body><header><div id="compactBar"><button id="compactLibrary" type="button" aria-label="Open Library">← <span>Library</span></button><strong id="compactLibraryTitle">My Reading Space</strong><button id="compactPage" class="pdfCompact" type="button" aria-label="Jump to page">0 / 0</button><button id="compactQuick" class="pdfCompact" type="button" aria-label="Quick Add" aria-pressed="false">⚡</button><button id="compactSettings" class="pdfCompact" type="button" aria-label="Reading settings">Aa</button><details id="compactMenu"><summary aria-label="More actions">⋮</summary><div class="compactPopup"><button data-proxy="vocabBtn">📚 My Vocabulary</button><button data-proxy="articlesBtn">📰 Article Inbox / Sync</button><button data-proxy="inbox" id="compactInbox">🤖 AI Inbox</button><button data-proxy="cloudBtn">☁ Cloud Sync</button><button data-proxy="openSyncCenter">Sync Center</button><button data-proxy="export" class="pdfCompact">↓ Export Notes</button><button data-proxy="file">＋ Open PDF</button><button data-proxy="helpBtn">? Help</button></div></details></div><div class="brand"><button id="libraryBtn" type="button" aria-label="Open recent books">☰ Library</button><strong>📖 My Reading Space</strong></div><button id="vocabBtn" type="button" title="Vocabulary by book, chapter and page">📚 Vocabulary</button><button id="articlesBtn" type="button" title="Article Inbox and English reading library">📰 Articles</button><button id="cloudBtn" type="button" title="Sync reading data with private Second Brain">☁ Cloud Sync</button><button id="helpBtn" aria-label="Hướng dẫn sử dụng">? Help</button><label class="file">＋ Open PDF<input id="file" type="file" accept=".pdf,application/pdf"></label><div class="controls"><button id="prev" aria-label="Previous page">‹</button><span id="counter">0 / 0</span><button id="next" aria-label="Next page">›</button><button id="minus" aria-label="Zoom out">−</button><button id="fitWidth" title="Fit page to screen width" aria-pressed="true">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="toggleHighlights" aria-pressed="true">Highlight on</button><button id="quickMode" aria-pressed="false" title="Tap a word to save it">⚡ Quick Add off</button><button id="modeBtn" type="button" title="Switch reading mode">▣ Page</button><button id="settingsBtn" aria-label="Reading settings">⚙</button><button id="export">↓ Notes</button><button id="inbox">AI Inbox (0)</button></div><span id="cloudStatus" role="status" aria-live="polite">Cloud: not synced</span><span id="status">Your books stay on this device</span></header><button id="toolbarToggle" type="button" aria-label="Change toolbar display" title="Change toolbar mode" hidden>Pinned</button><aside id="readerSettings" hidden aria-label="Reading settings"><strong>Reading settings</strong><label>Auto cloud sync <input id="autoCloud" type="checkbox"></label><button id="openSyncCenter" type="button">☁ Sync Center</button> <button id="cloudBackup" type="button">Backup &amp; Restore</button><p class="aiSmall">Cloud Sync saves notes, highlights, AI Inbox and reading progress. PDF files, token and device settings stay local.</p><label>Quick Add <input id="quickModeSetting" type="checkbox"></label><label>Show highlights <input id="highlightSetting" type="checkbox"></label><label>Toolbar display <select id="toolbarDisplaySetting" aria-label="Toolbar display"><option value="full">Full</option><option value="compact">Compact · Scroll away</option><option value="sticky">Compact · Sticky</option><option value="hide">Immersive</option></select></label><p class="aiSmall">The floating toolbar button stays visible even when hidden.</p><label>Reading mode <select id="readingModeSetting" aria-label="Reading mode"><option value="scroll">↕ Continuous Scroll</option><option value="page">▣ Page Mode</option></select></label><label>Swipe to turn pages (Page Mode) <input id="swipeSetting" type="checkbox"></label><label>Page zoom <span><button id="settingsZoomOut" type="button">−</button> <button id="settingsZoomIn" type="button">＋</button></span></label><label>Theme <select id="readerTheme"><option value="light">Light</option><option value="dark">Dark surroundings</option></select></label><button id="resetWidth">Fit screen width</button> <button id="closeSettings">Done</button><p style="font-size:12px;color:#64748b;margin-bottom:0">Settings are saved on this device.</p></aside><section id="libraryScreen" hidden aria-label="My library"><div class="libraryHead"><div><h2>My Library</h2><p>Books and short English reads</p></div><button id="backToReading">Continue reading →</button></div><div id="libraryTabs" class="libraryTabs" aria-label="Library filter"><button data-library-filter="all" type="button" aria-pressed="true">All</button><button data-library-filter="books" type="button" aria-pressed="false">Books</button><button data-library-filter="articles" type="button" aria-pressed="false">Articles</button></div><div class="libraryActions"><label class="libraryOpen" for="file">＋ Open PDF</label><button id="libraryArticles" class="libraryOpen" type="button">＋ Add / Sync articles</button><button id="libraryReview" class="libraryOpen" type="button">Review &amp; Read</button><button id="librarySyncCenter" class="libraryOpen" type="button">☁ Sync Center</button><button id="libraryBackup" class="libraryOpen" type="button">Backup &amp; Restore</button></div><section id="libraryBooksSection"><h3>📚 Books</h3><div id="libraryList" aria-live="polite"></div></section><section id="libraryArticlesSection"><div class="libraryArticleHead"><h3>📰 Articles</h3><select id="libraryArticleCategory" aria-label="Article category"><option value="">All categories</option><option value="technology">Technology &amp; AI</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select></div><div id="libraryArticleList" aria-live="polite"></div></section><p class="libraryFoot">Cloud Sync restores PDF metadata. Sync Articles downloads reading content. PDFs stay on this device; article position and display settings are local.</p></section><section id="vocabScreen" hidden aria-label="Vocabulary by reading source and location">
+#syncCenter{box-sizing:border-box;border:1px solid #c7d3df;border-radius:16px;padding:18px;width:min(640px,calc(100vw - 24px));max-height:85dvh;overflow:auto;color:#20334b;background:#fff}#syncCenter::backdrop{background:#17283b80}#syncCenter h2{margin:0;font-size:21px}#syncCenter h3{margin:18px 0 8px}#syncCenter .syncRow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}#syncCenter .syncCard{border:1px solid #d8e1eb;border-radius:12px;padding:12px;margin:9px 0;overflow-wrap:anywhere}#syncCenter .syncCompare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:8px}#syncCenter pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f5f8;border-radius:8px;padding:10px;font:13px/1.5 system-ui;max-height:260px;overflow:auto}#syncCenter button{white-space:normal;min-height:38px}#syncCenter button:disabled{opacity:.5}#syncCenter label{display:flex;gap:8px;align-items:center}#syncCenter p{overflow-wrap:anywhere}#dataBackupDialog{border:1px solid #c7d3df;border-radius:18px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:85dvh;overflow:auto;color:#20334b;background:#fff;box-shadow:0 12px 50px #14283c40}#dataBackupDialog::backdrop{background:#17283b80}#dataBackupDialog h2{margin:0;font-size:20px}#dataBackupDialog .backupHead{display:flex;align-items:center;justify-content:space-between;gap:12px}#dataBackupDialog .backupActions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#dataBackupDialog .backupPrimary{background:#244d73;color:white}#dataBackupDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;background:#eef3f7;border-radius:10px;padding:12px}#dataBackupDialog .backupWarning{background:#fff3d5;padding:10px;border-radius:9px;font-size:13px}#dataBackupDialog button:disabled{opacity:.45;cursor:default}#flowView{position:fixed;inset:0;z-index:50;background:#fcfaf4;color:#242927;overflow:auto;overscroll-behavior:contain}
+#flowBar,#flowNav{display:flex;align-items:center;justify-content:center;gap:6px;background:inherit;position:sticky;z-index:1;padding:9px 4px}
+#flowBar{top:0;border-bottom:1px solid #8884}#flowNav{bottom:0;border-top:1px solid #8884;gap:20px;padding-bottom:max(9px,env(safe-area-inset-bottom))}
+#flowView button{background:transparent;color:inherit;min-height:38px;padding:6px 10px}#flowView button:disabled{opacity:.4}
+#flowText{margin:auto;max-width:36em;padding:20px clamp(16px,5vw,38px) 42px;font-family:Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;min-height:calc(100dvh - 116px)}
+#flowText mark{background:#fbe18c;color:#242927;border-radius:3px;cursor:pointer}
+body[data-reader-theme="dark"] #flowView{background:#182127;color:#ebe8df}
+body:has(#flowView:not([hidden])){overflow:hidden}
+#mobileReading{display:flex;gap:6px;margin:8px 0}#mobileReading button{flex:1;padding:9px 3px}#mobileReading #openFlow{background:#23496a;color:white}
+main.pdf-touch-pan #page.zoomed,main.pdf-touch-pan .scrollPage{touch-action:none}
+</style></head><body><header><div id="compactBar"><button id="compactLibrary" type="button" aria-label="Open Library">← <span>Library</span></button><strong id="compactLibraryTitle">My Reading Space</strong><button id="compactPage" class="pdfCompact" type="button" aria-label="Jump to page">0 / 0</button><button id="compactQuick" class="pdfCompact" type="button" aria-label="Quick Add" aria-pressed="false">⚡</button><button id="compactSettings" class="pdfCompact" type="button" aria-label="Reading settings">Aa</button><details id="compactMenu"><summary aria-label="More actions">⋮</summary><div class="compactPopup"><button data-proxy="vocabBtn">📚 My Vocabulary</button><button data-proxy="articlesBtn">📰 Article Inbox / Sync</button><button data-proxy="inbox" id="compactInbox">🤖 AI Inbox</button><button data-proxy="cloudBtn">☁ Cloud Sync</button><button data-proxy="openSyncCenter">Sync Center</button><button data-proxy="export" class="pdfCompact">↓ Export Notes</button><button data-proxy="file">＋ Open PDF</button><button data-proxy="helpBtn">? Help</button></div></details></div><div class="brand"><button id="libraryBtn" type="button" aria-label="Open recent books">☰ Library</button><strong>📖 My Reading Space</strong></div><button id="vocabBtn" type="button" title="Vocabulary by book, chapter and page">📚 Vocabulary</button><button id="articlesBtn" type="button" title="Article Inbox and English reading library">📰 Articles</button><button id="cloudBtn" type="button" title="Sync reading data with private Second Brain">☁ Cloud Sync</button><button id="helpBtn" aria-label="Hướng dẫn sử dụng">? Help</button><label class="file">＋ Open PDF<input id="file" type="file" accept=".pdf,application/pdf"></label><div class="controls"><button id="prev" aria-label="Previous page">‹</button><span id="counter">0 / 0</span><button id="next" aria-label="Next page">›</button><button id="minus" aria-label="Zoom out">−</button><button id="fitWidth" title="Fit page to screen width" aria-pressed="true">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="toggleHighlights" aria-pressed="true">Highlight on</button><button id="quickMode" aria-pressed="false" title="Tap a word to save it">⚡ Quick Add off</button><button id="modeBtn" type="button" title="Switch reading mode">▣ Page</button><button id="settingsBtn" aria-label="Reading settings">⚙</button><button id="export">↓ Notes</button><button id="inbox">AI Inbox (0)</button></div><span id="cloudStatus" role="status" aria-live="polite">Cloud: not synced</span><span id="status">Your books stay on this device</span></header><button id="toolbarToggle" type="button" aria-label="Change toolbar display" title="Change toolbar mode" hidden>Pinned</button><aside id="readerSettings" hidden aria-label="Reading settings"><strong>Reading settings</strong><label>Auto cloud sync <input id="autoCloud" type="checkbox"></label><button id="openSyncCenter" type="button">☁ Sync Center</button> <button id="cloudBackup" type="button">Backup &amp; Restore</button><p class="aiSmall">Cloud Sync saves notes, highlights, AI Inbox and reading progress. PDF files, token and device settings stay local.</p><label>Quick Add <input id="quickModeSetting" type="checkbox"></label><label>Show highlights <input id="highlightSetting" type="checkbox"></label><label>Toolbar display <select id="toolbarDisplaySetting" aria-label="Toolbar display"><option value="full">Full</option><option value="compact">Compact · Scroll away</option><option value="sticky">Compact · Sticky</option><option value="hide">Immersive</option></select></label><p class="aiSmall">The floating toolbar button stays visible even when hidden.</p><label>Reading mode <select id="readingModeSetting" aria-label="Reading mode"><option value="scroll">↕ Continuous Scroll</option><option value="page">▣ Page Mode</option></select></label><label>Swipe to turn pages (Page Mode) <input id="swipeSetting" type="checkbox"></label><div id="mobileReading"><button id="contentFit">Fit Content</button><button id="openFlow">Reader Mode</button></div><label>Page zoom <span><button id="settingsZoomOut" type="button">−</button> <button id="settingsZoomIn" type="button">＋</button></span></label><label>Theme <select id="readerTheme"><option value="light">Light</option><option value="dark">Dark surroundings</option></select></label><button id="resetWidth">Fit screen width</button> <button id="closeSettings">Done</button><p style="font-size:12px;color:#64748b;margin-bottom:0">Settings are saved on this device.</p></aside><section id="libraryScreen" hidden aria-label="My library"><div class="libraryHead"><div><h2>My Library</h2><p>Books and short English reads</p></div><button id="backToReading">Continue reading →</button></div><div id="libraryTabs" class="libraryTabs" aria-label="Library filter"><button data-library-filter="all" type="button" aria-pressed="true">All</button><button data-library-filter="books" type="button" aria-pressed="false">Books</button><button data-library-filter="articles" type="button" aria-pressed="false">Articles</button></div><div class="libraryActions"><label class="libraryOpen" for="file">＋ Open PDF</label><button id="libraryArticles" class="libraryOpen" type="button">＋ Add / Sync articles</button><button id="libraryReview" class="libraryOpen" type="button">Review &amp; Read</button><button id="librarySyncCenter" class="libraryOpen" type="button">☁ Sync Center</button><button id="libraryBackup" class="libraryOpen" type="button">Backup &amp; Restore</button></div><section id="libraryBooksSection"><h3>📚 Books</h3><div id="libraryList" aria-live="polite"></div></section><section id="libraryArticlesSection"><div class="libraryArticleHead"><h3>📰 Articles</h3><select id="libraryArticleCategory" aria-label="Article category"><option value="">All categories</option><option value="technology">Technology &amp; AI</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select></div><div id="libraryArticleList" aria-live="polite"></div></section><p class="libraryFoot">Cloud Sync restores PDF metadata. Sync Articles downloads reading content. PDFs stay on this device; article position and display settings are local.</p></section><section id="vocabScreen" hidden aria-label="Vocabulary by reading source and location">
  <div class="vocabWrap">
   <div class="vocabHead"><div><h2>📚 My Vocabulary</h2><p>Your English expressions across books and articles</p></div><button id="closeVocab" type="button">← Back</button></div>
   <div class="vocabSearchRow"><input id="vocabSearch" type="search" placeholder="Search expressions or context" aria-label="Search vocabulary" autocomplete="off"></div>
@@ -139,7 +149,7 @@ body.note-open #articleScreen{overflow:hidden}
 <div class="articleFilters"><select id="articleCategory" aria-label="Filter category"><option value="">All categories</option><option value="technology">Technology & AI</option><option value="economics">Economics & Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select><input id="articleSearch" type="search" placeholder="Find an article…" aria-label="Search articles"></div><div id="articleList"></div></div>
 <div id="articleReader" hidden><aside id="articleSettings" hidden aria-label="Text reading settings"><strong>Reading settings</strong><label>Toolbar <select id="articleToolbarMode"><option value="full">Full</option><option value="compact">Compact · Scroll away</option><option value="sticky">Compact · Sticky</option><option value="hide">Immersive</option></select></label><label>Font size <input id="articleFontSize" type="range" min="15" max="30" step="1"><output id="articleFontValue"></output></label><label>Line spacing <select id="articleLineSpacing"><option value="1.45">Tight</option><option value="1.7">Normal</option><option value="2">Relaxed</option></select></label><label>Show images <input id="articleShowImages" type="checkbox"></label><label>Show highlights <input id="articleHighlights" type="checkbox"></label><label>Theme <select id="articleTheme"><option value="light">Light</option><option value="dark">Dark</option></select></label><label id="articleLegacyLanguageLabel" hidden>Legacy translation <select id="articleLegacyLanguage"><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="both">Bilingual</option></select></label><button id="articleSettingsDone" type="button">Done</button></aside><article class="articleRead" id="articleBody"></article></div></div>
 <dialog id="articleZoom"><button id="articleZoomClose" type="button">✕ Close</button><img id="articleZoomImage" alt=""><p id="articleZoomCaption"></p></dialog>
-</section><main><div id="hint">Open a text-based PDF, then select a phrase to save a note. Books are never uploaded.</div><div id="page"><canvas id="canvas"></canvas><div id="textLayer" class="textLayer"></div></div><section id="continuousPages" hidden aria-label="Continuous PDF pages"></section></main><nav id="readingNav" aria-label="Reading navigation" hidden><button id="navPrev" type="button" aria-label="Previous page">‹</button><input id="pageSlider" type="range" min="1" max="1" value="1" aria-label="Jump to PDF page"><span id="navLabel">0 / 0</span><button id="navNext" type="button" aria-label="Next page">›</button></nav><section id="aiScreen" hidden aria-label="AI Inbox"><div class="aiWrap"><div class="aiHead"><h2>AI Inbox <span id="aiCount"></span></h2><div style="display:flex;gap:6px"><button id="inboxHelp">? Help</button><button id="closeInbox">← Back</button></div></div><div class="aiConnection"><span id="connectionState" class="aiSmall">Not connected</span><button id="connectionBtn" type="button">⚙ Connect GitHub</button></div><section id="connectionPanel" class="aiCard" hidden><strong>Connect private Second Brain</strong><p class="aiSmall">Create a fine-grained token for <b>congnin/second-brain only</b>, with Issues: Read and write, Contents: Read and write for Cloud Sync (Read-only is enough for AI results), Metadata: Read-only. Choose a short expiration.</p><p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create token on GitHub ↗</a></p><label for="githubToken">Personal access token</label><input id="githubToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><label class="aiRemember"><input id="rememberToken" type="checkbox" checked> Remember token on this device</label><p class="aiSmall">For your personal device: remember the token across browser restarts. Stored in this browser (not encrypted); other scripts running on this site may access it. Avoid shared devices. Uncheck to keep it only until the tab closes. Use Disconnect / Forget Token to erase the saved token.</p><div class="aiActions"><button id="connectGitHub" class="aiPrimary" type="button">Connect &amp; verify</button><button id="disconnectGitHub" type="button">Disconnect</button></div></section><div class="aiActions"><button id="selectAllInbox">Select all</button><button id="translateAll" class="aiPrimary">🤖 Translate All</button><button id="openSync">↻ Sync results</button></div><details class="aiManual"><summary>Manual options</summary><div class="aiActions"><button id="manualSend">GitHub draft</button><button id="copyAIRequest">Copy request</button><a id="openAIRepo" href="https://github.com/congnin/second-brain/issues/new" target="_blank" rel="noopener noreferrer" class="file">Open GitHub</a><button id="manualSync">Import JSON</button></div></details><div class="aiActions"><button id="copyTutorPrompt">Copy AI prompt</button></div><div id="aiStatus" class="aiStatus" hidden role="status"></div><div id="aiList"></div><section id="syncPanel" class="aiCard" hidden><strong>Import AI results</strong><p class="aiSmall">Paste the JSON returned by your AI assistant or choose the downloaded JSON file. Matched highlights turn green. New results include English and Vietnamese; old JSON files remain supported.</p><textarea id="syncText" placeholder='{"results":[{"id":"…","meaning":"…"}]}'></textarea><div class="aiActions"><label class="file">Open JSON<input id="syncFile" type="file" accept=".json,application/json"></label><button id="applySync" class="aiPrimary">Apply results</button></div></section><p class="aiSmall">Requests remain here until results are synced. Translate All sends to GitHub; it does not start an AI assistant. Ask your preferred AI assistant with authorized repository access to process the inbox, then Sync results.</p></div></section><section id="helpScreen" hidden aria-label="Hướng dẫn sử dụng"><div class="helpWrap"><div class="helpHead"><h2>📖 Hướng dẫn sử dụng</h2><button id="closeHelp">← Back</button></div><div class="helpCard"><h3>🤖 Tra từ bằng AI</h3>
+</section><section id="flowView" hidden aria-label="Reader Mode"><div id="flowBar"><button id="flowExit">← PDF</button><button id="flowMinus" aria-label="Smaller text">A−</button><button id="flowPlus" aria-label="Larger text">A+</button><button id="flowSpace" aria-label="Line spacing">↕ 1.6</button></div><div id="flowText" lang="en"></div><div id="flowNav"><button id="flowPrev" aria-label="Previous PDF page">←</button><span id="flowCount"></span><button id="flowNext" aria-label="Next PDF page">→</button></div></section><main><div id="hint">Open a text-based PDF, then select a phrase to save a note. Books are never uploaded.</div><div id="page"><canvas id="canvas"></canvas><div id="textLayer" class="textLayer"></div></div><section id="continuousPages" hidden aria-label="Continuous PDF pages"></section></main><nav id="readingNav" aria-label="Reading navigation" hidden><button id="navPrev" type="button" aria-label="Previous page">‹</button><input id="pageSlider" type="range" min="1" max="1" value="1" aria-label="Jump to PDF page"><span id="navLabel">0 / 0</span><button id="navNext" type="button" aria-label="Next page">›</button></nav><section id="aiScreen" hidden aria-label="AI Inbox"><div class="aiWrap"><div class="aiHead"><h2>AI Inbox <span id="aiCount"></span></h2><div style="display:flex;gap:6px"><button id="inboxHelp">? Help</button><button id="closeInbox">← Back</button></div></div><div class="aiConnection"><span id="connectionState" class="aiSmall">Not connected</span><button id="connectionBtn" type="button">⚙ Connect GitHub</button></div><section id="connectionPanel" class="aiCard" hidden><strong>Connect private Second Brain</strong><p class="aiSmall">Create a fine-grained token for <b>congnin/second-brain only</b>, with Issues: Read and write, Contents: Read and write for Cloud Sync (Read-only is enough for AI results), Metadata: Read-only. Choose a short expiration.</p><p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create token on GitHub ↗</a></p><label for="githubToken">Personal access token</label><input id="githubToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><label class="aiRemember"><input id="rememberToken" type="checkbox" checked> Remember token on this device</label><p class="aiSmall">For your personal device: remember the token across browser restarts. Stored in this browser (not encrypted); other scripts running on this site may access it. Avoid shared devices. Uncheck to keep it only until the tab closes. Use Disconnect / Forget Token to erase the saved token.</p><div class="aiActions"><button id="connectGitHub" class="aiPrimary" type="button">Connect &amp; verify</button><button id="disconnectGitHub" type="button">Disconnect</button></div></section><div class="aiActions"><button id="selectAllInbox">Select all</button><button id="translateAll" class="aiPrimary">🤖 Translate All</button><button id="openSync">↻ Sync results</button></div><details class="aiManual"><summary>Manual options</summary><div class="aiActions"><button id="manualSend">GitHub draft</button><button id="copyAIRequest">Copy request</button><a id="openAIRepo" href="https://github.com/congnin/second-brain/issues/new" target="_blank" rel="noopener noreferrer" class="file">Open GitHub</a><button id="manualSync">Import JSON</button></div></details><div class="aiActions"><button id="copyTutorPrompt">Copy AI prompt</button></div><div id="aiStatus" class="aiStatus" hidden role="status"></div><div id="aiList"></div><section id="syncPanel" class="aiCard" hidden><strong>Import AI results</strong><p class="aiSmall">Paste the JSON returned by your AI assistant or choose the downloaded JSON file. Matched highlights turn green. New results include English and Vietnamese; old JSON files remain supported.</p><textarea id="syncText" placeholder='{"results":[{"id":"…","meaning":"…"}]}'></textarea><div class="aiActions"><label class="file">Open JSON<input id="syncFile" type="file" accept=".json,application/json"></label><button id="applySync" class="aiPrimary">Apply results</button></div></section><p class="aiSmall">Requests remain here until results are synced. Translate All sends to GitHub; it does not start an AI assistant. Ask your preferred AI assistant with authorized repository access to process the inbox, then Sync results.</p></div></section><section id="helpScreen" hidden aria-label="Hướng dẫn sử dụng"><div class="helpWrap"><div class="helpHead"><h2>📖 Hướng dẫn sử dụng</h2><button id="closeHelp">← Back</button></div><div class="helpCard"><h3>🤖 Tra từ bằng AI</h3>
 <div class="helpStep"><span class="helpNum">1</span><div><strong>Đọc sách và lưu từ</strong><p>Bật <b>⚡ Quick Add</b> để chạm một từ và lưu ngay; nhấn Undo nếu chạm nhầm. Với cụm từ, nhấn giữ, quét rồi chọn <b>＋ Add</b>. Tắt Quick Add để đọc bình thường. Từ và ngữ cảnh được lưu vào AI Inbox, đồng thời highlight màu vàng.</p></div></div>
 <div class="helpStep"><span class="helpNum">2</span><div><strong>Gửi yêu cầu dịch</strong><p>Mở <b>AI Inbox</b>, chọn từ cần dịch hoặc Select all, rồi nhấn <b>Translate All</b>. Nếu đã Connect GitHub, ứng dụng tự tạo issue private, không cần Submit. Lần đầu chọn token fine-grained chỉ dành cho second-brain (Issues: Read and write; Contents: Read-only để đọc kết quả, Read and write nếu dùng Cloud Sync hoặc lưu rating Review).</p><p>Nếu không muốn dùng token, mở Manual options → GitHub draft hoặc Copy request để gửi thủ công.</p></div></div>
 <div class="helpStep"><span class="helpNum">3</span><div><strong>Yêu cầu AI giải thích</strong><p>Mở AI assistant bạn muốn dùng, cấp quyền truy cập repository private congnin/second-brain nếu dùng đồng bộ trực tiếp, rồi gửi câu lệnh dưới đây. Không cần dùng cố định một nhà cung cấp AI.</p><span class="helpPrompt" id="helpPrompt">Xử lý các yêu cầu [Reading Tutor] chưa có kết quả trong repository private congnin/second-brain. Đọc hướng dẫn repository và payload của từng issue; giải thích song ngữ EN/VI theo đúng ngữ cảnh, giữ nguyên ID và schema kết quả. Lưu JSON tại 03-Resources/English/reading-tutor/issue-N.json (N là số issue), kiểm tra trước khi báo hoàn tất. Nếu không có quyền truy cập hoặc ghi GitHub, báo rõ giới hạn; khi được cung cấp payload, trả JSON đúng schema để người dùng nhập thủ công.</span><button id="copyHelpPrompt">Copy câu lệnh</button><p id="helpCopyStatus" role="status" style="margin-top:6px"></p></div></div>
@@ -174,6 +184,7 @@ import { conflictOverview, resolveNoteConflict, pendingCloudCount } from './data
 import { readSyncRuntime, saveSyncRuntime, retryDecision, syncGate, retryHint } from './data/cloud-runtime.mjs?v=2';
 import { capturePageAnchor, anchorScrollTop, readValidScrollAnchor, resumeScrollPage, viewportReadingLine, preserveViewportPosition } from './data/scroll-anchor.mjs?v=2';
 import { beginPdfPan, stepPdfPan, movePdfViewport } from './data/pdf-pan.mjs?v=1';
+import {contentWindow,pageText,originalRects,matchingRange} from './data/mobile-reading.mjs?v=1';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const $=id=>document.getElementById(id);
@@ -582,7 +593,86 @@ function viewSavedNote(book,key,edit=false){
  if(edit)setNoteEditing(true)
 }
 function hideNote(){activeArticleDraft=null;noteSource=null;lookupSeq++;$('panel').style.display='none';$('panel').setAttribute('aria-hidden','true');$('noteBackdrop').hidden=true;document.body.classList.remove('note-open');if(document.activeElement&&$('panel').contains(document.activeElement))document.activeElement.blur();window.getSelection()?.removeAllRanges()}
+
+// The source layer remains in the DOM so highlights always use original PDF coordinates.
+let flowModel=null,flowBusy=false,flowFont=20,flowSpacing=1.6;
+try{const config=JSON.parse(localStorage.getItem('pdf-flow-style')||'{}');if(config.size>=14&&config.size<=36)flowFont=Number(config.size);if([1.35,1.6,1.9].includes(config.spacing))flowSpacing=config.spacing}catch{}
+function activePdfRoot(){return readingMode==='scroll'?scrollSlots[pageNum-1]?.querySelector('.scrollPage'):$('page')}
+function styleFlow(){
+ const view=$('flowView'),body=$('flowText'),ratio=view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight);
+ body.style.fontSize=flowFont+'px';body.style.lineHeight=flowSpacing;$('flowSpace').textContent='↕ '+flowSpacing;
+ view.scrollTop=ratio*Math.max(0,view.scrollHeight-view.clientHeight);
+ try{localStorage.setItem('pdf-flow-style',JSON.stringify({size:flowFont,spacing:flowSpacing}))}catch{}
+}
+function paintFlow(){
+ const body=$('flowText'),marks=[],{text,root,page}=flowModel;
+ const top=$('flowView').scrollTop;
+ if(prefs.highlights)for(const [key,n] of Object.entries(bookNotes())){
+  if(n.page!==page)continue;
+  const match=matchingRange(flowModel,n,root);if(match)marks.push({...match,n,key})
+ }
+ let offset=0;body.replaceChildren();
+ for(const {start,end,n,key} of marks.sort((a,b)=>a.start-b.start)){
+  if(start<offset)continue;
+  body.append(text.slice(offset,start));const mark=document.createElement('mark');mark.textContent=text.slice(start,end);
+  mark.onclick=()=>{if(captureSelection())return;rects=n.rects||[];selectedContext=n.context||'';showNote(n.phrase,n,key,page)};
+  body.append(mark);offset=end
+ }
+ body.append(text.slice(offset));$('flowView').scrollTop=top
+}
+function flowSelection(sel){
+ const body=$('flowText');
+ if(!flowModel||flowBusy||!body.contains(sel.anchorNode)||!body.contains(sel.focusNode))return null;
+ const r=sel.getRangeAt(0),prefix=document.createRange();prefix.selectNodeContents(body);prefix.setEnd(r.startContainer,r.startOffset);
+ const raw=r.toString(),phrase=raw.trim();if(!phrase)return null;
+ const start=prefix.toString().length+raw.indexOf(phrase),end=start+phrase.length;
+ const boxes=originalRects(flowModel,start,end,flowModel.root);if(!boxes.length)return null;
+ return {book:fileId,page:flowModel.page,phrase,rects:boxes,context:flowModel.text.slice(Math.max(0,start-100),end+100),bounds:r.getBoundingClientRect()}
+}
+function closeFlow(){
+ hideSelectionMenu(true);$('flowView').hidden=true;flowModel=null;syncPdfPanMode();navSchedule()
+}
+async function openFlow(delta=0){
+ if(flowBusy||rendering||openingBook||cloudApplying||!doc)return;
+ const target=pageNum+delta;if(target<1||target>doc.numPages)return;
+ flowBusy=true;hideSelectionMenu(true);$('readerSettings').hidden=true;
+ try{
+  if(delta)await turnPage(delta);
+  if(readingMode==='scroll')await ensureScrollPage(pageNum,scrollToken);
+  const root=activePdfRoot(),layer=root?.querySelector('.textLayer');
+  const model=layer?pageText(layer):null;
+  if(!model?.text.trim()){closeFlow();toast('No selectable text on this page · use Fit Content');return}
+  flowModel={...model,root,page:pageNum};$('flowView').hidden=false;
+  $('flowCount').textContent=pageNum+' / '+doc.numPages;$('flowPrev').disabled=pageNum===1;$('flowNext').disabled=pageNum===doc.numPages;
+  paintFlow();styleFlow();$('flowView').scrollTop=0;navSchedule()
+ }catch(e){closeFlow();toast('Reader Mode: '+e.message)}finally{flowBusy=false}
+}
+$('openFlow').onclick=()=>openFlow();$('flowExit').onclick=closeFlow;
+$('flowPrev').onclick=()=>openFlow(-1);$('flowNext').onclick=()=>openFlow(1);
+$('flowMinus').onclick=()=>{flowFont=Math.max(14,flowFont-2);styleFlow()};
+$('flowPlus').onclick=()=>{flowFont=Math.min(36,flowFont+2);styleFlow()};
+$('flowSpace').onclick=()=>{flowSpacing=flowSpacing===1.35?1.6:flowSpacing===1.6?1.9:1.35;styleFlow()};
+$('flowView').addEventListener('scroll',()=>{if(selectionDraft)scheduleSelection()},{passive:true});
+$('flowText').addEventListener('touchend',scheduleSelection,{passive:true});
+$('flowText').addEventListener('contextmenu',e=>{if(captureSelection()){e.preventDefault();scheduleSelection()}});
+$('contentFit').onclick=async()=>{
+ if(!doc||rendering||openingBook)return;
+ $('readerSettings').hidden=true;
+ try{
+  if(readingMode==='scroll')await ensureScrollPage(pageNum,scrollToken);
+  const source=activePdfRoot()?.querySelector('canvas');if(!source?.width)return;
+  const sample=document.createElement('canvas');sample.width=320;sample.height=Math.max(64,Math.min(720,Math.round(320*source.height/source.width)));
+  const ctx=sample.getContext('2d');ctx.drawImage(source,0,0,sample.width,sample.height);
+  const crop=contentWindow(ctx.getImageData(0,0,sample.width,sample.height).data,sample.width,sample.height);
+  if(!crop||crop.zoom<1.04){await setZoom(1);toast('Already fits the available width');return}
+  await setZoom(crop.zoom);
+  const box=activePdfRoot()?.getBoundingClientRect(),main=pdfPanSurface;
+  if(box)main.scrollLeft+=box.left+box.width*crop.center-main.getBoundingClientRect().left-main.clientWidth/2
+ }catch(e){toast('Fit Content: '+e.message)}
+};
+
 function drawHighlights(){
+ if(!$('flowView').hidden&&flowModel&&!flowBusy)paintFlow();
  if(!$('articleScreen').hidden&&$('articleScreen').classList.contains('article-reading'))drawArticleMarks();
  document.querySelectorAll('.highlight').forEach(e=>e.remove());if(!doc||!prefs.highlights)return;
  const roots=readingMode==='scroll'?[...scrollRendered].map(n=>scrollSlots[n-1]?.querySelector('.scrollPage')).filter(Boolean):[$('page')];
@@ -710,7 +800,7 @@ function maintainScrollPages(){
  for(let n=Math.max(1,pageNum-2);n<=Math.min(doc.numPages,pageNum+2);n++)void ensureScrollPage(n,token)
 }
 function updateActiveScrollPage(force=false){
- if(rendering||openingBook||cloudApplying||metadataSuspended)return;
+ if(rendering||openingBook||cloudApplying||metadataSuspended||!$('flowView').hidden)return;
  const anchor=currentScrollAnchor();if(!anchor)return;
  setCurrentPage(anchor.page);rememberScrollAnchor(anchor,force);maintainScrollPages()
 }
@@ -765,7 +855,7 @@ $('pageSlider').onchange=e=>{const n=Number(e.target.value);if(!doc||rendering)r
 $('minus').onclick=()=>setZoom(prefs.zoom-.15);$('plus').onclick=()=>setZoom(prefs.zoom+.15);
 // Mac/desktop: leave horizontal trackpad gestures to the browser; use native vertical scrolling, keyboard and navigation bar.
 function canNavigateReader(){
- return !!doc&&!rendering&&!openingBook&&!cloudApplying&&!metadataSuspended&&$('libraryScreen').hidden&&$('aiScreen').hidden
+ return $('flowView').hidden&&!!doc&&!rendering&&!openingBook&&!cloudApplying&&!metadataSuspended&&$('libraryScreen').hidden&&$('aiScreen').hidden
  &&$('vocabScreen').hidden&&$('reviewScreen').hidden&&$('articleScreen').hidden&&$('helpScreen').hidden&&$('readerSettings').hidden
  &&!$('compactMenu').open&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()
 }
@@ -780,6 +870,44 @@ document.addEventListener('keydown',e=>{
 let swipeStart=null;
 const pdfPanSurface=document.querySelector('main');
 let pdfPanGesture=null;
+let pdfPinch=null;
+function pinchPoint(touches){
+ const [a,b]=touches;
+ return {distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}
+}
+function resetPinch(){
+ if(pdfPinch){pdfPinch.root.style.transform='';pdfPinch.root.style.transformOrigin=''}
+ pdfPinch=null
+}
+async function finishPinch(){
+ const p=pdfPinch;if(!p)return;resetPinch();
+ if(!p.next||rendering||doc!==p.pdf)return;
+ await setZoom(p.next);
+ const root=readingMode==='scroll'?scrollSlots[p.page-1]?.querySelector('.scrollPage'):$('page');
+ if(!root||doc!==p.pdf)return;
+ const box=root.getBoundingClientRect();
+ pdfPanSurface.scrollLeft+=box.left+p.rx*box.width-p.x;
+ window.scrollBy(0,box.top+p.ry*box.height-p.y)
+}
+pdfPanSurface.addEventListener('touchstart',e=>{
+ if(e.touches.length>2){resetPinch();return}
+ if(e.touches.length!==2||!doc||rendering||visualPdfZoom()||!$('flowView').hidden)return;
+ const root=e.target.closest?.('#page,.scrollPage');if(!root)return;
+ if(e.cancelable)e.preventDefault();swipeStart=null;quickTap=null;scrollQuickTap=null;pdfPanGesture=null;hideSelectionMenu(true);
+ const point=pinchPoint(e.touches),box=root.getBoundingClientRect(),rx=(point.x-box.left)/box.width,ry=(point.y-box.top)/box.height;
+ pdfPinch={...point,root,pdf:doc,page:Number(root.dataset.page)||pageNum,rx,ry,base:prefs.zoom};
+ root.style.transformOrigin=rx*100+'% '+ry*100+'%'
+},{passive:false});
+pdfPanSurface.addEventListener('touchmove',e=>{
+ if(!pdfPinch||e.touches.length!==2)return;
+ if(e.cancelable)e.preventDefault();
+ const p=pdfPinch,point=pinchPoint(e.touches);
+ p.next=Math.max(1,Math.min(3,p.base*point.distance/p.distance));
+ p.root.style.transform='scale('+(p.next/p.base)+')'
+},{passive:false});
+pdfPanSurface.addEventListener('touchend',e=>{if(pdfPinch&&e.touches.length<2){if(e.cancelable)e.preventDefault();void finishPinch()}},{passive:false});
+pdfPanSurface.addEventListener('touchcancel',resetPinch,{passive:true});
+
 function visualPdfZoom(){return (window.visualViewport?.scale||1)>1.01}
 function syncPdfPanMode(){
  const browserZoom=visualPdfZoom();
@@ -793,12 +921,12 @@ function pdfPanBlocked(){return rendering||openingBook||!doc||!$('libraryScreen'
 pdfPanSurface.addEventListener('touchstart',e=>{
  pdfPanGesture=null;
  if(e.touches.length!==1||!pdfPanSurface.classList.contains('pdf-touch-pan')||!e.target.closest?.('#page,.scrollPage')||pdfPanBlocked())return;
- pdfPanGesture=beginPdfPan(e.touches[0],performance.now(),!!e.target.closest?.('.textLayer'))
+ pdfPanGesture=beginPdfPan(e.touches[0],performance.now(),!!e.target.closest?.('.textLayer span'))
 },{passive:true});
 pdfPanSurface.addEventListener('touchmove',e=>{
  if(!pdfPanGesture)return;
  if(e.touches.length!==1||visualPdfZoom()){pdfPanGesture=null;return}
- const {gesture,delta}=stepPdfPan(pdfPanGesture,e.touches[0],performance.now(),pdfPanBlocked());
+ const {gesture,delta}=stepPdfPan(pdfPanGesture,e.touches[0],performance.now(),pdfPanGesture.dragging?false:pdfPanBlocked());
  pdfPanGesture=gesture;if(!delta)return;
  if(e.cancelable)e.preventDefault();
  swipeStart=null;quickTap=null;scrollQuickTap=null;
@@ -816,7 +944,7 @@ readerPage.addEventListener('touchmove',e=>{if(e.touches.length!==1||captureSele
 readerPage.addEventListener('touchcancel',()=>{swipeStart=null},{passive:true});
 readerPage.addEventListener('touchend',e=>{const start=swipeStart;swipeStart=null;if(!start||readingMode!=='page'||!prefs.swipe||visualPdfZoom()||captureSelection()||selectionDraft||$('panel').style.display==='block')return;const t=[...e.changedTouches].find(t=>t.identifier===start.id);if(!t)return;const dx=t.clientX-start.x,dy=t.clientY-start.y,dt=performance.now()-start.time;if(dt>550||Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5)return;turnPage(dx<0?1:-1)},{passive:true});
 let resizeTimer,lastReaderWidth=document.querySelector('main').clientWidth;
-window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{const w=document.querySelector('main').clientWidth;if(w!==lastReaderWidth){lastReaderWidth=w;if(doc&&$('libraryScreen').hidden)render()}},180)});
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{const w=document.querySelector('main').clientWidth;if(w!==lastReaderWidth){lastReaderWidth=w;if(doc&&$('libraryScreen').hidden){if(!$('flowView').hidden)closeFlow();render()}}},180)});
 // Quick Add: only short, stationary taps on actual text; preserve long-press selection.
 let quickTap=null;
 function wordAtPoint(x,y){
@@ -875,7 +1003,7 @@ $('continuousPages').addEventListener('pointerup',e=>{
 
 function captureSelection(){
  if(!$('reviewScreen').hidden)return null;
- const sel=window.getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return null;if(!$('articleScreen').hidden&&$('articleScreen').classList.contains('article-reading'))return captureArticleSelection(sel);if(!doc)return null;
+ const sel=window.getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return null;if(!$('flowView').hidden)return flowSelection(sel);if(!$('articleScreen').hidden&&$('articleScreen').classList.contains('article-reading'))return captureArticleSelection(sel);if(!doc)return null;
  const anchorEl=sel.anchorNode?.nodeType===1?sel.anchorNode:sel.anchorNode?.parentElement;
  const focusEl=sel.focusNode?.nodeType===1?sel.focusNode:sel.focusNode?.parentElement;
  const layer=anchorEl?.closest?.('.textLayer');if(!layer||layer!==focusEl?.closest?.('.textLayer'))return null;
@@ -909,7 +1037,7 @@ $('quickAdd').onclick=async()=>{const item=selectionDraft;if(!item||(!isArticleB
 $('quickNote').onclick=()=>{const item=selectionDraft;if(!item||(!isArticleBook(item.book)&&item.book!==fileId))return;hideSelectionMenu(true);if(isArticleBook(item.book)){openArticleNote(item);return}selectedContext=item.context;rects=item.rects;showNote(item.phrase,bookNotes()[noteKeyFor(item)],noteKeyFor(item),item.page)};
 window.addEventListener('scroll',()=>{if(selectionDraft)scheduleSelection()},{passive:true});
 window.addEventListener('resize',()=>{if(selectionDraft)scheduleSelection()});
-document.addEventListener('pointerdown',e=>{if(!$('selectionMenu').contains(e.target)&&!e.target.closest?.('.textLayer,.articleSelectable'))hideSelectionMenu()});
+document.addEventListener('pointerdown',e=>{if(!$('selectionMenu').contains(e.target)&&!e.target.closest?.('.textLayer,.articleSelectable,#flowText'))hideSelectionMenu()});
 $('save').onclick=async()=>{if(!selected)return;if(githubBusy||cloudRunning){toast('Finish the current sync first');return}const value=$('meaning').value.trim();
  if(activeArticleDraft){await saveArticlePersonalNote(value);return}
  if(noteSource){
@@ -1165,7 +1293,7 @@ function cloudNotify(){
  if(!cloudAuto||!githubToken){cloudStatus('local changes · use Cloud Sync');return}
  cloudStatus(gate==='backoff'?'local changes · retry scheduled':'local changes · waiting to sync');scheduleCloud()
 }
-function cloudSafe(){return !metadataPending&&!metadataSuspended&&!$('dataBackupDialog').open&&!reviewBusy&&!document.querySelector('dialog.manageBook[open]')&&!openingBook&&!rendering&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()&&!($('toast').style.display!=='none'&&$('toast').querySelector('button'))}
+function cloudSafe(){return $('flowView').hidden&&!metadataPending&&!metadataSuspended&&!$('dataBackupDialog').open&&!reviewBusy&&!document.querySelector('dialog.manageBook[open]')&&!openingBook&&!rendering&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()&&!($('toast').style.display!=='none'&&$('toast').querySelector('button'))}
 function localCloudValues(localNotes,localInbox,localHistory){
  const out={};for(const [book,items] of Object.entries(localNotes))for(const [key,n] of Object.entries(items||{})){if(!plain(n))throw Error('Invalid local note; export a backup before syncing');out[idKey('note',book,key)]={value:{...n,rects:Array.isArray(n.rects)?n.rects:[]},at:Date.parse(n.updatedAt)||0}}
  for(const item of localInbox){if(!item.id)throw Error('Missing AI request ID');out[idKey('inbox',item.id)]={value:item,at:Date.parse(item.createdAt)||0}}
@@ -1738,6 +1866,7 @@ function navBackAction(){
   if(!articleActive&&navVisible('articleForm'))return ()=>{$('articleForm').hidden=true};
   return ()=>$('articleBack').click();
  }
+ if(navVisible('flowView'))return closeFlow;
  if(navVisible('readerSettings'))return ()=>{$('readerSettings').hidden=true};
  if($('compactMenu').open)return ()=>{$('compactMenu').open=false};
  if(!navVisible('libraryScreen')&&doc)return ()=>{if(openingBook||rendering){toast('Please wait for the book to finish loading.');return}void showLibrary()};
@@ -1752,6 +1881,7 @@ function navLayers(){
  if(navVisible('vocabScreen'))a.push('vocabulary');
  if(navVisible('reviewScreen')){a.push('review');if(navVisible('reviewSession'))a.push('session');else if(navVisible('adaptivePanel'))a.push('adaptive')}
  if(navVisible('helpScreen'))a.push('help');
+ if(navVisible('flowView'))a.push('flow');
  if(navVisible('readerSettings'))a.push('settings');
  if($('compactMenu').open)a.push('menu');
  if($('panel').style.display==='block')a.push('note');
@@ -1777,7 +1907,7 @@ window.addEventListener('popstate',()=>{
  navSchedule()
 });
 const navObserver=new MutationObserver(navSchedule);
-for(const id of ['libraryScreen','helpScreen','reviewScreen','reviewSession','adaptivePanel','vocabScreen','aiScreen','connectionPanel','syncPanel','articleScreen','articleSettings','articleForm','readerSettings','compactMenu','panel','articleZoom','dataBackupDialog','syncCenter'])navObserver.observe($(id),{attributes:true,attributeFilter:['hidden','open','style','class']});
+for(const id of ['flowView','libraryScreen','helpScreen','reviewScreen','reviewSession','adaptivePanel','vocabScreen','aiScreen','connectionPanel','syncPanel','articleScreen','articleSettings','articleForm','readerSettings','compactMenu','panel','articleZoom','dataBackupDialog','syncCenter'])navObserver.observe($(id),{attributes:true,attributeFilter:['hidden','open','style','class']});
 document.addEventListener('click',navSchedule,true);
 
 /* Phase 3: local metadata backup. Read-only inspection and explicit empty-store restore. */

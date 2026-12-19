@@ -22,7 +22,7 @@ export async function runPdfPanLayoutTests(){
     surface.scrollLeft=0;w.scrollTo(0,100);
     check(page.getBoundingClientRect().left>=leftBound-1,mode+' '+width+'px: left edge is clipped');
     check(surface.scrollWidth>surface.clientWidth,mode+' '+width+'px: no horizontal range');
-    check(w.getComputedStyle(page).touchAction==='pinch-zoom',mode+' '+width+'px: wrong touch mode');
+    check(w.getComputedStyle(page).touchAction==='none',mode+' '+width+'px: wrong touch mode');
     const gesture=beginPdfPan({identifier:1,clientX:300,clientY:400},0);
     const step=stepPdfPan(gesture,{identifier:1,clientX:200,clientY:300},60);
     movePdfViewport(surface,w,step.delta);

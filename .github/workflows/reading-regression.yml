@@ -23,3 +23,14 @@ jobs:
         with:
           node-version: '22'
       - run: node data/run-regression.mjs
+
+  mobile-pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/reader-test" --ignore-scripts --omit=optional --no-audit --no-fund playwright-core@1.51.1 pdfjs-dist@4.10.38
+      - run: NODE_PATH="$RUNNER_TEMP/reader-test/node_modules" node data/mobile-reading.browser.mjs

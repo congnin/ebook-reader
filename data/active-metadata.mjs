@@ -63,7 +63,7 @@ function replaceLegacy(storage,raw){
 }
 export class ActiveMetadataRepository {
  constructor(storage,factory=globalThis.indexedDB,name=ACTIVE_DB){this.storage=storage;this.factory=factory;this.name=name;this.state=null;this.raw=null;this.mode='uninitialized';this.failed=false}
- async readState(){const db=await openMetadataDB(this.factory,this.name);try{return stateOf(await readAll(db))}finally{db.close()}}
+ async readState(){const db=await openMetadataDB(this.factory,this.name);try{const rows=await readAll(db),raw=rows.metadata.find(x=>x.key==='legacyRaw')?.value;if(raw&&typeof raw==='object'&&Object.entries(raw).every(([k,v])=>allowedBackupKey(k)&&(v===null||typeof v==='string')))this.recoveryRaw=clone(raw);return stateOf(rows)}finally{db.close()}}
  async write(previous,next,preflight){const db=await openMetadataDB(this.factory,this.name);try{await writeState(db,previous,next,preflight)}finally{db.close()}}
  async load(){
   if(this.mode!=='uninitialized')throw Error('Metadata already loaded');
@@ -88,7 +88,7 @@ export class ActiveMetadataRepository {
   await this.assertCurrent();return decodeMetadata(this.raw)
  }
  snapshot(){if(!this.raw)throw Error('Metadata unavailable');return clone(this.raw)}
- recoverySnapshot(){return this.raw?clone(this.raw):this.state?.raw?clone(this.state.raw):null}
+ recoverySnapshot(){return this.recoveryRaw?clone(this.recoveryRaw):this.raw?clone(this.raw):this.state?.raw?clone(this.state.raw):null}
  get(key){return this.raw?.[key]??null}
  position(id){return Number(this.get('pdf-position-'+id))||0}
  async assertCurrent(){
@@ -108,7 +108,7 @@ export class ActiveMetadataRepository {
   }
   const previous=this.state,next={raw:clone(raw),marker:nextMarker(raw,previous.marker.legacySource)};
   await this.write(previous,next,()=>{if(!equalCloud(readBackupRaw(this.storage),previous.marker.legacySource))throw Error('Legacy metadata changed after migration. Reload.')});
-  this.state=next;this.raw=clone(raw)
+  this.state=next;this.raw=clone(raw);this.recoveryRaw=clone(raw)
  }
  async commit(fields={},positions=[],extra={}){await this.replace(patchMetadataRaw(this.raw,fields,positions,extra))}
  async restoreEmpty(raw,expected){

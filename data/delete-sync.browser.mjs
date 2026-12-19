@@ -81,13 +81,13 @@ async function add(p,word){
  await p.waitForSelector('#selectionMenu',{state:'hidden'})
  await p.waitForSelector('#page .highlight[title$="'+word+'"]',{state:'attached'})
 }
-async function sync(p){
+async function sync(p,allowConflict=false){
  await p.click('#compactMenu summary')
  await p.click('[data-proxy="openSyncCenter"]')
  const count=reads
  await p.click('#syncCenterNow')
  try{
-  await p.waitForFunction(()=>document.querySelector('#cloudBtn').dataset.state==='ok'&&!document.querySelector('#syncCenterNow').disabled)
+  await p.waitForFunction(allow=>(document.querySelector('#cloudBtn').dataset.state==='ok'||(allow&&document.querySelector('#syncCenterConflicts button')&&document.querySelector('#syncCenterStatus').textContent.includes('more local changes pending')))&&!document.querySelector('#syncCenterNow').disabled,allowConflict)
   assert.ok(reads>count)
  }catch(e){console.log('SYNC',await p.innerText('#syncCenterStatus'));throw e}
  await p.click('#syncCenterClose')
@@ -164,7 +164,7 @@ try{
   await p.fill('#meaning',value);await p.click('#save')
   await p.waitForSelector('#panel',{state:'hidden'})
  }
- await sync(a);await sync(b)
+ await sync(a);await sync(b,true)
  await b.click('#compactMenu summary');await b.click('[data-proxy="openSyncCenter"]')
  const versions=await b.innerText('#syncCenterConflicts')
  assert.ok(versions.includes('Version A')&&versions.includes('Version B'))

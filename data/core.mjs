@@ -49,6 +49,8 @@ function mergeCloudRecords(a,b,newRevision){
  const records={},conflicts={...a.conflicts,...b.conflicts};
  for(const key of new Set([...Object.keys(a.records),...Object.keys(b.records)])){
   const x=a.records[key],y=b.records[key];if(!x||!y){records[key]=x||y;continue}
+  // Revisions identify immutable values. Ancestry may expand on merge, but value/time cannot change.
+  if(x.rev===y.rev&&(!equalCloud(x.value,y.value)||x.at!==y.at))throw Error('Cloud revision collision. Export a backup before retrying.');
   if(JSON.parse(key)[0]==='progress'&&x.value&&y.value){
    const aHash=x.value.sha256,bHash=y.value.sha256;
    if(aHash&&bHash&&aHash!==bHash)throw Error('PDF fingerprint conflict: '+x.value.name);

@@ -95,10 +95,22 @@ body.note-open #articleScreen{overflow:hidden}
 #articleNoteActions{position:relative}#articleNoteActions summary{list-style:none;border:1px solid #bec8d2;background:#fff;color:#17263b;padding:7px 9px;border-radius:8px;cursor:pointer}#articleNoteActions summary::-webkit-details-marker{display:none}#articleNoteActions .compactPopup{min-width:175px}
 #articleNoteActions .compactPopup button{color:#20334b;background:white;text-align:left;border:0}
 @media(max-width:400px){#articleReadingTools{gap:3px}#articleReadingTools button,#articleNoteActions summary{padding-inline:5px}#articleScreen.article-reading #articleBack{font-size:0}#articleScreen.article-reading #articleBack::before{content:'←';font-size:18px}}
+
+.vocabSearchRow input{width:100%;padding:12px;border:1px solid #c8d4e0;background:white;border-radius:10px;font:inherit;margin-top:16px}
+#vocabSourceTabs{margin:10px 0}.vocabMainFilters{margin:10px 0}
+#vocabFilterPanel{background:#fff;border:1px solid #d8e1eb;border-radius:10px;padding:10px 12px}#vocabFilterPanel>summary{cursor:pointer;font-weight:650;font-size:13px}#vocabFilterPanel .vocabFilters{margin:12px 0 2px}
+.vocabReviewRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;font-size:12px;color:#64748b}.vocabReviewRow button{font-size:12px;padding:7px 9px}
+.vocabGroup{background:#fff;border:1px solid #d8e1eb;border-radius:12px;margin:9px 0;padding:12px 14px}.vocabGroup>summary{display:flex;gap:10px;align-items:flex-start;list-style:none;cursor:pointer}.vocabGroup>summary::-webkit-details-marker{display:none}.vocabGroupMain{min-width:0;flex:1}.vocabGroupTitle{font-weight:750;font-size:17px;overflow-wrap:anywhere}.vocabGroupPreview{font-size:14px;color:#43596c;margin:5px 0;line-height:1.45}.vocabGroupMeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:#64748b;margin-top:6px}.vocabGroupChevron{color:#64748b;font-size:16px;padding-top:2px}.vocabGroup[open] .vocabGroupChevron{transform:rotate(180deg)}.vocabBadge{border-radius:20px;padding:3px 7px;background:#edf2f7;color:#41576a}.vocabBadge[data-state="hard"]{background:#ffe1dd;color:#8d3325}.vocabBadge[data-state="known"],.vocabBadge[data-state="mastered"]{background:#d9f0dd;color:#25603a}.vocabBadge[data-state="learning"]{background:#dceaff;color:#2b5288}.vocabBadge[data-state="new"]{background:#fff0c2;color:#775516}
+.vocabOccurrence{border-top:1px solid #e3e9f0;padding:12px 0 3px;margin-top:9px}.vocabOccurrence .vocabEntry{margin:0;padding:10px}.vocabOccurrence .vocabSourceLine{font-size:12px;color:#52667a;margin:0 0 6px;overflow-wrap:anywhere}.vocabOccurrence .vocabMeaning{line-height:1.5}.vocabSpeak{padding:6px 8px;font-size:12px;flex:none}.vocabMore{width:100%;margin-top:14px}
+@media(max-width:480px){#vocabScreen{padding:12px}.vocabFilters label{min-width:125px}.vocabGroup{padding:11px}.vocabManage{gap:6px}}
 </style></head><body><header><div id="compactBar"><button id="compactLibrary" type="button" aria-label="Open Library">← <span>Library</span></button><strong id="compactLibraryTitle">My Reading Space</strong><button id="compactPage" class="pdfCompact" type="button" aria-label="Jump to page">0 / 0</button><button id="compactQuick" class="pdfCompact" type="button" aria-label="Quick Add" aria-pressed="false">⚡</button><button id="compactSettings" class="pdfCompact" type="button" aria-label="Reading settings">Aa</button><details id="compactMenu"><summary aria-label="More actions">⋮</summary><div class="compactPopup"><button data-proxy="vocabBtn">📚 My Vocabulary</button><button data-proxy="articlesBtn">📰 Article Inbox / Sync</button><button data-proxy="inbox" id="compactInbox">🤖 AI Inbox</button><button data-proxy="cloudBtn">☁ Cloud Sync</button><button data-proxy="export" class="pdfCompact">↓ Export Notes</button><button data-proxy="file">＋ Open PDF</button><button data-proxy="helpBtn">? Help</button></div></details></div><div class="brand"><button id="libraryBtn" type="button" aria-label="Open recent books">☰ Library</button><strong>📖 My Reading Space</strong></div><button id="vocabBtn" type="button" title="Vocabulary by book, chapter and page">📚 Vocabulary</button><button id="articlesBtn" type="button" title="Article Inbox and English reading library">📰 Articles</button><button id="cloudBtn" type="button" title="Sync reading data with private Second Brain">☁ Cloud Sync</button><button id="helpBtn" aria-label="Hướng dẫn sử dụng">? Help</button><label class="file">＋ Open PDF<input id="file" type="file" accept=".pdf,application/pdf"></label><div class="controls"><button id="prev" aria-label="Previous page">‹</button><span id="counter">0 / 0</span><button id="next" aria-label="Next page">›</button><button id="minus" aria-label="Zoom out">−</button><button id="fitWidth" title="Fit page to screen width" aria-pressed="true">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="toggleHighlights" aria-pressed="true">Highlight on</button><button id="quickMode" aria-pressed="false" title="Tap a word to save it">⚡ Quick Add off</button><button id="modeBtn" type="button" title="Switch reading mode">▣ Page</button><button id="settingsBtn" aria-label="Reading settings">⚙</button><button id="export">↓ Notes</button><button id="inbox">AI Inbox (0)</button></div><span id="cloudStatus" role="status" aria-live="polite">Cloud: not synced</span><span id="status">Your books stay on this device</span></header><button id="toolbarToggle" type="button" aria-label="Change toolbar display" title="Change toolbar mode" hidden>Pinned</button><aside id="readerSettings" hidden aria-label="Reading settings"><strong>Reading settings</strong><label>Auto cloud sync <input id="autoCloud" type="checkbox"></label><button id="cloudBackup" type="button">Export cloud backup / conflicts</button><p class="aiSmall">Cloud Sync saves notes, highlights, AI Inbox and reading progress. PDF files, token and device settings stay local.</p><label>Quick Add <input id="quickModeSetting" type="checkbox"></label><label>Show highlights <input id="highlightSetting" type="checkbox"></label><label>Toolbar display <select id="toolbarDisplaySetting" aria-label="Toolbar display"><option value="full">Full</option><option value="compact">Compact · Scroll away</option><option value="sticky">Compact · Sticky</option><option value="hide">Immersive</option></select></label><p class="aiSmall">The floating toolbar button stays visible even when hidden.</p><label>Reading mode <select id="readingModeSetting" aria-label="Reading mode"><option value="scroll">↕ Continuous Scroll</option><option value="page">▣ Page Mode</option></select></label><label>Swipe to turn pages (Page Mode) <input id="swipeSetting" type="checkbox"></label><label>Page zoom <span><button id="settingsZoomOut" type="button">−</button> <button id="settingsZoomIn" type="button">＋</button></span></label><label>Theme <select id="readerTheme"><option value="light">Light</option><option value="dark">Dark surroundings</option></select></label><button id="resetWidth">Fit screen width</button> <button id="closeSettings">Done</button><p style="font-size:12px;color:#64748b;margin-bottom:0">Settings are saved on this device.</p></aside><section id="libraryScreen" hidden aria-label="My library"><div class="libraryHead"><div><h2>My Library</h2><p>Books and short English reads</p></div><button id="backToReading">Continue reading →</button></div><div id="libraryTabs" class="libraryTabs" aria-label="Library filter"><button data-library-filter="all" type="button" aria-pressed="true">All</button><button data-library-filter="books" type="button" aria-pressed="false">Books</button><button data-library-filter="articles" type="button" aria-pressed="false">Articles</button></div><div class="libraryActions"><label class="libraryOpen" for="file">＋ Open PDF</label><button id="libraryArticles" class="libraryOpen" type="button">＋ Add / Sync articles</button></div><section id="libraryBooksSection"><h3>📚 Books</h3><div id="libraryList" aria-live="polite"></div></section><section id="libraryArticlesSection"><div class="libraryArticleHead"><h3>📰 Articles</h3><select id="libraryArticleCategory" aria-label="Article category"><option value="">All categories</option><option value="technology">Technology &amp; AI</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select></div><div id="libraryArticleList" aria-live="polite"></div></section><p class="libraryFoot">Cloud Sync restores PDF metadata. Sync Articles downloads reading content. PDFs stay on this device; article position and display settings are local.</p></section><section id="vocabScreen" hidden aria-label="Vocabulary by reading source and location">
  <div class="vocabWrap">
-  <div class="vocabHead"><div><h2>📚 My Vocabulary</h2><p>Book / Article → Page or text section · repeated words keep their own contexts</p></div><button id="closeVocab" type="button">← Back</button></div>
-  <div class="vocabFilters"><label>Book<select id="vocabBook" aria-label="Choose book"></select></label><label>Find word<input id="vocabSearch" type="search" placeholder="Search vocabulary or context" autocomplete="off"></label><label class="vocabCheck"><input id="vocabDuplicates" type="checkbox"> Repeated only</label></div>
+  <div class="vocabHead"><div><h2>📚 My Vocabulary</h2><p>Your English expressions across books and articles</p></div><button id="closeVocab" type="button">← Back</button></div>
+  <div class="vocabSearchRow"><input id="vocabSearch" type="search" placeholder="Search expressions or context" aria-label="Search vocabulary" autocomplete="off"></div>
+<div id="vocabSourceTabs" class="libraryTabs" aria-label="Vocabulary source type"><button data-vocab-type="all" aria-pressed="true" type="button">All</button><button data-vocab-type="books" aria-pressed="false" type="button">Books</button><button data-vocab-type="articles" aria-pressed="false" type="button">Articles</button></div>
+<div class="vocabFilters vocabMainFilters"><label>Sort<select id="vocabSort"><option value="recent">Recently saved</option><option value="alpha">A–Z</option><option value="repeat">Most repeated</option></select></label><label>View<select id="vocabView"><option value="words">By expression</option><option value="source">By source</option></select></label></div>
+<details id="vocabFilterPanel"><summary>More filters <span id="vocabFilterCount"></span></summary><div class="vocabFilters"><label>Source<select id="vocabBook" aria-label="Choose source"></select></label><label>Topic<select id="vocabTopic"><option value="">All topics</option><option value="technology">Technology &amp; AI</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option><option value="unclassified">Unclassified</option></select></label><label>Memory status<select id="vocabMemory"><option value="">All statuses</option><option value="new">New</option><option value="learning">Learning</option><option value="hard">Hard</option><option value="known">Known</option><option value="mastered">Mastered</option><option value="ignore">Ignored</option><option value="untracked">Not tracked</option></select></label><label class="vocabCheck"><input id="vocabDuplicates" type="checkbox"> Repeated only</label><label class="vocabCheck"><input id="vocabPending" type="checkbox"> Pending AI</label><button id="vocabResetFilters" type="button">Reset filters</button></div></details>
+<div class="vocabReviewRow"><span id="vocabReviewStatus" role="status">Memory tracker not synced</span><button id="vocabReviewSync" type="button">↻ Review status</button></div>
   <div class="vocabManage"><button id="vocabSelect" type="button" aria-pressed="false">Select</button><span id="vocabSelected" aria-live="polite" hidden>0 selected</span><button id="vocabDeleteSelected" class="vocabDanger" type="button" hidden disabled>Delete selected</button></div><p id="vocabSummary" class="aiSmall" aria-live="polite"></p><div id="vocabList" aria-live="polite"></div>
  </div>
  </section><section id="articleScreen" hidden aria-label="Articles">
@@ -778,7 +790,7 @@ $('delete').onclick=()=>{if(activeArticleDraft){const {book,noteKey}=activeArtic
 $('export').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}));a.href=url;a.download='pdf-notes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 
 
-const vocabChapterCache=new Map();let vocabRequest=0,vocabSelecting=false;const vocabSelectedKeys=new Set();
+const vocabChapterCache=new Map();let vocabRequest=0,vocabSelecting=false,vocabType='all',vocabLimit=60;const vocabSelectedKeys=new Set(),vocabOpenGroups=new Set();let vocabTracker=null,vocabTrackerLoading=false;const VOCAB_TRACKER_KEY='reader-vocab-review-cache-v1';
 function vocabEntries(book){
  return Object.entries(notes[book]||{}).filter(([,n])=>n&&typeof n.phrase==='string'&&(isArticleBook(book)?validArticleNoteAnchor(n.anchor):Number.isInteger(n.page))).map(([key,n])=>({key,n}))
 }
@@ -824,8 +836,8 @@ function updateVocabSelection(){
  $('vocabSelected').textContent=vocabSelectedKeys.size+' selected';
  $('vocabDeleteSelected').disabled=!vocabSelectedKeys.size;
 }
-function persistVocabChanges(book,nextBook,nextInbox){
- const nextNotes={...notes,[book]:nextBook};
+function persistVocabChanges(book,nextBook,nextInbox){persistVocabularyState({...notes,[book]:nextBook},nextInbox)}
+function persistVocabularyState(nextNotes,nextInbox){
  const writes=[['pdf-notes-v1',JSON.stringify(nextNotes)],['reading-ai-inbox-v1',JSON.stringify(nextInbox)]];
  const previous=writes.map(([k])=>[k,localStorage.getItem(k)]);
  try{for(const [k,v] of writes)localStorage.setItem(k,v)}catch(e){for(const [k,v] of previous){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}throw e}
@@ -835,56 +847,109 @@ function persistVocabChanges(book,nextBook,nextInbox){
  if(!$('aiScreen').hidden)renderInbox();
  if(!$('vocabScreen').hidden)void renderVocab()
 }
-function deleteVocabEntries(book,keys){
- if(openingBook||githubBusy){toast('Finish the current action first');return}
- const all=notes[book]||{},removed=new Map(keys.filter(k=>Object.hasOwn(all,k)).map(k=>[k,all[k]]));
- if(!removed.size)return;
- const next={...all};for(const k of removed.keys())delete next[k];
- const removedQueue=aiInbox.filter(x=>x.book===book&&[...removed].some(([key,n])=>x.page===n.page&&(x.noteKey?x.noteKey===key:noteKeyFor(x,all)===key)));
- const removedSet=new Set(removedQueue);
- try{
-  for(const k of removed.keys())vocabSelectedKeys.delete(k);
-  persistVocabChanges(book,next,aiInbox.filter(x=>!removedSet.has(x)));updateVocabSelection();
-  toast('Deleted '+removed.size+' note(s)',()=>{
-   const current={...(notes[book]||{})},restored=new Set();
-   for(const [k,n] of removed)if(!Object.hasOwn(current,k)){current[k]={...n,updatedAt:new Date().toISOString()};restored.add(k)}
-   const queue=[...aiInbox];for(const x of removedQueue){const k=x.noteKey||noteKeyFor(x,all);if(restored.has(k)&&!queue.some(y=>(x.id&&x.id===y.id)||(y.book===book&&noteKeyFor(y,current)===k)))queue.push(x)}
-   persistVocabChanges(book,current,queue)
-  })
+
+function vocabRef(book,key){return JSON.stringify([book,key])}
+function vocabAllEntries(){return Object.keys(notes).flatMap(book=>vocabEntries(book).map(({key,n})=>({book,key,n,ref:vocabRef(book,key)})))}
+function vocabSourceName(book,n){return isArticleBook(book)?(articleRows.find(a=>articleBook(a.id)===book)?.title.en||n?.articleTitle||book.slice(8)):(readingHistory[book]?.name||book.replace(/-\d+$/,''))}
+function vocabTopicFor(book){return isArticleBook(book)?(articleRows.find(a=>articleBook(a.id)===book)?.category||'unclassified'):'unclassified'}
+function vocabTime(n){return Date.parse(n.createdAt)||Date.parse(n.updatedAt)||0}
+function vocabMemoryMap(tracker){
+ const map=new Map();for(const row of tracker?.expressions||[]){const key=normalizeWord(row.expression);if(!key)continue;if(map.has(key)&&map.get(key)!==row.status)map.set(key,'untracked');else if(!map.has(key))map.set(key,row.status)}return map
+}
+function buildVocabGroups(rows,filters,memory){
+ const counts=new Map();for(const r of rows){const k=normalizeWord(r.n.phrase);counts.set(k,(counts.get(k)||0)+1)}
+ const groups=new Map();
+ for(const r of rows){const word=normalizeWord(r.n.phrase),status=memory.get(word)||'untracked',pending=!!r.n.pending;
+  if(filters.type==='books'&&r.type!=='books'||filters.type==='articles'&&r.type!=='articles'||filters.source&&r.book!==filters.source||filters.topic&&r.topic!==filters.topic||filters.status&&status!==filters.status||filters.repeated&&(counts.get(word)||0)<2||filters.pending&&!pending)continue;
+  if(filters.query&&!normalizeWord([r.n.phrase,r.n.context,r.n.en?.meaning,r.n.vi?.meaning,r.n.meaning,r.n.personalNote,r.source].filter(Boolean).join(' ')).includes(filters.query))continue;
+  const key=filters.view==='source'?JSON.stringify([r.book,word]):word;
+  if(!groups.has(key))groups.set(key,{key,word,status,rows:[],count:counts.get(word),time:0});
+  const g=groups.get(key);g.rows.push(r);g.time=Math.max(g.time,vocabTime(r.n))
+ }
+ const sort=(a,b)=>filters.sort==='alpha'?a.word.localeCompare(b.word):filters.sort==='repeat'?b.count-a.count||b.time-a.time:b.time-a.time||a.word.localeCompare(b.word);
+ return [...groups.values()].map(g=>({...g,rows:g.rows.sort((a,b)=>vocabTime(b.n)-vocabTime(a.n)||a.ref.localeCompare(b.ref))})).sort((a,b)=>filters.view==='source'?a.rows[0].source.localeCompare(b.rows[0].source)||sort(a,b):sort(a,b))
+}
+function collectVocabDeletion(currentNotes,currentInbox,refs){
+ const removed=[],next={...currentNotes},keysByBook=new Map();
+ for(const ref of new Set(refs)){let pair;try{pair=JSON.parse(ref)}catch{continue}if(!Array.isArray(pair)||pair.length!==2)continue;const [book,key]=pair;if(!Object.hasOwn(currentNotes,book)||!Object.hasOwn(currentNotes[book]||{},key))continue;
+  if(!keysByBook.has(book)){keysByBook.set(book,new Set());next[book]={...currentNotes[book]}}keysByBook.get(book).add(key);removed.push({book,key,n:currentNotes[book][key]});delete next[book][key]
+ }
+ const removedQueue=currentInbox.filter(x=>keysByBook.get(x.book)?.has(x.noteKey||noteKeyFor(x,currentNotes[x.book]||{})));
+ const removedSet=new Set(removedQueue);return {next,queue:currentInbox.filter(x=>!removedSet.has(x)),removed,removedQueue}
+}
+function restoreVocabDeletion(currentNotes,currentInbox,removed,removedQueue,now){
+ const next={...currentNotes},restored=new Set(),touched=new Set();
+ for(const {book,key,n} of removed){if(!touched.has(book)){next[book]={...(currentNotes[book]||{})};touched.add(book)}if(!Object.hasOwn(next[book],key)){next[book][key]={...n,updatedAt:now};restored.add(vocabRef(book,key))}}
+ const queue=[...currentInbox];for(const x of removedQueue){const k=x.noteKey||noteKeyFor(x,next[x.book]||{});if(restored.has(vocabRef(x.book,k))&&!queue.some(y=>x.id&&x.id===y.id||y.book===x.book&&noteKeyFor(y,next[x.book]||{})===k))queue.push(x)}
+ return {next,queue}
+}
+function deleteVocabOccurrences(refs){
+ if(openingBook||githubBusy||cloudRunning){toast('Finish the current action first');return}
+ try{const {next,queue,removed,removedQueue}=collectVocabDeletion(notes,aiInbox,refs);if(!removed.length)return;
+  persistVocabularyState(next,queue);for(const {book,key} of removed)vocabSelectedKeys.delete(vocabRef(book,key));updateVocabSelection();
+  toast('Deleted '+removed.length+' note(s)',()=>{if(githubBusy||cloudRunning)throw Error('Finish the current sync first');const restored=restoreVocabDeletion(notes,aiInbox,removed,removedQueue,new Date().toISOString());persistVocabularyState(restored.next,restored.queue)})
  }catch(e){toast('Unable to delete: '+e.message);void renderVocab()}
 }
+function deleteVocabEntries(book,keys){deleteVocabOccurrences(keys.map(k=>vocabRef(book,k)))}
 $('vocabSelect').onclick=()=>{vocabSelecting=!vocabSelecting;vocabSelectedKeys.clear();updateVocabSelection();void renderVocab()};
-$('vocabDeleteSelected').onclick=()=>{if(vocabSelectedKeys.size&&confirm('Delete '+vocabSelectedKeys.size+' selected vocabulary notes and their highlights?'))deleteVocabEntries($('vocabBook').value,[...vocabSelectedKeys])};
-async function renderVocab(){
- const req=++vocabRequest,book=$('vocabBook').value,root=$('vocabList'),query=normalizeWord($('vocabSearch').value);
- root.replaceChildren();if(!book){$('vocabSummary').textContent='No saved vocabulary yet.';addVocabText(root,'p','vocabEmpty','Read a book or article and save a word to see it here.');return}
- const all=vocabEntries(book),counts=vocabCounts(all),repeats=[...counts.values()].filter(n=>n>1).length;const available=new Set(all.map(x=>x.key));for(const k of vocabSelectedKeys)if(!available.has(k))vocabSelectedKeys.delete(k);updateVocabSelection();
- $('vocabSummary').textContent=all.length+' note occurrence(s) · '+counts.size+' unique expression(s) · '+repeats+' repeated expression(s)';
- const filtered=all.filter(({n})=>(!$('vocabDuplicates').checked||(counts.get(normalizeWord(n.phrase))||0)>1)&&(!query||normalizeWord(n.phrase+' '+(n.context||'')+' '+(n.meaning||'')).includes(query))).sort((a,b)=>(isArticleBook(book)?a.n.anchor.blockId.localeCompare(b.n.anchor.blockId)||a.n.anchor.start-b.n.anchor.start:a.n.page-b.n.page)||a.n.phrase.localeCompare(b.n.phrase));
- if(!filtered.length){addVocabText(root,'p','vocabEmpty','No matching notes.');return}
- addVocabText(root,'p','aiSmall',isArticleBook(book)?'Loading article notes…':'Loading PDF bookmarks when available…');
- const chapters=isArticleBook(book)?[]:await vocabChapters(book);if(req!==vocabRequest||$('vocabScreen').hidden)return;
- root.replaceChildren();
- let chapter='',page=-1,section=null;
- for(const {key,n} of filtered){
-  const title=isArticleBook(book)?(n.articleTitle||'Article'):chapterAt(chapters,n.page);
-  if(title!==chapter){chapter=title;page=-1;addVocabText(root,'h3','vocabChapter',title);section=document.createElement('div');root.append(section)}
-  const location=isArticleBook(book)?n.anchor.blockId:n.page;if(location!==page){page=location;addVocabText(section,'div','vocabPage',isArticleBook(book)?'Section '+location:'Page '+page)}
-  const card=document.createElement('article');card.className='vocabEntry vocabRow';
-  if(vocabSelecting){const pick=document.createElement('input');pick.type='checkbox';pick.className='vocabPick';pick.setAttribute('aria-label','Select '+n.phrase+(isArticleBook(book)?' in article':' on page '+n.page));pick.checked=vocabSelectedKeys.has(key);pick.onchange=()=>{if(pick.checked)vocabSelectedKeys.add(key);else vocabSelectedKeys.delete(key);updateVocabSelection()};card.append(pick)}
-  const details=document.createElement('details');details.className='vocabDetails';const summary=document.createElement('summary');summary.append(document.createTextNode(n.phrase));const repeat=counts.get(normalizeWord(n.phrase))||1;
-  if(repeat>1)addVocabText(summary,'span','vocabRepeated','×'+repeat+' occurrences');
-  details.append(summary);if(n.ipa)addVocabText(details,'p','aiSmall',n.ipa);addVocabText(details,'p','vocabMeaning',n.pending?'⏳ Waiting for AI':n.en?.meaning||n.meaning||'Personal note');
-  if(hasBilingual(n))addVocabText(details,'p','vocabMeaning',n.vi.meaning);
-  if(n.context)addVocabText(details,'p','vocabContext',n.context);
-  if(n.personalNote)addVocabText(details,'p','vocabContext','My note: '+n.personalNote);
-  const actions=document.createElement('div');actions.className='vocabActions';const open=document.createElement('button');open.type='button';open.textContent='Go to word ↗';open.onclick=()=>openVocabPage(book,key);const view=addVocabText(actions,'button','','View note');view.onclick=()=>viewSavedNote(book,key);actions.append(open);details.append(actions);card.append(details);
-  if(!vocabSelecting){const menu=document.createElement('details');menu.className='vocabMenu';const handle=document.createElement('summary');handle.textContent='⋮';handle.setAttribute('aria-label','Actions for '+n.phrase);const items=document.createElement('div');items.className='vocabMenuItems';
-   for(const [label,action] of [['Go to word',()=>openVocabPage(book,key)],['Edit note',()=>viewSavedNote(book,key,true)],['Delete',()=>deleteVocabEntries(book,[key])]]){const button=document.createElement('button');button.type='button';button.textContent=label;if(label==='Delete')button.className='vocabDanger';button.onclick=()=>{menu.open=false;action()};items.append(button)}
-   menu.append(handle,items);menu.ontoggle=()=>{if(menu.open)for(const other of root.querySelectorAll('.vocabMenu[open]'))if(other!==menu)other.open=false};card.append(menu)}
-  section.append(card)
+$('vocabDeleteSelected').onclick=()=>{if(vocabSelectedKeys.size&&confirm('Delete '+vocabSelectedKeys.size+' selected note occurrences and their highlights? This does not delete the source or review history.'))deleteVocabOccurrences([...vocabSelectedKeys])};
+function vocabFilterState(){return {type:vocabType,source:$('vocabBook').value,topic:$('vocabTopic').value,status:$('vocabMemory').value,repeated:$('vocabDuplicates').checked,pending:$('vocabPending').checked,query:normalizeWord($('vocabSearch').value),sort:$('vocabSort').value,view:$('vocabView').value}}
+function rebuildVocabSourceOptions(){
+ const select=$('vocabBook'),prior=select.value;select.replaceChildren();const all=document.createElement('option');all.value='';all.textContent='All sources';select.append(all);
+ for(const book of Object.keys(notes).filter(b=>vocabEntries(b).length&&(vocabType==='all'||vocabType===(isArticleBook(b)?'articles':'books'))).sort((a,b)=>vocabSourceName(a,vocabEntries(a)[0]?.n).localeCompare(vocabSourceName(b,vocabEntries(b)[0]?.n)))){
+  const o=document.createElement('option');o.value=book;o.textContent=(isArticleBook(book)?'Article · ':'Book · ')+vocabSourceName(book,vocabEntries(book)[0]?.n);select.append(o)
  }
+ if([...select.options].some(o=>o.value===prior))select.value=prior
 }
+function vocabSpeak(phrase){if(!('speechSynthesis' in window)){toast('Speech unavailable on this device');return}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(phrase);u.lang='en-US';u.rate=.85;window.speechSynthesis.speak(u)}
+function vocabAction(parent,label,action){const b=addVocabText(parent,'button','',label);b.type='button';b.onclick=action;return b}
+function renderVocabOccurrence(parent,r){
+ const {book,key,n,ref}=r,section=addVocabText(parent,'div','vocabOccurrence');const row=addVocabText(section,'div','vocabRow');
+ if(vocabSelecting){const pick=document.createElement('input');pick.type='checkbox';pick.className='vocabPick';pick.setAttribute('aria-label','Select '+n.phrase+' from '+r.source);pick.checked=vocabSelectedKeys.has(ref);pick.onchange=()=>{if(pick.checked)vocabSelectedKeys.add(ref);else vocabSelectedKeys.delete(ref);updateVocabSelection()};row.append(pick)}
+ const content=addVocabText(row,'div','vocabDetails');const location=isArticleBook(book)?'Section '+n.anchor.blockId:'Page '+n.page;
+ addVocabText(content,'p','vocabSourceLine',r.source+' · '+location+(r.topic==='unclassified'?'':' · '+(ARTICLE_CATEGORIES[r.topic]||r.topic)));
+ addVocabText(content,'p','vocabMeaning',n.pending?'⏳ Waiting for AI':n.en?.meaning||n.meaning||'Personal note');
+ if(n.ipa)addVocabText(content,'p','aiSmall',n.ipa);if(n.context)addVocabText(content,'p','vocabContext',n.context);if(n.personalNote)addVocabText(content,'p','vocabContext','My note: '+n.personalNote);
+ const actions=addVocabText(content,'div','vocabActions');vocabAction(actions,'Go to word ↗',()=>openVocabPage(book,key));vocabAction(actions,'View note',()=>viewSavedNote(book,key));
+ if(!vocabSelecting){const menu=addVocabText(row,'details','vocabMenu'),handle=addVocabText(menu,'summary','','⋮');handle.setAttribute('aria-label','Actions for '+n.phrase);const items=addVocabText(menu,'div','vocabMenuItems');vocabAction(items,'Edit note',()=>{menu.open=false;viewSavedNote(book,key,true)});const del=vocabAction(items,'Delete',()=>{menu.open=false;deleteVocabEntries(book,[key])});del.className='vocabDanger';menu.ontoggle=()=>{if(menu.open)for(const m of $('vocabList').querySelectorAll('.vocabMenu[open]'))if(m!==menu)m.open=false}}
+}
+function renderVocab(){
+ if($('vocabScreen').hidden)return;
+ const root=$('vocabList'),f=vocabFilterState(),rows=vocabAllEntries().map(r=>({...r,type:isArticleBook(r.book)?'articles':'books',topic:vocabTopicFor(r.book),source:vocabSourceName(r.book,r.n)}));
+ const existing=new Set(rows.map(r=>r.ref));for(const ref of vocabSelectedKeys)if(!existing.has(ref))vocabSelectedKeys.delete(ref);
+ const groups=buildVocabGroups(rows,f,vocabMemoryMap(vocabTracker)),total=groups.reduce((n,g)=>n+g.rows.length,0),unique=new Set(groups.map(g=>g.word)).size;
+ $('vocabSummary').textContent=unique+' expressions · '+total+' occurrences'+(vocabSelectedKeys.size?' · selections include other filters':'');$('vocabFilterCount').textContent=[f.source,f.topic,f.status,f.repeated,f.pending].filter(Boolean).length?'('+[f.source,f.topic,f.status,f.repeated,f.pending].filter(Boolean).length+')':'';updateVocabSelection();root.replaceChildren();
+ if(!groups.length){addVocabText(root,'p','vocabEmpty',rows.length?'No matching expressions.':'Read a book or article and save a word to see it here.');return}
+ let previousSource=null;
+ for(const g of groups.slice(0,vocabLimit)){
+  const first=g.rows[0],n=first.n;
+  if(f.view==='source'&&previousSource!==first.book){addVocabText(root,'h3','vocabChapter',first.source);previousSource=first.book}
+  const group=addVocabText(root,'details','vocabGroup'),summary=addVocabText(group,'summary',''),main=addVocabText(summary,'div','vocabGroupMain');
+  addVocabText(main,'div','vocabGroupTitle',n.phrase);addVocabText(main,'p','vocabGroupPreview',(g.rows.find(x=>!x.n.pending&&x.n.en?.meaning)?.n.en.meaning||g.rows.find(x=>!x.n.pending&&x.n.meaning)?.n.meaning||(g.rows.every(x=>x.n.pending)?'⏳ Waiting for AI':'Personal note')));
+  const meta=addVocabText(main,'div','vocabGroupMeta');addVocabText(meta,'span','',g.rows.length===g.count?g.count+' occurrence(s)':g.rows.length+' / '+g.count+' occurrences');const topics=[...new Set(g.rows.map(x=>x.topic).filter(x=>x!=='unclassified'))];if(topics.length)addVocabText(meta,'span','',topics.map(x=>ARTICLE_CATEGORIES[x]||x).join(' · '));else if(g.rows.every(x=>x.book===first.book))addVocabText(meta,'span','',first.source);
+  if(vocabTracker){const badge=addVocabText(meta,'span','vocabBadge',g.status==='untracked'?'Not tracked':g.status==='ignore'?'Ignored':g.status[0].toUpperCase()+g.status.slice(1));badge.dataset.state=g.status}
+  if(g.rows.some(x=>x.n.pending))addVocabText(meta,'span','vocabBadge','Pending AI');
+  const speak=addVocabText(summary,'button','vocabSpeak','🔊');speak.type='button';speak.setAttribute('aria-label','Pronounce '+n.phrase);speak.onclick=e=>{e.preventDefault();e.stopPropagation();vocabSpeak(n.phrase)};addVocabText(summary,'span','vocabGroupChevron','⌄');
+  group.open=vocabSelecting||vocabOpenGroups.has(g.key);group.ontoggle=()=>{if(vocabSelecting)return;if(group.open)vocabOpenGroups.add(g.key);else vocabOpenGroups.delete(g.key)};
+  for(const r of g.rows)renderVocabOccurrence(group,r);
+ }
+ if(groups.length>vocabLimit){const more=vocabAction(root,'Show more ('+(groups.length-vocabLimit)+')',()=>{vocabLimit+=60;renderVocab()});more.className='vocabMore'}
+}
+function validateVocabTracker(t){
+ if(t?.schema_version!==1||!Array.isArray(t.expressions))throw Error('Invalid review tracker');
+ const states=['new','learning','hard','known','mastered','ignore'];return {schema_version:1,updated_at:typeof t.updated_at==='string'?t.updated_at:null,expressions:t.expressions.filter(x=>x&&typeof x.expression==='string'&&states.includes(x.status)).map(x=>({expression:x.expression,status:x.status}))}
+}
+function updateVocabReviewStatus(message){$('vocabReviewStatus').textContent=message||(!vocabTracker?'Memory tracker not synced':'Cached review status · '+(vocabTracker.updated_at||'date unavailable'));$('vocabReviewSync').disabled=vocabTrackerLoading}
+async function syncVocabReviewStatus(manual=false){
+ if(vocabTrackerLoading)return;
+ if(!githubToken){if(manual)toast('Connect GitHub in AI Inbox first');updateVocabReviewStatus(vocabTracker?'Cached review status · connect GitHub to refresh':'Connect GitHub to sync review status');return}
+ if(githubBusy){if(manual)toast('Finish the current sync first');return}
+ const token=githubToken;vocabTrackerLoading=true;updateVocabReviewStatus('Syncing review status…');
+ try{if(!githubVerified)await verifyGitHub(token);const file=await ghRequest('/contents/03-Resources/English/review-tracker.json',{token});const next=validateVocabTracker(articleJSON(file));if(token!==githubToken)return;vocabTracker=next;try{localStorage.setItem(VOCAB_TRACKER_KEY,JSON.stringify(next))}catch{}updateVocabReviewStatus('Review status synced · '+(next.updated_at||'date unavailable'));if(!$('vocabScreen').hidden)renderVocab()}
+ catch(e){updateVocabReviewStatus('Review sync failed · '+(vocabTracker?'cached status kept':'status unavailable'));if(manual)toast(e.message)}
+ finally{vocabTrackerLoading=false;$('vocabReviewSync').disabled=false}
+}
+function resetVocabFilters(){vocabType='all';for(const b of $('vocabSourceTabs').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.vocabType==='all'));rebuildVocabSourceOptions();for(const id of ['vocabBook','vocabTopic','vocabMemory','vocabSearch'])$(id).value='';$('vocabDuplicates').checked=false;$('vocabPending').checked=false;vocabLimit=60}
 let vocabFocusTimer;
 function focusVocabWord(root,n){
  const boxes=(n.rects||[]).filter(r=>r&&['x','y','w','h'].every(k=>Number.isFinite(r[k]))&&r.w>0&&r.h>0&&r.x>=0&&r.y>=0&&r.x<1&&r.y<1);
@@ -920,18 +985,20 @@ async function openVocabPage(book,key,edit=false){
  finally{openingBook=false}
 }
 $('vocabBtn').onclick=()=>showVocabulary();
-function showVocabulary(preferred){
- hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('vocabScreen').hidden=false;
- const selector=$('vocabBook'),previous=preferred||selector.value,books=[...new Set([...Object.keys(notes),...Object.keys(readingHistory)])].filter(book=>vocabEntries(book).length);
- selector.replaceChildren();
- for(const book of books.sort((a,b)=>(readingHistory[b]?.lastRead||0)-(readingHistory[a]?.lastRead||0))){
-  const opt=document.createElement('option');opt.value=book;opt.textContent=isArticleBook(book)?('Article · '+(vocabEntries(book)[0]?.n.articleTitle||book.slice(8))):(readingHistory[book]?.name||book.replace(/-\d+$/,''));selector.append(opt)
- }
- if(books.includes(previous))selector.value=previous;else if(books.includes(fileId))selector.value=fileId;
- $('vocabSearch').value='';$('vocabDuplicates').checked=false;vocabSelecting=false;vocabSelectedKeys.clear();updateVocabSelection();renderVocab()
-};
-$('closeVocab').onclick=()=>{$('vocabScreen').hidden=true;vocabRequest++;if(!$('libraryScreen').hidden)void showLibrary()};
-$('vocabBook').onchange=()=>{vocabSelectedKeys.clear();updateVocabSelection();void renderVocab()};$('vocabSearch').oninput=renderVocab;$('vocabDuplicates').onchange=renderVocab;
+function showVocabulary(){
+ hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('articleSettings').hidden=true;$('vocabScreen').hidden=false;
+ resetVocabFilters();$('vocabSort').value='recent';$('vocabView').value='words';$('vocabFilterPanel').open=false;
+ vocabSelecting=false;vocabSelectedKeys.clear();vocabOpenGroups.clear();updateVocabSelection();
+ try{if(!vocabTracker){const cached=JSON.parse(localStorage.getItem(VOCAB_TRACKER_KEY)||'null');if(cached)vocabTracker=validateVocabTracker(cached)}}catch{}
+ updateVocabReviewStatus();renderVocab();void loadArticleCache().then(()=>{if(!$('vocabScreen').hidden){rebuildVocabSourceOptions();renderVocab()}});void syncVocabReviewStatus()
+}
+$('closeVocab').onclick=()=>{$('vocabScreen').hidden=true;vocabRequest++;if(!$('libraryScreen').hidden&&!$('articleScreen').classList.contains('article-reading'))void showLibrary()};
+for(const b of $('vocabSourceTabs').querySelectorAll('button'))b.onclick=()=>{vocabType=b.dataset.vocabType;for(const x of $('vocabSourceTabs').querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));$('vocabBook').value='';rebuildVocabSourceOptions();vocabLimit=60;renderVocab()};
+for(const id of ['vocabBook','vocabTopic','vocabMemory','vocabSort','vocabView','vocabDuplicates','vocabPending'])$(id).onchange=()=>{vocabLimit=60;renderVocab()};
+$('vocabSearch').oninput=()=>{vocabLimit=60;renderVocab()};
+$('vocabResetFilters').onclick=()=>{resetVocabFilters();renderVocab()};
+$('vocabReviewSync').onclick=()=>void syncVocabReviewStatus(true);
+document.addEventListener('pointerdown',e=>{for(const m of $('vocabList').querySelectorAll('.vocabMenu[open]'))if(!m.contains(e.target))m.open=false});
 
 // Cloud metadata replication. Record-level merge, deletion tombstones and optimistic GitHub SHA writes.
 var cloudReady=false;
@@ -1314,7 +1381,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('readerSettings')
 $('articleBody').addEventListener('mouseup',scheduleSelection);$('articleBody').addEventListener('touchend',scheduleSelection,{passive:true});
 $('articleBody').addEventListener('contextmenu',e=>{if(captureSelection()){e.preventDefault();scheduleSelection()}});
 $('articleScreen').addEventListener('scroll',()=>{if(selectionDraft)scheduleSelection()},{passive:true});
-$('articleVocabBtn').onclick=()=>{$('articleNoteActions').open=false;if(articleActive)showVocabulary(articleBook(articleActive.id))};
+$('articleVocabBtn').onclick=()=>{$('articleNoteActions').open=false;if(articleActive)showVocabulary()};
 $('articleInboxBtn').onclick=()=>{$('articleNoteActions').open=false;$('inbox').click()};
 $('articleCloudBtn').onclick=()=>{$('articleNoteActions').open=false;$('cloudBtn').click()};
 $('articleHighlights').onchange=e=>setHighlights(e.target.checked);

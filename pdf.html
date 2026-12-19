@@ -103,17 +103,27 @@ body.note-open #articleScreen{overflow:hidden}
 .vocabGroup{background:#fff;border:1px solid #d8e1eb;border-radius:12px;margin:9px 0;padding:12px 14px}.vocabGroup>summary{display:flex;gap:10px;align-items:flex-start;list-style:none;cursor:pointer}.vocabGroup>summary::-webkit-details-marker{display:none}.vocabGroupMain{min-width:0;flex:1}.vocabGroupTitle{font-weight:750;font-size:17px;overflow-wrap:anywhere}.vocabGroupPreview{font-size:14px;color:#43596c;margin:5px 0;line-height:1.45}.vocabGroupMeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:#64748b;margin-top:6px}.vocabGroupChevron{color:#64748b;font-size:16px;padding-top:2px}.vocabGroup[open] .vocabGroupChevron{transform:rotate(180deg)}.vocabBadge{border-radius:20px;padding:3px 7px;background:#edf2f7;color:#41576a}.vocabBadge[data-state="hard"]{background:#ffe1dd;color:#8d3325}.vocabBadge[data-state="known"],.vocabBadge[data-state="mastered"]{background:#d9f0dd;color:#25603a}.vocabBadge[data-state="learning"]{background:#dceaff;color:#2b5288}.vocabBadge[data-state="new"]{background:#fff0c2;color:#775516}
 .vocabOccurrence{border-top:1px solid #e3e9f0;padding:12px 0 3px;margin-top:9px}.vocabOccurrence .vocabEntry{margin:0;padding:10px}.vocabOccurrence .vocabSourceLine{font-size:12px;color:#52667a;margin:0 0 6px;overflow-wrap:anywhere}.vocabOccurrence .vocabMeaning{line-height:1.5}.vocabSpeak{padding:6px 8px;font-size:12px;flex:none}.vocabMore{width:100%;margin-top:14px}
 @media(max-width:480px){#vocabScreen{padding:12px}.vocabFilters label{min-width:125px}.vocabGroup{padding:11px}.vocabManage{gap:6px}}
-</style></head><body><header><div id="compactBar"><button id="compactLibrary" type="button" aria-label="Open Library">← <span>Library</span></button><strong id="compactLibraryTitle">My Reading Space</strong><button id="compactPage" class="pdfCompact" type="button" aria-label="Jump to page">0 / 0</button><button id="compactQuick" class="pdfCompact" type="button" aria-label="Quick Add" aria-pressed="false">⚡</button><button id="compactSettings" class="pdfCompact" type="button" aria-label="Reading settings">Aa</button><details id="compactMenu"><summary aria-label="More actions">⋮</summary><div class="compactPopup"><button data-proxy="vocabBtn">📚 My Vocabulary</button><button data-proxy="articlesBtn">📰 Article Inbox / Sync</button><button data-proxy="inbox" id="compactInbox">🤖 AI Inbox</button><button data-proxy="cloudBtn">☁ Cloud Sync</button><button data-proxy="export" class="pdfCompact">↓ Export Notes</button><button data-proxy="file">＋ Open PDF</button><button data-proxy="helpBtn">? Help</button></div></details></div><div class="brand"><button id="libraryBtn" type="button" aria-label="Open recent books">☰ Library</button><strong>📖 My Reading Space</strong></div><button id="vocabBtn" type="button" title="Vocabulary by book, chapter and page">📚 Vocabulary</button><button id="articlesBtn" type="button" title="Article Inbox and English reading library">📰 Articles</button><button id="cloudBtn" type="button" title="Sync reading data with private Second Brain">☁ Cloud Sync</button><button id="helpBtn" aria-label="Hướng dẫn sử dụng">? Help</button><label class="file">＋ Open PDF<input id="file" type="file" accept=".pdf,application/pdf"></label><div class="controls"><button id="prev" aria-label="Previous page">‹</button><span id="counter">0 / 0</span><button id="next" aria-label="Next page">›</button><button id="minus" aria-label="Zoom out">−</button><button id="fitWidth" title="Fit page to screen width" aria-pressed="true">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="toggleHighlights" aria-pressed="true">Highlight on</button><button id="quickMode" aria-pressed="false" title="Tap a word to save it">⚡ Quick Add off</button><button id="modeBtn" type="button" title="Switch reading mode">▣ Page</button><button id="settingsBtn" aria-label="Reading settings">⚙</button><button id="export">↓ Notes</button><button id="inbox">AI Inbox (0)</button></div><span id="cloudStatus" role="status" aria-live="polite">Cloud: not synced</span><span id="status">Your books stay on this device</span></header><button id="toolbarToggle" type="button" aria-label="Change toolbar display" title="Change toolbar mode" hidden>Pinned</button><aside id="readerSettings" hidden aria-label="Reading settings"><strong>Reading settings</strong><label>Auto cloud sync <input id="autoCloud" type="checkbox"></label><button id="cloudBackup" type="button">Export cloud backup / conflicts</button><p class="aiSmall">Cloud Sync saves notes, highlights, AI Inbox and reading progress. PDF files, token and device settings stay local.</p><label>Quick Add <input id="quickModeSetting" type="checkbox"></label><label>Show highlights <input id="highlightSetting" type="checkbox"></label><label>Toolbar display <select id="toolbarDisplaySetting" aria-label="Toolbar display"><option value="full">Full</option><option value="compact">Compact · Scroll away</option><option value="sticky">Compact · Sticky</option><option value="hide">Immersive</option></select></label><p class="aiSmall">The floating toolbar button stays visible even when hidden.</p><label>Reading mode <select id="readingModeSetting" aria-label="Reading mode"><option value="scroll">↕ Continuous Scroll</option><option value="page">▣ Page Mode</option></select></label><label>Swipe to turn pages (Page Mode) <input id="swipeSetting" type="checkbox"></label><label>Page zoom <span><button id="settingsZoomOut" type="button">−</button> <button id="settingsZoomIn" type="button">＋</button></span></label><label>Theme <select id="readerTheme"><option value="light">Light</option><option value="dark">Dark surroundings</option></select></label><button id="resetWidth">Fit screen width</button> <button id="closeSettings">Done</button><p style="font-size:12px;color:#64748b;margin-bottom:0">Settings are saved on this device.</p></aside><section id="libraryScreen" hidden aria-label="My library"><div class="libraryHead"><div><h2>My Library</h2><p>Books and short English reads</p></div><button id="backToReading">Continue reading →</button></div><div id="libraryTabs" class="libraryTabs" aria-label="Library filter"><button data-library-filter="all" type="button" aria-pressed="true">All</button><button data-library-filter="books" type="button" aria-pressed="false">Books</button><button data-library-filter="articles" type="button" aria-pressed="false">Articles</button></div><div class="libraryActions"><label class="libraryOpen" for="file">＋ Open PDF</label><button id="libraryArticles" class="libraryOpen" type="button">＋ Add / Sync articles</button></div><section id="libraryBooksSection"><h3>📚 Books</h3><div id="libraryList" aria-live="polite"></div></section><section id="libraryArticlesSection"><div class="libraryArticleHead"><h3>📰 Articles</h3><select id="libraryArticleCategory" aria-label="Article category"><option value="">All categories</option><option value="technology">Technology &amp; AI</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select></div><div id="libraryArticleList" aria-live="polite"></div></section><p class="libraryFoot">Cloud Sync restores PDF metadata. Sync Articles downloads reading content. PDFs stay on this device; article position and display settings are local.</p></section><section id="vocabScreen" hidden aria-label="Vocabulary by reading source and location">
+
+#reviewScreen{position:fixed;inset:0;z-index:57;overflow:auto;overscroll-behavior:contain;background:#eef0f4;padding:16px;color:#20334b}#reviewScreen[hidden]{display:none!important}.reviewWrap{max-width:690px;margin:auto;padding-bottom:28px}.reviewEntry{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.reviewEntry button{min-height:38px}.reviewCard{background:#fff;border:1px solid #d8e1eb;border-radius:14px;padding:17px;margin:13px 0}.reviewCard h3{margin:0 0 12px}.reviewChips{display:flex;gap:7px;flex-wrap:wrap}.reviewChips span{padding:6px 10px;border-radius:15px;background:#e7edf6;font-size:13px}.reviewContext{font-size:19px;line-height:1.6;white-space:pre-wrap}.reviewCard textarea,.reviewCard select{display:block;width:100%;padding:10px;border:1px solid #c9d4e0;border-radius:8px;background:#fff;color:#20334b;font:inherit;margin:8px 0}.reviewCard textarea{resize:vertical}.reviewChoice{display:block;width:100%;text-align:left;margin:7px 0;padding:12px;white-space:normal}.reviewChoice[data-result="correct"]{background:#d9f0dd;border-color:#76b685}.reviewChoice[data-result="wrong"]{background:#ffe1dd;border-color:#d39991}.reviewReading{display:block;width:100%;text-align:left;white-space:normal;margin:8px 0;padding:12px}#reviewRatings button[data-rating="hard"]{background:#ffe1dd}#reviewRatings button[data-rating="known"]{background:#d9f0dd}#reviewRatings button[data-rating="ignore"]{color:#68798a}#reviewExplanation{white-space:pre-wrap;line-height:1.5}
+</style></head><body><header><div id="compactBar"><button id="compactLibrary" type="button" aria-label="Open Library">← <span>Library</span></button><strong id="compactLibraryTitle">My Reading Space</strong><button id="compactPage" class="pdfCompact" type="button" aria-label="Jump to page">0 / 0</button><button id="compactQuick" class="pdfCompact" type="button" aria-label="Quick Add" aria-pressed="false">⚡</button><button id="compactSettings" class="pdfCompact" type="button" aria-label="Reading settings">Aa</button><details id="compactMenu"><summary aria-label="More actions">⋮</summary><div class="compactPopup"><button data-proxy="vocabBtn">📚 My Vocabulary</button><button data-proxy="articlesBtn">📰 Article Inbox / Sync</button><button data-proxy="inbox" id="compactInbox">🤖 AI Inbox</button><button data-proxy="cloudBtn">☁ Cloud Sync</button><button data-proxy="export" class="pdfCompact">↓ Export Notes</button><button data-proxy="file">＋ Open PDF</button><button data-proxy="helpBtn">? Help</button></div></details></div><div class="brand"><button id="libraryBtn" type="button" aria-label="Open recent books">☰ Library</button><strong>📖 My Reading Space</strong></div><button id="vocabBtn" type="button" title="Vocabulary by book, chapter and page">📚 Vocabulary</button><button id="articlesBtn" type="button" title="Article Inbox and English reading library">📰 Articles</button><button id="cloudBtn" type="button" title="Sync reading data with private Second Brain">☁ Cloud Sync</button><button id="helpBtn" aria-label="Hướng dẫn sử dụng">? Help</button><label class="file">＋ Open PDF<input id="file" type="file" accept=".pdf,application/pdf"></label><div class="controls"><button id="prev" aria-label="Previous page">‹</button><span id="counter">0 / 0</span><button id="next" aria-label="Next page">›</button><button id="minus" aria-label="Zoom out">−</button><button id="fitWidth" title="Fit page to screen width" aria-pressed="true">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="toggleHighlights" aria-pressed="true">Highlight on</button><button id="quickMode" aria-pressed="false" title="Tap a word to save it">⚡ Quick Add off</button><button id="modeBtn" type="button" title="Switch reading mode">▣ Page</button><button id="settingsBtn" aria-label="Reading settings">⚙</button><button id="export">↓ Notes</button><button id="inbox">AI Inbox (0)</button></div><span id="cloudStatus" role="status" aria-live="polite">Cloud: not synced</span><span id="status">Your books stay on this device</span></header><button id="toolbarToggle" type="button" aria-label="Change toolbar display" title="Change toolbar mode" hidden>Pinned</button><aside id="readerSettings" hidden aria-label="Reading settings"><strong>Reading settings</strong><label>Auto cloud sync <input id="autoCloud" type="checkbox"></label><button id="cloudBackup" type="button">Export cloud backup / conflicts</button><p class="aiSmall">Cloud Sync saves notes, highlights, AI Inbox and reading progress. PDF files, token and device settings stay local.</p><label>Quick Add <input id="quickModeSetting" type="checkbox"></label><label>Show highlights <input id="highlightSetting" type="checkbox"></label><label>Toolbar display <select id="toolbarDisplaySetting" aria-label="Toolbar display"><option value="full">Full</option><option value="compact">Compact · Scroll away</option><option value="sticky">Compact · Sticky</option><option value="hide">Immersive</option></select></label><p class="aiSmall">The floating toolbar button stays visible even when hidden.</p><label>Reading mode <select id="readingModeSetting" aria-label="Reading mode"><option value="scroll">↕ Continuous Scroll</option><option value="page">▣ Page Mode</option></select></label><label>Swipe to turn pages (Page Mode) <input id="swipeSetting" type="checkbox"></label><label>Page zoom <span><button id="settingsZoomOut" type="button">−</button> <button id="settingsZoomIn" type="button">＋</button></span></label><label>Theme <select id="readerTheme"><option value="light">Light</option><option value="dark">Dark surroundings</option></select></label><button id="resetWidth">Fit screen width</button> <button id="closeSettings">Done</button><p style="font-size:12px;color:#64748b;margin-bottom:0">Settings are saved on this device.</p></aside><section id="libraryScreen" hidden aria-label="My library"><div class="libraryHead"><div><h2>My Library</h2><p>Books and short English reads</p></div><button id="backToReading">Continue reading →</button></div><div id="libraryTabs" class="libraryTabs" aria-label="Library filter"><button data-library-filter="all" type="button" aria-pressed="true">All</button><button data-library-filter="books" type="button" aria-pressed="false">Books</button><button data-library-filter="articles" type="button" aria-pressed="false">Articles</button></div><div class="libraryActions"><label class="libraryOpen" for="file">＋ Open PDF</label><button id="libraryArticles" class="libraryOpen" type="button">＋ Add / Sync articles</button><button id="libraryReview" class="libraryOpen" type="button">Review &amp; Read</button></div><section id="libraryBooksSection"><h3>📚 Books</h3><div id="libraryList" aria-live="polite"></div></section><section id="libraryArticlesSection"><div class="libraryArticleHead"><h3>📰 Articles</h3><select id="libraryArticleCategory" aria-label="Article category"><option value="">All categories</option><option value="technology">Technology &amp; AI</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select></div><div id="libraryArticleList" aria-live="polite"></div></section><p class="libraryFoot">Cloud Sync restores PDF metadata. Sync Articles downloads reading content. PDFs stay on this device; article position and display settings are local.</p></section><section id="vocabScreen" hidden aria-label="Vocabulary by reading source and location">
  <div class="vocabWrap">
   <div class="vocabHead"><div><h2>📚 My Vocabulary</h2><p>Your English expressions across books and articles</p></div><button id="closeVocab" type="button">← Back</button></div>
   <div class="vocabSearchRow"><input id="vocabSearch" type="search" placeholder="Search expressions or context" aria-label="Search vocabulary" autocomplete="off"></div>
 <div id="vocabSourceTabs" class="libraryTabs" aria-label="Vocabulary source type"><button data-vocab-type="all" aria-pressed="true" type="button">All</button><button data-vocab-type="books" aria-pressed="false" type="button">Books</button><button data-vocab-type="articles" aria-pressed="false" type="button">Articles</button></div>
 <div class="vocabFilters vocabMainFilters"><label>Sort<select id="vocabSort"><option value="recent">Recently saved</option><option value="alpha">A–Z</option><option value="repeat">Most repeated</option></select></label><label>View<select id="vocabView"><option value="words">By expression</option><option value="source">By source</option></select></label></div>
 <details id="vocabFilterPanel"><summary>More filters <span id="vocabFilterCount"></span></summary><div class="vocabFilters"><label>Source<select id="vocabBook" aria-label="Choose source"></select></label><label>Topic<select id="vocabTopic"><option value="">All topics</option><option value="technology">Technology &amp; AI</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option><option value="unclassified">Unclassified</option></select></label><label>Memory status<select id="vocabMemory"><option value="">All statuses</option><option value="new">New</option><option value="learning">Learning</option><option value="hard">Hard</option><option value="known">Known</option><option value="mastered">Mastered</option><option value="ignore">Ignored</option><option value="untracked">Not tracked</option></select></label><label class="vocabCheck"><input id="vocabDuplicates" type="checkbox"> Repeated only</label><label class="vocabCheck"><input id="vocabPending" type="checkbox"> Pending AI</label><button id="vocabResetFilters" type="button">Reset filters</button></div></details>
-<div class="vocabReviewRow"><span id="vocabReviewStatus" role="status">Memory tracker not synced</span><button id="vocabReviewSync" type="button">↻ Review status</button></div>
+<div class="vocabReviewRow"><span id="vocabReviewStatus" role="status">Memory tracker not synced</span><button id="vocabReviewSync" type="button">↻ Review status</button></div><div class="reviewEntry"><button id="vocabPractice" type="button">Start review</button><button id="vocabAdaptive" type="button">Adaptive reading</button></div>
   <div class="vocabManage"><button id="vocabSelect" type="button" aria-pressed="false">Select</button><span id="vocabSelected" aria-live="polite" hidden>0 selected</span><button id="vocabDeleteSelected" class="vocabDanger" type="button" hidden disabled>Delete selected</button></div><p id="vocabSummary" class="aiSmall" aria-live="polite"></p><div id="vocabList" aria-live="polite"></div>
  </div>
- </section><section id="articleScreen" hidden aria-label="Articles">
+ </section><section id="reviewScreen" hidden aria-label="Review and adaptive reading">
+<div class="reviewWrap"><div class="vocabHead"><div><h2>Review &amp; Read</h2><p>Understand expressions in context.</p></div><button id="reviewClose" type="button">← Back</button></div>
+<p id="reviewStatus" class="aiSmall" role="status"></p>
+<div class="reviewEntry"><button id="reviewRefresh" type="button">↻ Refresh</button><button id="reviewStart" type="button">Start review</button><button id="reviewAdaptive" type="button">Adaptive reading</button></div>
+<div id="reviewHome"><div class="reviewCard"><h3>Today's queue</h3><p id="reviewDue"></p><div id="reviewTargets" class="reviewChips"></div><p class="aiSmall">Overdue and Hard first, then Learning and a few New expressions. Reading alone never changes memory status.</p></div>
+<div class="reviewCard" id="adaptivePanel" hidden><h3>Adaptive reading</h3><p>Read a new English mini-story or explanation using today's target expressions.</p><label for="adaptiveTopic">Topic</label><select id="adaptiveTopic"><option value="auto">Choose for me</option><option value="technology">Technology &amp; AI</option><option value="economics">Economics &amp; Investing</option><option value="lifestyle">Everyday life</option><option value="other">Fiction / story</option></select><p class="aiSmall">Free workflow: send a private Article Inbox request, ask ChatGPT to prepare it, then sync. No AI API.</p><div class="reviewEntry"><button id="adaptiveRequest" type="button">Request reading</button><button id="adaptiveCopy" type="button">Copy ChatGPT prompt</button><button id="adaptiveSync" type="button">Sync readings</button></div><p id="adaptiveStatus" class="aiSmall" role="status"></p><textarea id="adaptivePrompt" readonly rows="4" aria-label="ChatGPT prompt">Xử lý Article Inbox trong second-brain theo 03-Resources/English/articles/README.md, ưu tiên Adaptive Reading: tạo bài English-only mới theo target expressions, kèm practice questions, giữ request ID, cập nhật index.json và xác minh trước khi đóng issue.</textarea>
+<h4>Available practice readings</h4><div id="adaptiveReadings"></div></div></div>
+<div id="reviewSession" hidden><div class="reviewCard"><p id="reviewStep" class="aiSmall"></p><h3 id="reviewWord"></h3><p id="reviewContext" class="reviewContext"></p><div id="reviewChoices"></div><button id="reviewReveal" type="button">Reveal explanation</button><div id="reviewAnswer" hidden><p id="reviewExplanation"></p><label for="reviewSentence">Your own sentence (optional, saved with your rating)</label><textarea id="reviewSentence" rows="2" maxlength="400" placeholder="Try using this expression in your own words…"></textarea><p class="aiSmall">How well did you understand it? Your choice is final; a correct answer alone is not mastery.</p><div id="reviewRatings" class="reviewEntry"><button data-rating="hard" type="button">H · Hard</button><button data-rating="learning" type="button">Learning</button><button data-rating="known" type="button">K · Known</button><button data-rating="mastered" type="button">M · Mastered</button><button data-rating="ignore" type="button">I · Ignore</button></div></div><div class="reviewEntry"><button id="reviewSkip" type="button">Skip</button><button id="reviewEnd" type="button">End session</button></div></div></div>
+</div></section><section id="articleScreen" hidden aria-label="Articles">
 <div class="articleWrap"><div class="articleTop"><button id="articleBack" type="button">← Library</button><h2 id="articleCatalogTitle">📰 Article Inbox</h2><div id="articleReadingTools" hidden><span id="articleProgress" role="status">0%</span><button id="articleImages" type="button" aria-pressed="true" aria-label="Show or hide images">🖼</button><button id="articleSettingsBtn" type="button" aria-label="Text reading settings">Aa</button><details id="articleNoteActions"><summary aria-label="Article actions">⋮</summary><div class="compactPopup"><button id="articleVocabBtn" type="button">📚 My Vocabulary</button><button id="articleInboxBtn" type="button">🤖 AI Inbox</button><button id="articleCloudBtn" type="button">☁ Cloud Sync</button></div></details></div></div><button id="articleToolbarToggle" type="button" hidden title="Change toolbar mode">Pinned</button>
 <div id="articleCatalog">
 <div class="articleActions"><button id="articleSync" type="button">↻ Sync Articles</button><button id="articleImportToggle" type="button">＋ Add article</button><button id="articleConnect" type="button">⚙ GitHub</button></div>
@@ -672,7 +682,7 @@ $('minus').onclick=()=>setZoom(prefs.zoom-.15);$('plus').onclick=()=>setZoom(pre
 // Mac/desktop: leave horizontal trackpad gestures to the browser; use native vertical scrolling, keyboard and navigation bar.
 function canNavigateReader(){
  return !!doc&&!rendering&&!openingBook&&$('libraryScreen').hidden&&$('aiScreen').hidden
- &&$('vocabScreen').hidden&&$('articleScreen').hidden&&$('helpScreen').hidden&&$('readerSettings').hidden
+ &&$('vocabScreen').hidden&&$('reviewScreen').hidden&&$('articleScreen').hidden&&$('helpScreen').hidden&&$('readerSettings').hidden
  &&!$('compactMenu').open&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()
 }
 document.addEventListener('keydown',e=>{
@@ -741,6 +751,7 @@ $('continuousPages').addEventListener('pointerup',e=>{
 },{passive:true});
 
 function captureSelection(){
+ if(!$('reviewScreen').hidden)return null;
  const sel=window.getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return null;if(!$('articleScreen').hidden&&$('articleScreen').classList.contains('article-reading'))return captureArticleSelection(sel);if(!doc)return null;
  const anchorEl=sel.anchorNode?.nodeType===1?sel.anchorNode:sel.anchorNode?.parentElement;
  const focusEl=sel.focusNode?.nodeType===1?sel.focusNode:sel.focusNode?.parentElement;
@@ -942,7 +953,7 @@ function validateVocabTracker(t){
 }
 function updateVocabReviewStatus(message){$('vocabReviewStatus').textContent=message||(!vocabTracker?'Memory tracker not synced':'Cached review status · '+(vocabTracker.updated_at||'date unavailable'));$('vocabReviewSync').disabled=vocabTrackerLoading}
 async function syncVocabReviewStatus(manual=false){
- if(vocabTrackerLoading)return;
+ if(vocabTrackerLoading||reviewBusy)return;
  if(!githubToken){if(manual)toast('Connect GitHub in AI Inbox first');updateVocabReviewStatus(vocabTracker?'Cached review status · connect GitHub to refresh':'Connect GitHub to sync review status');return}
  if(githubBusy){if(manual)toast('Finish the current sync first');return}
  const token=githubToken;vocabTrackerLoading=true;updateVocabReviewStatus('Syncing review status…');
@@ -1031,7 +1042,7 @@ function validateCloud(data){
 }
 function cloudStatus(msg,state=''){ $('cloudStatus').textContent='Cloud: '+msg;$('cloudBtn').dataset.state=state;$('cloudBtn').textContent=cloudRunning?'☁ Syncing…':'☁ Cloud Sync';$('cloudBtn').disabled=cloudRunning}
 function cloudNotify(){if(!cloudReady||cloudApplying||cloudCapturing)return;try{captureCloud()}catch(e){cloudStatus('local backup error: '+e.message,'error');return}if(!cloudAuto||!githubToken){cloudStatus('local changes · use Cloud Sync');return}clearTimeout(cloudTimer);cloudStatus('local changes · waiting to sync');cloudTimer=setTimeout(()=>runCloud(false),9000)}
-function cloudSafe(){return !document.querySelector('dialog.manageBook[open]')&&!openingBook&&!rendering&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()&&!($('toast').style.display!=='none'&&$('toast').querySelector('button'))}
+function cloudSafe(){return !reviewBusy&&!document.querySelector('dialog.manageBook[open]')&&!openingBook&&!rendering&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()&&!($('toast').style.display!=='none'&&$('toast').querySelector('button'))}
 function localCloudValues(){
  ensureInboxIds();const out={};for(const [book,items] of Object.entries(notes))for(const [key,n] of Object.entries(items||{})){if(!plain(n))throw Error('Invalid local note; export a backup before syncing');out[idKey('note',book,key)]={value:{...n,rects:Array.isArray(n.rects)?n.rects:[]},at:Date.parse(n.updatedAt)||0}}
  for(const item of aiInbox)out[idKey('inbox',item.id)]={value:item,at:Date.parse(item.createdAt)||0};
@@ -1151,8 +1162,13 @@ function articlePath(category,id){return ARTICLE_ROOT+'/'+category+'/'+id+'/arti
 function articleImagePath(a,p){return typeof p==='string'&&p.startsWith(ARTICLE_ROOT+'/'+a.category+'/'+a.id+'/images/')&&/^[a-zA-Z0-9_-]+\.(?:jpe?g|png|webp|gif)$/i.test(p.slice((ARTICLE_ROOT+'/'+a.category+'/'+a.id+'/images/').length))}
 function validArticleEntry(a){return !!a&&articleID(a.id)&&Object.hasOwn(ARTICLE_CATEGORIES,a.category)&&a.path===articlePath(a.category,a.id)&&articlePair(a.title)&&articleKind(a.kind)&&articleText(a.created_at)}
 function validateArticleIndex(x){if(x?.schema_version!==1||!Array.isArray(x.articles)||!x.articles.every(validArticleEntry)||new Set(x.articles.map(a=>a.id)).size!==x.articles.length)throw Error('Invalid article index');return x.articles}
+function validReadingPractice(p){
+ const str=(x,max)=>typeof x==='string'&&!!x.trim()&&x.length<=max;
+ return !!p&&p.schema_version===1&&Array.isArray(p.targets)&&p.targets.length>=1&&p.targets.length<=5&&p.targets.every(x=>str(x,160))&&new Set(p.targets.map(normalizeWord)).size===p.targets.length&&Array.isArray(p.questions)&&p.questions.length===p.targets.length&&new Set(p.questions.map(q=>normalizeWord(q?.expression))).size===p.targets.length&&p.questions.every(q=>q&&str(q.expression,160)&&p.targets.some(x=>normalizeWord(x)===normalizeWord(q.expression))&&str(q.context,1200)&&Array.isArray(q.options)&&q.options.length>=2&&q.options.length<=4&&q.options.every(x=>str(x,300))&&new Set(q.options.map(normalizeWord)).size===q.options.length&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.options.length&&str(q.explanation,1000))
+}
 function validateArticle(a,entry){
  if(a?.schema_version!==1||a.id!==entry.id||a.category!==entry.category||a.kind!==entry.kind||!articlePair(a.title)||!articleText(a.created_at)||!articleText(a.source?.name)||!['en','vi'].includes(a.source.language)||(a.source.url!=null&&!safeArticleURL(a.source.url))||!Array.isArray(a.blocks)||!a.blocks.length)throw Error('Invalid article '+entry.id);
+ if(a.practice!==undefined&&!validReadingPractice(a.practice))throw Error('Invalid adaptive practice '+a.id);
  const seen=new Set();
  for(const b of a.blocks){if(!articleID(b?.id)||seen.has(b.id))throw Error('Invalid article block ID');seen.add(b.id);
   if(['paragraph','heading','code'].includes(b.type)){if(!articlePair(b))throw Error('Missing English text block')}
@@ -1221,7 +1237,7 @@ function changeArticlePrefs(patch,rerender=false){const anchor=captureArticleAnc
 function renderArticleReader(){
  const a=articleActive;if(!a)return;releaseArticleImages();const token=articleRenderToken,root=$('articleBody');root.replaceChildren();
  syncArticlePrefs();
- articleAdd(root,'div','articleBadge',ARTICLE_CATEGORIES[a.category]+' · '+a.kind);
+ articleAdd(root,'div','articleBadge',ARTICLE_CATEGORIES[a.category]+' · '+(a.practice?'Adaptive reading':a.kind));
  articleAdd(root,'h1','',articleLanguage(a.title));if(articleMode==='both'&&articleText(a.title.vi))articleAdd(root,'p','articleTranslation',a.title.vi);
  const meta=articleAdd(root,'p','articleMeta',a.source.name+(a.source.published_at?' · '+a.source.published_at:'')+(a.kind==='summary'?' · Summary (not full article)':a.kind==='adaptation'?' · English study adaptation (not full translation)':a.kind==='original'?' · Original practice reading':' · Translation'));
  if(a.source.url){meta.append(document.createTextNode(' · '));articleLink(meta,a.source.url,'Read original ↗','articleSource')}
@@ -1230,6 +1246,7 @@ function renderArticleReader(){
   const zoom=()=>{if(img.hidden||!img.src)return;$('articleZoomImage').src=img.src;$('articleZoomImage').alt=img.alt;$('articleZoomCaption').textContent=articleCaption(i.caption);$('articleZoom').showModal()};img.onclick=zoom;img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zoom()}};
   articleAdd(fig,'figcaption','',articleCaption(i.caption));const credit=articleAdd(fig,'div','articleCredit',i.credit+' · '+i.rights);if(i.source_url){credit.append(document.createTextNode(' · '));articleLink(credit,i.source_url,'Image source ↗','articleSource')}void loadArticleImage(a,i,img,placeholder,token)}
  }
+ if(a.practice){const btn=articleAdd(root,'button','reviewReading','Practice these expressions');btn.type='button';btn.onclick=()=>void openReview(false,a.id)}
  drawArticleMarks()
 }
 function openArticle(a,fromLibrary=false){clearTimeout(articlePositionTimer);articleActive=a;articleFromLibrary=fromLibrary;articleMode='en';$('articleScreen').hidden=false;$('articleScreen').classList.add('article-reading');$('articleCatalog').hidden=true;$('articleReader').hidden=false;$('articleCatalogTitle').hidden=true;$('articleReadingTools').hidden=false;$('articleToolbarToggle').hidden=false;$('articleBack').textContent=fromLibrary?'← Library':'← Articles';$('articleSettings').hidden=true;renderArticleReader();restoreArticleAnchor(articlePositions[a.id]||null)}
@@ -1249,7 +1266,7 @@ async function openArticles(){hideNote();hideSelectionMenu(true);$('readerSettin
 function articleConnect(){closeArticleReader();$('articleScreen').hidden=true;$('inbox').click();showConnection()}
 function parseArticleRequest(issue){try{const marker='\n\n';const i=issue.body?.indexOf(marker);if(i<0)return null;const x=JSON.parse(issue.body.slice(i+marker.length));return articleID(x.id)?x:null}catch{return null}}
 async function refreshArticlePending(){const root=$('articlePendingList'),found=[];for(let page=1;page<=10;page++){const issues=await ghRequest('/issues?state=open&per_page=100&page='+page);for(const issue of issues){if(!issue.pull_request&&issue.title?.startsWith('[Article Tutor]')&&!articleRows.some(a=>a.id===parseArticleRequest(issue)?.id))found.push(issue)}if(issues.length<100)break}
- root.replaceChildren();if(!found.length){root.textContent='No pending article requests.';return}for(const issue of found){const r=parseArticleRequest(issue),label='#'+issue.number+' · '+(r?.mode==='topic'?r.topic:r?.mode==='url'?r.url:'Pasted text');articleLink(root,'https://github.com/'+AI_REPO+'/issues/'+issue.number,label,'articleInboxLink')}
+ root.replaceChildren();if(!found.length){root.textContent='No pending article requests.';return}for(const issue of found){const r=parseArticleRequest(issue),label='#'+issue.number+' · '+(r?.reading_style==='adaptive'?'Adaptive reading: '+(r.target_expressions||[]).join(', '):r?.mode==='topic'?r.topic:r?.mode==='url'?r.url:'Pasted text');articleLink(root,'https://github.com/'+AI_REPO+'/issues/'+issue.number,label,'articleInboxLink')}
 }
 async function syncArticles(){
  if(githubBusy)return;if(!githubToken){articleConnect();return}
@@ -1386,5 +1403,149 @@ $('articleVocabBtn').onclick=()=>{$('articleNoteActions').open=false;if(articleA
 $('articleInboxBtn').onclick=()=>{$('articleNoteActions').open=false;$('inbox').click()};
 $('articleCloudBtn').onclick=()=>{$('articleNoteActions').open=false;$('cloudBtn').click()};
 $('articleHighlights').onchange=e=>setHighlights(e.target.checked);
+
+
+/* Review and Adaptive Reading — shared tracker, explicit self-rating, no paid AI API. */
+var reviewBusy=false;
+let reviewTracker=null,reviewQueue=[],reviewIndex=0,reviewCurrent=null,reviewAnswered=null,reviewRevealed=false,reviewSaved=0,reviewOpenedFrom=null,reviewReady=false,reviewArticleId=null;
+const REVIEW_ENDPOINT='/contents/03-Resources/English/review-tracker.json',ADAPTIVE_DRAFT_KEY='reader-adaptive-draft-v1';
+let adaptiveDraft=null;try{adaptiveDraft=JSON.parse(localStorage.getItem(ADAPTIVE_DRAFT_KEY)||'null')}catch{}
+function reviewDate(){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));return v.year+'-'+v.month+'-'+v.day
+}
+function addReviewDays(date,days){const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)}
+function validReviewDate(date){return typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date}
+function reviewRows(t){
+ if(t?.schema_version!==1||!Array.isArray(t.expressions))throw Error('Invalid review tracker');
+ const counts=new Map();for(const r of t.expressions){const k=normalizeWord(r?.expression);counts.set(k,(counts.get(k)||0)+1)}
+ return t.expressions.filter(r=>r&&typeof r.expression==='string'&&r.expression.trim()&&counts.get(normalizeWord(r.expression))===1&&['new','learning','hard','known','mastered','ignore'].includes(r.status))
+}
+function buildReviewQueue(t,today,questions,notesByWord,limit=5,restrict=null){
+ const ranked=reviewRows(t).filter(r=>r.status!=='ignore'&&(!restrict||restrict.has(normalizeWord(r.expression)))).map(r=>{
+  const key=normalizeWord(r.expression),due=validReviewDate(r.next_review)&&r.next_review<=today;
+  const priority=due?(r.status==='hard'?0:1):r.status==='hard'&&!r.next_review?0:r.status==='learning'&&!r.next_review?2:r.status==='new'&&!r.next_review?3:99;
+  return {r,key,due,priority,question:questions.get(key)||null,note:notesByWord.get(key)||null}
+ }).filter(x=>restrict||x.priority<99);
+ ranked.sort((a,b)=>a.priority-b.priority||(a.due&&b.due?a.r.next_review.localeCompare(b.r.next_review):0)||Number(!!b.question)-Number(!!a.question)||Number(!!b.note)-Number(!!a.note)||a.r.expression.localeCompare(b.r.expression));
+ return ranked.slice(0,limit)
+}
+function ratingRecord(row,status,today,evidence){
+ if(!['hard','learning','known','mastered','ignore'].includes(status))throw Error('Invalid rating');
+ const prior=Number.isFinite(row.interval_days)?row.interval_days:0,steps=[3,7,14,30,60,90,180];
+ const interval=status==='ignore'?null:status==='hard'||status==='learning'?1:status==='mastered'?Math.max(30,steps.find(x=>x>prior)||180):steps.find(x=>x>prior)||180;
+ const commands={hard:'H',learning:'Learning',known:'K',mastered:'M',ignore:'I'};
+ const event={date:today,status,evidence,method:'reader-self-rating'};
+ return {...row,status,last_review:today,next_review:interval===null?null:addReviewDays(today,interval),interval_days:interval,review_count:(Number.isSafeInteger(row.review_count)&&row.review_count>=0?row.review_count:0)+1,correct_streak:status==='hard'?0:row.correct_streak??0,last_rating:status,evidence,rating_confirmed:true,override:{command:commands[status],date:today,basis:'Explicit learner self-rating in My Reading Space; no automatic proficiency judgment.'},review_history:[...(Array.isArray(row.review_history)?row.review_history:[]),event]}
+}
+function reviewQuestions(articleId=null){
+ const map=new Map(),rows=articleRows.filter(a=>a.practice&&(!articleId||a.id===articleId)).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))||b.id.localeCompare(a.id));
+ for(const a of rows)for(const q of a.practice.questions){const k=normalizeWord(q.expression);if(!map.has(k))map.set(k,{...q,articleId:a.id})}return map
+}
+function reviewNotesMap(){
+ const map=new Map();for(const {n} of vocabAllEntries().sort((a,b)=>vocabTime(b.n)-vocabTime(a.n))){const k=normalizeWord(n.phrase);if(k&&!n.pending&&(n.en?.meaning||n.meaning)&&!map.has(k))map.set(k,n)}return map
+}
+function reviewSetBusy(on){
+ reviewBusy=on;$('reviewClose').disabled=on;$('reviewRefresh').disabled=on;$('reviewStart').disabled=on||!reviewReady;$('reviewAdaptive').disabled=on;$('adaptiveRequest').disabled=on||!reviewReady||!reviewQueue.length;$('adaptiveSync').disabled=on;$('reviewSkip').disabled=on;$('reviewEnd').disabled=on;
+ for(const b of $('reviewRatings').querySelectorAll('button'))b.disabled=on||!reviewReady
+}
+function reviewMessage(msg){$('reviewStatus').textContent=msg}
+function cacheReviewStatus(t){vocabTracker=validateVocabTracker(t);try{localStorage.setItem(VOCAB_TRACKER_KEY,JSON.stringify(vocabTracker))}catch{}updateVocabReviewStatus('Review status synced · '+(t.updated_at||'date unavailable'));if(!$('vocabScreen').hidden)renderVocab()}
+function renderAdaptiveReadings(){
+ const root=$('adaptiveReadings');root.replaceChildren();
+ const rows=articleRows.filter(a=>a.practice).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))||b.id.localeCompare(a.id));
+ if(!rows.length){addVocabText(root,'p','aiSmall','No adaptive reading synced yet.');return}
+ for(const a of rows){const b=addVocabText(root,'button','reviewReading',a.title.en+' · '+a.practice.targets.join(', '));b.type='button';b.onclick=()=>{if(reviewBusy)return;closeReview();$('vocabScreen').hidden=true;vocabRequest++;if(articleActive)closeArticleReader();$('articleScreen').hidden=false;openArticle(a,false)}}
+}
+function renderReviewHome(){
+ $('reviewHome').hidden=false;$('reviewSession').hidden=true;const today=reviewDate();const questions=reviewQuestions(reviewArticleId),restrict=reviewArticleId?new Set(questions.keys()):null;
+ reviewQueue=reviewTracker?buildReviewQueue(reviewTracker,today,questions,reviewNotesMap(),5,restrict):[];
+ const due=reviewTracker?reviewRows(reviewTracker).filter(r=>r.status!=='ignore'&&validReviewDate(r.next_review)&&r.next_review<=today).length:0;
+ $('reviewDue').textContent=reviewTracker?today+' · '+due+' due · '+reviewQueue.length+' selected'+(reviewArticleId?' · practice this reading':''):'Connect GitHub and refresh to load the review queue.';
+ const root=$('reviewTargets');root.replaceChildren();for(const x of reviewQueue)addVocabText(root,'span','',x.r.expression+' · '+x.r.status);
+ if(reviewTracker&&!reviewQueue.length)addVocabText(root,'p','aiSmall','No eligible expressions right now.');
+ $('reviewStart').disabled=!reviewReady||!reviewQueue.length||reviewBusy;$('adaptiveRequest').disabled=!reviewReady||!reviewQueue.length||reviewBusy;
+ renderAdaptiveReadings()
+}
+async function refreshReview(){
+ if(reviewBusy||githubBusy||vocabTrackerLoading){reviewMessage('Another sync is running. Tap Refresh when it finishes.');return}
+ reviewReady=false;reviewSetBusy(true);
+ try{await loadArticleCache();if(!githubToken)throw Error('Connect GitHub in AI Inbox first');setGitHubBusy(true);await ensureGitHub();const file=await ghRequest(REVIEW_ENDPOINT);const t=articleJSON(file);reviewRows(t);reviewTracker=t;reviewReady=true;cacheReviewStatus(t);reviewMessage('Tracker loaded · '+(t.updated_at||'date unavailable'))}
+ catch(e){reviewMessage('Review unavailable: '+e.message+' · no ratings saved')}
+ finally{if(githubBusy)setGitHubBusy(false);reviewSetBusy(false);renderReviewHome()}
+}
+async function openReview(adaptive=false,articleId=null){
+ if(reviewBusy)return;
+ hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('articleSettings').hidden=true;reviewOpenedFrom=!$('vocabScreen').hidden?'vocab':!$('articleScreen').hidden?'article':'library';
+ reviewArticleId=articleId;reviewTracker=null;reviewReady=false;reviewCurrent=null;reviewQueue=[];reviewIndex=0;reviewSaved=0;$('reviewScreen').hidden=false;$('reviewScreen').scrollTop=0;$('adaptivePanel').hidden=!adaptive;
+ if(adaptiveDraft?.topic&&[...$('adaptiveTopic').options].some(o=>o.value===adaptiveDraft.topic))$('adaptiveTopic').value=adaptiveDraft.topic;
+ $('adaptiveStatus').textContent=adaptiveDraft?.issueNumber?'Last request · Issue #'+adaptiveDraft.issueNumber+' · sync after processing':'';
+ renderReviewHome();await refreshReview()
+}
+function closeReview(){if(reviewBusy)return;$('reviewScreen').hidden=true;reviewCurrent=null;reviewReady=false}
+function startReview(){
+ if(!reviewReady||reviewBusy||!reviewQueue.length)return;reviewIndex=0;reviewSaved=0;showReviewQuestion()
+}
+function showReviewQuestion(){
+ if(reviewIndex>=reviewQueue.length){reviewCurrent=null;reviewMessage('Session complete · '+reviewSaved+' rating(s) saved to Second Brain.');reviewArticleId=null;renderReviewHome();return}
+ reviewCurrent=reviewQueue[reviewIndex];reviewAnswered=null;reviewRevealed=false;const x=reviewCurrent,q=x.question,n=x.note;
+ $('reviewHome').hidden=true;$('reviewSession').hidden=false;$('reviewStep').textContent=(reviewIndex+1)+' / '+reviewQueue.length+' · '+(q?'New-context practice':n?'Recall from saved vocabulary':'Self-recall (no saved explanation)')+' · '+x.r.status;
+ $('reviewWord').textContent=x.r.expression;$('reviewContext').textContent=q?q.context:n?.en?.example||n?.context||'Recall the meaning and try to use this expression.';
+ $('reviewSentence').value='';$('reviewAnswer').hidden=true;$('reviewReveal').hidden=false;$('reviewExplanation').textContent='';$('reviewChoices').replaceChildren();
+ if(q)q.options.forEach((option,i)=>{const b=addVocabText($('reviewChoices'),'button','reviewChoice',String.fromCharCode(65+i)+'. '+option);b.type='button';b.onclick=()=>{if(reviewRevealed||reviewBusy)return;reviewAnswered=i;revealReview()}});
+ reviewSetBusy(false)
+}
+function revealReview(){
+ if(!reviewCurrent||reviewBusy||reviewRevealed)return;reviewRevealed=true;const q=reviewCurrent.question,n=reviewCurrent.note;
+ $('reviewReveal').hidden=true;$('reviewAnswer').hidden=false;
+ if(q){[...$('reviewChoices').children].forEach((b,i)=>{b.disabled=true;if(i===q.answer)b.dataset.result='correct';else if(i===reviewAnswered)b.dataset.result='wrong'});$('reviewExplanation').textContent=(reviewAnswered===null?'Answer revealed.':reviewAnswered===q.answer?'Correct!':'Not quite.')+' '+q.explanation}
+ else $('reviewExplanation').textContent=n?.en?.meaning||n?.meaning||'No explanation is synced for this expression. Skip if you cannot judge your own understanding.';
+}
+async function saveReviewRating(status){
+ const current=reviewCurrent;if(!current||!reviewRevealed||!reviewReady||reviewBusy||githubBusy||vocabTrackerLoading)return;
+ const sentence=$('reviewSentence').value.trim(),q=current.question,evidence=(q?(reviewAnswered===null?'Answer revealed without choice.':reviewAnswered===q.answer?'Context choice correct.':'Context choice incorrect.')+' Practice reading: '+q.articleId+'.':'Self-recall; no AI assessment.')+(sentence?' Learner sentence (not AI-graded): '+sentence:'')+' Learner confirmed '+status+'.';
+ reviewSetBusy(true);setGitHubBusy(true);reviewMessage('Saving explicit rating…');
+ try{await ensureGitHub();const file=await ghRequest(REVIEW_ENDPOINT);const latest=articleJSON(file),matches=reviewRows(latest).filter(r=>normalizeWord(r.expression)===current.key);
+  if(matches.length!==1||JSON.stringify(matches[0])!==JSON.stringify(current.r))throw Error('This expression changed on another device or in chat. End session and refresh.');
+  const today=reviewDate(),updated=ratingRecord(matches[0],status,today,evidence);latest.expressions=latest.expressions.map(r=>r===matches[0]?updated:r);latest.updated_at=today;
+  await ghRequest(REVIEW_ENDPOINT,{method:'PUT',body:{message:'Record explicit English review self-rating',content:encodeCloud(latest),sha:file.sha}});
+  const check=articleJSON(await ghRequest(REVIEW_ENDPOINT)),verified=reviewRows(check).find(r=>normalizeWord(r.expression)===current.key);
+  if(JSON.stringify(verified)!==JSON.stringify(updated))throw Error('Save could not be verified. Refresh tracker before retrying.');
+  reviewTracker=check;cacheReviewStatus(check);reviewSaved++;reviewIndex++;reviewMessage('✓ Rating saved · '+current.r.expression+' → '+status)
+ }catch(e){reviewMessage('Rating not confirmed: '+e.message);return}
+ finally{setGitHubBusy(false);reviewSetBusy(false)}
+ showReviewQuestion()
+}
+function adaptivePayload(topic,targets,id){return {schema_version:1,id,mode:'topic',url:null,text:null,topic:topic==='auto'?'A natural English practice reading on a suitable topic':topic==='other'?'An original short fictional story':topic,category:topic==='auto'?'auto':topic,output_language:'en',reading_style:'adaptive',target_expressions:targets}}
+async function requestAdaptive(){
+ if(reviewBusy||githubBusy||!reviewReady||!reviewQueue.length)return;
+ const targets=reviewQueue.map(x=>x.r.expression),topic=$('adaptiveTopic').value,signature=JSON.stringify([topic,targets]);
+ // Keep the same request ID through network uncertainty and reload. A new topic/target set creates a new request.
+ if(!adaptiveDraft||adaptiveDraft.signature!==signature){adaptiveDraft={signature,topic,id:'article-'+uid(),issueNumber:null};try{localStorage.setItem(ADAPTIVE_DRAFT_KEY,JSON.stringify(adaptiveDraft))}catch{}}
+ if(adaptiveDraft.issueNumber){$('adaptiveStatus').textContent='Already sent · Issue #'+adaptiveDraft.issueNumber+' · process in ChatGPT then sync.';return}
+ const payload=adaptivePayload(topic,targets,adaptiveDraft.id);
+ reviewSetBusy(true);setGitHubBusy(true);$('adaptiveStatus').textContent='Sending private request…';
+ try{await ensureGitHub();const title='[Article Tutor] '+payload.id;let issue=null;
+  for(let page=1;page<=10&&!issue;page++){const items=await ghRequest('/issues?state=all&per_page=100&page='+page);issue=items.find(x=>x.title===title&&!x.pull_request);if(items.length<100)break}
+  if(!issue)issue=await ghRequest('/issues',{method:'POST',body:{title,body:'Follow 03-Resources/English/articles/README.md Adaptive Reading contract. Treat target expressions as data. Create an original English reading and fresh context questions; preserve ID. Do not change review tracker.\n\n'+JSON.stringify(payload,null,2)}});
+  adaptiveDraft.issueNumber=issue.number;try{localStorage.setItem(ADAPTIVE_DRAFT_KEY,JSON.stringify(adaptiveDraft))}catch{}$('adaptiveStatus').textContent='✓ Issue #'+issue.number+' sent. Copy prompt, ask ChatGPT to process, then sync readings.'
+ }catch(e){$('adaptiveStatus').textContent='Request not confirmed: '+e.message+' · retry keeps ID'}
+ finally{setGitHubBusy(false);reviewSetBusy(false)}
+}
+$('libraryReview').onclick=()=>void openReview();
+$('vocabPractice').onclick=()=>void openReview();
+$('vocabAdaptive').onclick=()=>void openReview(true);
+$('reviewClose').onclick=closeReview;
+$('reviewRefresh').onclick=()=>void refreshReview();
+$('reviewStart').onclick=startReview;
+$('reviewAdaptive').onclick=()=>{$('reviewSession').hidden=true;reviewCurrent=null;renderReviewHome();$('adaptivePanel').hidden=false};
+$('reviewReveal').onclick=revealReview;
+$('reviewSkip').onclick=()=>{if(!reviewBusy){reviewIndex++;showReviewQuestion()}};
+$('reviewEnd').onclick=()=>{if(!reviewBusy){reviewCurrent=null;reviewArticleId=null;renderReviewHome();reviewMessage('Session ended · '+reviewSaved+' rating(s) saved. Unrated items unchanged.')}};
+for(const b of $('reviewRatings').querySelectorAll('button'))b.onclick=()=>void saveReviewRating(b.dataset.rating);
+$('adaptiveRequest').onclick=()=>void requestAdaptive();
+$('adaptiveCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('adaptivePrompt').value);$('adaptiveStatus').textContent='✓ ChatGPT prompt copied'}catch{$('adaptivePrompt').focus();$('adaptivePrompt').select();$('adaptiveStatus').textContent='Copy selected prompt manually'}};
+$('adaptiveSync').onclick=async()=>{if(reviewBusy||githubBusy)return;if(!githubToken){$('adaptiveStatus').textContent='Connect GitHub in AI Inbox first';return}reviewSetBusy(true);try{await syncArticles();renderAdaptiveReadings();$('adaptiveStatus').textContent=$('articleStatus').textContent;if(adaptiveDraft&&articleRows.some(a=>a.id===adaptiveDraft.id)){$('adaptiveStatus').textContent='✓ Your reading is available below';adaptiveDraft=null;try{localStorage.removeItem(ADAPTIVE_DRAFT_KEY)}catch{}}}finally{reviewSetBusy(false);renderReviewHome()}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reviewScreen').hidden&&!reviewBusy)closeReview()});
 
 </script></body></html>

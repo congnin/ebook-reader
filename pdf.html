@@ -1469,10 +1469,10 @@ function renderReviewHome(){
 }
 async function refreshReview(){
  if(reviewBusy||githubBusy||vocabTrackerLoading){reviewMessage('Another sync is running. Tap Refresh when it finishes.');return}
- reviewReady=false;reviewSetBusy(true);
- try{await loadArticleCache();if(!githubToken)throw Error('Connect GitHub in AI Inbox first');setGitHubBusy(true);await ensureGitHub();const file=await ghRequest(REVIEW_ENDPOINT);const t=articleJSON(file);reviewRows(t);reviewTracker=t;reviewReady=true;cacheReviewStatus(t);reviewMessage('Tracker loaded · '+(t.updated_at||'date unavailable'))}
+ reviewReady=false;reviewSetBusy(true);let ownsBusy=false;
+ try{await loadArticleCache();if(!githubToken)throw Error('Connect GitHub in AI Inbox first');if(githubBusy)throw Error('Another sync is running');setGitHubBusy(true);ownsBusy=true;await ensureGitHub();const file=await ghRequest(REVIEW_ENDPOINT);const t=articleJSON(file);reviewRows(t);reviewTracker=t;reviewReady=true;cacheReviewStatus(t);reviewMessage('Tracker loaded · '+(t.updated_at||'date unavailable'))}
  catch(e){reviewMessage('Review unavailable: '+e.message+' · no ratings saved')}
- finally{if(githubBusy)setGitHubBusy(false);reviewSetBusy(false);renderReviewHome()}
+ finally{if(ownsBusy)setGitHubBusy(false);reviewSetBusy(false);renderReviewHome()}
 }
 async function openReview(adaptive=false,articleId=null){
  if(reviewBusy)return;
@@ -1480,7 +1480,7 @@ async function openReview(adaptive=false,articleId=null){
  reviewArticleId=articleId;reviewTracker=null;reviewReady=false;reviewCurrent=null;reviewQueue=[];reviewIndex=0;reviewSaved=0;$('reviewScreen').hidden=false;$('reviewScreen').scrollTop=0;$('adaptivePanel').hidden=!adaptive;
  if(adaptiveDraft?.topic&&[...$('adaptiveTopic').options].some(o=>o.value===adaptiveDraft.topic))$('adaptiveTopic').value=adaptiveDraft.topic;
  $('adaptiveStatus').textContent=adaptiveDraft?.issueNumber?'Last request · Issue #'+adaptiveDraft.issueNumber+' · sync after processing':'';
- renderReviewHome();await refreshReview()
+ renderReviewHome();if(vocabTrackerLoading){reviewMessage('Waiting for review status sync…');for(let i=0;i<60&&vocabTrackerLoading&&!$('reviewScreen').hidden;i++)await new Promise(r=>setTimeout(r,100))}if(!$('reviewScreen').hidden)await refreshReview()
 }
 function closeReview(){if(reviewBusy)return;$('reviewScreen').hidden=true;reviewCurrent=null;reviewReady=false}
 function startReview(){
@@ -1489,7 +1489,7 @@ function startReview(){
 function showReviewQuestion(){
  if(reviewIndex>=reviewQueue.length){reviewCurrent=null;reviewMessage('Session complete · '+reviewSaved+' rating(s) saved to Second Brain.');reviewArticleId=null;renderReviewHome();return}
  reviewCurrent=reviewQueue[reviewIndex];reviewAnswered=null;reviewRevealed=false;const x=reviewCurrent,q=x.question,n=x.note;
- $('reviewHome').hidden=true;$('reviewSession').hidden=false;$('reviewStep').textContent=(reviewIndex+1)+' / '+reviewQueue.length+' · '+(q?'New-context practice':n?'Recall from saved vocabulary':'Self-recall (no saved explanation)')+' · '+x.r.status;
+ $('reviewHome').hidden=true;$('reviewSession').hidden=false;$('reviewStep').textContent=(reviewIndex+1)+' / '+reviewQueue.length+' · '+(q?'Prepared context practice':n?'Recall from saved vocabulary':'Self-recall (no saved explanation)')+' · '+x.r.status;
  $('reviewWord').textContent=x.r.expression;$('reviewContext').textContent=q?q.context:n?.en?.example||n?.context||'Recall the meaning and try to use this expression.';
  $('reviewSentence').value='';$('reviewAnswer').hidden=true;$('reviewReveal').hidden=false;$('reviewExplanation').textContent='';$('reviewChoices').replaceChildren();
  if(q)q.options.forEach((option,i)=>{const b=addVocabText($('reviewChoices'),'button','reviewChoice',String.fromCharCode(65+i)+'. '+option);b.type='button';b.onclick=()=>{if(reviewRevealed||reviewBusy)return;reviewAnswered=i;revealReview()}});
@@ -1512,14 +1512,14 @@ async function saveReviewRating(status){
   const check=articleJSON(await ghRequest(REVIEW_ENDPOINT)),verified=reviewRows(check).find(r=>normalizeWord(r.expression)===current.key);
   if(JSON.stringify(verified)!==JSON.stringify(updated))throw Error('Save could not be verified. Refresh tracker before retrying.');
   reviewTracker=check;cacheReviewStatus(check);reviewSaved++;reviewIndex++;reviewMessage('✓ Rating saved · '+current.r.expression+' → '+status)
- }catch(e){reviewMessage('Rating not confirmed: '+e.message);return}
+ }catch(e){reviewMessage('Rating not confirmed: '+e.message+' · Refresh if the connection failed after sending.');return}
  finally{setGitHubBusy(false);reviewSetBusy(false)}
  showReviewQuestion()
 }
 function adaptivePayload(topic,targets,id){return {schema_version:1,id,mode:'topic',url:null,text:null,topic:topic==='auto'?'A natural English practice reading on a suitable topic':topic==='other'?'An original short fictional story':topic,category:topic==='auto'?'auto':topic,output_language:'en',reading_style:'adaptive',target_expressions:targets}}
 async function requestAdaptive(){
  if(reviewBusy||githubBusy||!reviewReady||!reviewQueue.length)return;
- const targets=reviewQueue.map(x=>x.r.expression),topic=$('adaptiveTopic').value,signature=JSON.stringify([topic,targets]);
+ const targets=reviewQueue.map(x=>x.r.expression),topic=$('adaptiveTopic').value,signature=JSON.stringify([topic,targets]);if(targets.some(x=>typeof x!=='string'||!x.trim()||x.length>160)){$('adaptiveStatus').textContent='A target expression is too long. Choose a shorter expression in your tracker.';return}
  // Keep the same request ID through network uncertainty and reload. A new topic/target set creates a new request.
  if(!adaptiveDraft||adaptiveDraft.signature!==signature){adaptiveDraft={signature,topic,id:'article-'+uid(),issueNumber:null};try{localStorage.setItem(ADAPTIVE_DRAFT_KEY,JSON.stringify(adaptiveDraft))}catch{}}
  if(adaptiveDraft.issueNumber){$('adaptiveStatus').textContent='Already sent · Issue #'+adaptiveDraft.issueNumber+' · process in ChatGPT then sync.';return}
@@ -1536,9 +1536,9 @@ $('libraryReview').onclick=()=>void openReview();
 $('vocabPractice').onclick=()=>void openReview();
 $('vocabAdaptive').onclick=()=>void openReview(true);
 $('reviewClose').onclick=closeReview;
-$('reviewRefresh').onclick=()=>void refreshReview();
-$('reviewStart').onclick=startReview;
-$('reviewAdaptive').onclick=()=>{$('reviewSession').hidden=true;reviewCurrent=null;renderReviewHome();$('adaptivePanel').hidden=false};
+$('reviewRefresh').onclick=()=>{if(!reviewBusy&&(!$('reviewSession').hidden?confirm('End this session and refresh? Saved ratings are kept.'):true)){reviewCurrent=null;void refreshReview()}};
+$('reviewStart').onclick=()=>{if(!$('reviewSession').hidden&&!confirm('Restart this session? Saved ratings are kept.'))return;if(!$('reviewSession').hidden){reviewCurrent=null;renderReviewHome()}startReview()};
+$('reviewAdaptive').onclick=()=>{if(reviewBusy||(!$('reviewSession').hidden&&!confirm('End this session? Saved ratings are kept.')))return;$('reviewSession').hidden=true;reviewCurrent=null;renderReviewHome();$('adaptivePanel').hidden=false};
 $('reviewReveal').onclick=revealReview;
 $('reviewSkip').onclick=()=>{if(!reviewBusy){reviewIndex++;showReviewQuestion()}};
 $('reviewEnd').onclick=()=>{if(!reviewBusy){reviewCurrent=null;reviewArticleId=null;renderReviewHome();reviewMessage('Session ended · '+reviewSaved+' rating(s) saved. Unrated items unchanged.')}};

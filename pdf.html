@@ -161,7 +161,7 @@ import { resolveNoteKey, normalizeWord, hasBilingual, validResult, decodeResultF
 import { stageQueue, stageQuickUndo, stageInboxIds, stageIssueNumbers } from './data/repository.mjs?v=2';
 import { readBackupRaw, inspectBackupRaw, createMetadataBackup, verifyMetadataBackup } from './data/backup.mjs?v=1';
 import { stageMetadataMigration, readMigrationCheckpoint } from './data/indexed-metadata.mjs?v=1';
-import { ActiveMetadataRepository } from './data/active-metadata.mjs?v=1';
+import { ActiveMetadataRepository } from './data/active-metadata.mjs?v=2';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const $=id=>document.getElementById(id);
@@ -676,7 +676,7 @@ function updateNav(){
  $('pageSlider').max=String(doc.numPages);$('pageSlider').value=String(pageNum);const pageText=pageNum+' / '+doc.numPages;$('navLabel').textContent=pageText;$('counter').textContent=pageText;$('compactPage').textContent=pageText;
  $('navPrev').disabled=pageNum<=1;$('navNext').disabled=pageNum>=doc.numPages
 }
-async function turnPage(delta){if(!doc||rendering)return;const next=pageNum+delta;if(next<1||next>doc.numPages)return;hideNote();if(readingMode==='scroll'){scrollToReaderPage(next);return}pageNum=next;await render();window.scrollTo(0,0);document.querySelector('main').scrollLeft=0}
+async function turnPage(delta){if(!doc||rendering||cloudApplying||metadataSuspended)return;const next=pageNum+delta;if(next<1||next>doc.numPages)return;hideNote();if(readingMode==='scroll'){scrollToReaderPage(next);return}pageNum=next;await render();window.scrollTo(0,0);document.querySelector('main').scrollLeft=0}
 $('prev').onclick=()=>turnPage(-1);$('next').onclick=()=>turnPage(1);
 $('navPrev').onclick=()=>turnPage(-1);$('navNext').onclick=()=>turnPage(1);
 $('compactPage').onclick=async()=>{if(!doc||rendering||openingBook)return;const raw=prompt('Go to page (1–'+doc.numPages+')',String(pageNum));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n>doc.numPages){toast('Enter a valid page number');return}hideNote();if(readingMode==='scroll')scrollToReaderPage(n);else{pageNum=n;await render();window.scrollTo(0,0)}};
@@ -685,7 +685,7 @@ $('pageSlider').onchange=e=>{const n=Number(e.target.value);if(!doc||rendering)r
 $('minus').onclick=()=>setZoom(prefs.zoom-.15);$('plus').onclick=()=>setZoom(prefs.zoom+.15);
 // Mac/desktop: leave horizontal trackpad gestures to the browser; use native vertical scrolling, keyboard and navigation bar.
 function canNavigateReader(){
- return !!doc&&!rendering&&!openingBook&&$('libraryScreen').hidden&&$('aiScreen').hidden
+ return !!doc&&!rendering&&!openingBook&&!cloudApplying&&!metadataSuspended&&$('libraryScreen').hidden&&$('aiScreen').hidden
  &&$('vocabScreen').hidden&&$('reviewScreen').hidden&&$('articleScreen').hidden&&$('helpScreen').hidden&&$('readerSettings').hidden
  &&!$('compactMenu').open&&$('panel').style.display!=='block'&&!selectionDraft&&!captureSelection()
 }
@@ -1039,9 +1039,9 @@ function localCloudValues(localNotes,localInbox,localHistory){
  return out
 }
 function buildCloudState(localNotes,localInbox,localHistory,base=cloudState){
- const current=localCloudValues(localNotes,localInbox,localHistory),records={...base.records};
+ const current=localCloudValues(localNotes,localInbox,localHistory),prior=localCloudValues(notes,aiInbox.filter(x=>x.id),readingHistory),records={...base.records};
  for(const [key,item] of Object.entries(current)){const old=records[key];if(old&&equalCloud(old.value,item.value))continue;const at=old?Math.max(old.at+1,item.at):Math.max(0,item.at);records[key]={rev:cloudDevice+':'+uid(),at,ancestors:old?[old.rev,...old.ancestors].slice(0,24):[],value:JSON.parse(JSON.stringify(item.value))}}
- for(const [key,old] of Object.entries(records))if(old.value!==null&&!Object.hasOwn(current,key)){records[key]={rev:cloudDevice+':'+uid(),at:Math.max(Date.now(),old.at+1),ancestors:[old.rev,...old.ancestors].slice(0,24),value:null}}
+ for(const [key,old] of Object.entries(records))if(old.value!==null&&Object.hasOwn(prior,key)&&!Object.hasOwn(current,key)){records[key]={rev:cloudDevice+':'+uid(),at:Math.max(Date.now(),old.at+1),ancestors:[old.rev,...old.ancestors].slice(0,24),value:null}}
  return validateCloud({version:1,records,conflicts:base.conflicts})
 }
 async function commitCore(fields={},positions=[],extra={}){
@@ -1591,7 +1591,7 @@ $('dataBackupCheck').onclick=()=>{backupInvalidate();backupCheck();backupStatus(
 $('dataBackupRaw').onclick=()=>{try{backupDownload({format:'reading-space-recovery-v1',raw:metadataRepository.snapshot()},'reading-space-raw-recovery.json');backupStatus('Raw diagnostic export created. Not a restorable backup.') }catch(e){backupStatus('Export failed: '+e.message)}};
 $('dataBackupExport').onclick=async()=>{
  if(backupBusy)return;const generation=backupGeneration;backupBusy=true;$('dataBackupExport').disabled=true;
- try{const result=await createMetadataBackup(metadataRepository.snapshot());if(generation!==backupGeneration)return;backupDownload(result.backup,'reading-space-backup-'+new Date().toISOString().slice(0,10)+'.json');$('dataBackupReport').textContent=backupReportText(result.report);backupStatus(result.report.blockers.length?'Backup exported for diagnosis · integrity blockers prevent restore.':'Backup file created with SHA-256 checksum. Keep it private.')}
+ try{await metadataTail;await metadataRepository.assertCurrent();const result=await createMetadataBackup(metadataRepository.snapshot());if(generation!==backupGeneration)return;backupDownload(result.backup,'reading-space-backup-'+new Date().toISOString().slice(0,10)+'.json');$('dataBackupReport').textContent=backupReportText(result.report);backupStatus(result.report.blockers.length?'Backup exported for diagnosis · integrity blockers prevent restore.':'Backup file created with SHA-256 checksum. Keep it private.')}
  catch(e){backupStatus('Backup failed: '+e.message+' · use raw recovery for damaged data.')}finally{backupBusy=false;$('dataBackupExport').disabled=false}
 };
 $('dataBackupFile').onchange=async e=>{
@@ -1606,7 +1606,7 @@ $('dataBackupFile').onchange=async e=>{
 $('dataBackupRestore').onclick=async()=>{
  if(backupBusy||!backupSelected||githubBusy||cloudRunning||reviewBusy||openingBook||rendering)return;
  if(!confirm('Restore this verified backup into the empty local metadata store? No PDF files or remote data will be changed. Auto Cloud Sync will be disabled.'))return;
- try{metadataSuspended=true;await metadataTail;await metadataRepository.restoreEmpty(backupSelected.raw,backupExpected);clearTimeout(cloudTimer);cloudAuto=false;cloudReady=false;metadataRepository.failed=true;$('dataBackupRestore').disabled=true;backupStatus('Restore verified. Reloading…');location.reload()}
+ try{metadataSuspended=true;clearTimeout(cloudTimer);cloudAuto=false;$('autoCloud').checked=false;await metadataTail;await metadataRepository.restoreEmpty(backupSelected.raw,backupExpected);clearTimeout(cloudTimer);cloudAuto=false;cloudReady=false;metadataRepository.failed=true;$('dataBackupRestore').disabled=true;backupStatus('Restore verified. Reloading…');location.reload()}
  catch(e){metadataSuspended=false;if(/rollback failed/i.test(e.message)){metadataRepository.failed=true;cloudAuto=false;clearTimeout(cloudTimer)}backupStatus('Restore failed: '+e.message);$('dataBackupRestore').disabled=true}
 };
 $('dataBackupDialog').addEventListener('cancel',e=>{if(backupBusy)e.preventDefault()});

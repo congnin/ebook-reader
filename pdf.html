@@ -846,7 +846,7 @@ function updateNav(){
  $('pageSlider').max=String(doc.numPages);$('pageSlider').value=String(pageNum);const pageText=pageNum+' / '+doc.numPages;$('navLabel').textContent=pageText;$('counter').textContent=pageText;$('compactPage').textContent=pageText;
  $('navPrev').disabled=pageNum<=1;$('navNext').disabled=pageNum>=doc.numPages
 }
-async function turnPage(delta){if(!doc||rendering||cloudApplying||metadataSuspended)return;const next=pageNum+delta;if(next<1||next>doc.numPages)return;hideNote();if(readingMode==='scroll'){scrollToReaderPage(next);return}pageNum=next;await render();window.scrollTo(0,0);document.querySelector('main').scrollLeft=0}
+async function turnPage(delta){if(!doc||rendering||cloudApplying||metadataSuspended)return;const next=pageNum+delta;if(next<1||next>doc.numPages)return;hideNote();if(readingMode==='scroll'){scrollToReaderPage(next);return}const left=document.querySelector('main').scrollLeft;pageNum=next;await render();window.scrollTo(0,0);document.querySelector('main').scrollLeft=prefs.zoom>1?left:0}
 $('prev').onclick=()=>turnPage(-1);$('next').onclick=()=>turnPage(1);
 $('navPrev').onclick=()=>turnPage(-1);$('navNext').onclick=()=>turnPage(1);
 $('compactPage').onclick=async()=>{if(!doc||rendering||openingBook)return;const raw=prompt('Go to page (1–'+doc.numPages+')',String(pageNum));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n>doc.numPages){toast('Enter a valid page number');return}hideNote();if(readingMode==='scroll')scrollToReaderPage(n);else{pageNum=n;await render();window.scrollTo(0,0)}};
@@ -872,7 +872,7 @@ const pdfPanSurface=document.querySelector('main');
 let pdfPanGesture=null;
 let pdfPinch=null;
 function pinchPoint(touches){
- const [a,b]=touches;
+ const a=touches[0],b=touches[1];
  return {distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}
 }
 function resetPinch(){

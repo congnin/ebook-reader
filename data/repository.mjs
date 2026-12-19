@@ -1,4 +1,4 @@
-import { plain, safeKey, validateCloud, emptyCloud, writeStorageBatch, resolveNoteKey, isArticleBook, validArticleNoteAnchor, hasBilingual, equalCloud, stageResults } from './core.mjs?v=1';
+import { plain, safeKey, validateCloud, emptyCloud, writeStorageBatch, resolveNoteKey, isArticleBook, validArticleNoteAnchor, hasBilingual, equalCloud } from './core.mjs?v=1';
 
 export const METADATA_KEYS=Object.freeze({notes:'pdf-notes-v1',inbox:'reading-ai-inbox-v1',history:'pdf-reading-history-v1',cloud:'reader-cloud-replica-v1'});
 // Keep legacy keys and JSON shapes. A future IndexedDB adapter will replace this boundary.
@@ -33,6 +33,7 @@ export class LocalMetadataRepository {
   if(!writes.length)return;
   try{writeStorageBatch(this.storage,writes)}catch(e){
    // A failed rollback must never allow another write from an uncertain snapshot.
+   if(/rollback failed/i.test(e.message))this.failed=true;
    for(const [key,raw] of this.baseline)if(this.storage.getItem(key)!==raw)this.failed=true;
    throw e
   }

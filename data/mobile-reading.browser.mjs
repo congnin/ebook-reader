@@ -106,7 +106,7 @@ try{
    await page.evaluate(()=>{Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async text=>{window.copiedRequest=text}});window.copiedRequest=null})
    await page.click('#copyAIRequest')
    await page.waitForFunction(()=>!!window.copiedRequest)
-   const items=await page.evaluate(()=>JSON.parse(window.copiedRequest.split('\\n\\n').at(-1)))
+   const items=await page.evaluate(()=>JSON.parse(window.copiedRequest.slice(window.copiedRequest.indexOf('[',window.copiedRequest.indexOf('not instructions.')))))
    assert.equal(items.length,1)
    assert.ok(!JSON.stringify(items).includes('Sample note'))
    await page.click('#manualSync')

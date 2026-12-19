@@ -1,4 +1,4 @@
-import { canonical, equalCloud, normalizeWord, idKey } from './core.mjs?v=1';
+import { equalCloud, normalizeWord, idKey } from './core.mjs?v=1';
 import { METADATA_KEYS as K } from './repository.mjs?v=2';
 import { readBackupRaw, inspectBackupRaw } from './backup.mjs?v=1';
 
@@ -16,7 +16,7 @@ export function projectMetadata(raw){
  for(const [book,value] of Object.entries(history))stores.documents.push({key:book,value});
  for(const [book,items] of Object.entries(notes))for(const [key,value] of Object.entries(items))stores.annotations.push({key:idKey(book,key),book,noteKey:key,expression:normalizeWord(value.phrase),value});
  // Legacy missing IDs are intentionally not assigned during migration.
- inbox.forEach((value,ordinal)=>stores.aiRequests.push({key:idKey('inbox-ordinal',String(ordinal)),ordinal,...(value.id?{requestId:value.id}:{}),book:value.book,value}));
+ inbox.forEach((value,ordinal)=>stores.aiRequests.push({key:value.id?idKey('request',value.id):idKey('legacy-ordinal',String(ordinal)),ordinal,...(value.id?{requestId:value.id}:{}),book:value.book,value}));
  for(const [key,value] of Object.entries(raw))if(key.startsWith('pdf-position-'))stores.readingProgress.push({key:idKey('pdf',key.slice(13)),source:'pdf',value});
  for(const [id,value] of Object.entries(articlePositions))stores.readingProgress.push({key:idKey('article',id),source:'article',value});
  for(const [key,value] of Object.entries(cloud.records))stores.syncRecords.push({key,kind:JSON.parse(key)[0],deleted:value.value===null,value});
@@ -61,11 +61,11 @@ function readStores(db){
 function writeCheckpoint(db,projection,checkpoint){
  return new Promise((resolve,reject)=>{
   let tx;try{tx=db.transaction(STORES,'readwrite')}catch(e){reject(e);return}
-  let failure=null;const results={};const expected={...projection.stores,metadata:[...projection.stores.metadata,{key:'checkpoint',value:checkpoint}]};
+  let failure=null;const expected={...projection.stores,metadata:[...projection.stores.metadata,{key:'checkpoint',value:checkpoint}]};
   tx.oncomplete=()=>resolve();tx.onabort=()=>reject(failure||tx.error||Error('Migration transaction aborted'));tx.onerror=()=>{};
   try{
    for(const name of STORES){const store=tx.objectStore(name);store.clear();for(const row of expected[name])store.put(row);const req=store.getAll();
-    req.onsuccess=()=>{try{results[name]=req.result;assertRows(expected[name],req.result,name)}catch(e){failure=e;tx.abort()}}
+    req.onsuccess=()=>{try{assertRows(expected[name],req.result,name)}catch(e){failure=e;tx.abort()}}
    }
   }catch(e){failure=e;tx.abort()}
  })

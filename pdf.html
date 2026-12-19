@@ -152,7 +152,7 @@ body.note-open #articleScreen{overflow:hidden}
 <p class="aiSmall">Learning metadata only. Includes notes, highlights, AI requests, PDF and article positions, adaptive request draft, cloud revisions and deleted-record markers. PDF files, article content cache, review tracker, token and device settings are not included.</p>
 <div class="backupActions"><button id="dataBackupCheck" type="button">Check integrity</button><button id="dataBackupExport" type="button" class="backupPrimary">Export backup</button><button id="dataBackupRaw" type="button">Export raw recovery</button></div>
 <pre id="dataBackupReport" aria-live="polite"></pre>
-<hr><h3>Restore from backup</h3><p class="backupWarning">Restore only into an empty metadata store. Existing learning data, trash and deletion markers are never overwritten. Auto Cloud Sync is turned off after restore. Close other reader tabs first. Reopen original PDFs and sync articles separately. This check is local only; an older backup may differ from Second Brain. If cloud data is available, prefer Cloud Sync for recovery before using an older backup.</p>
+<hr><h3>IndexedDB migration · Test mode</h3><p class="aiSmall">Copy the current learning metadata into a separate transactional database, verify every record, and keep localStorage as the active store. Running again refreshes only the test copy.</p><div class="backupActions"><button id="dataMigrationStage" type="button">Test migration</button><button id="dataMigrationVerify" type="button">Verify test copy</button><button id="dataMigrationExport" type="button">Export test copy</button></div><pre id="dataMigrationReport" aria-live="polite">No migration checked yet.</pre><hr><h3>Restore from backup</h3><p class="backupWarning">Restore only into an empty metadata store. Existing learning data, trash and deletion markers are never overwritten. Auto Cloud Sync is turned off after restore. Close other reader tabs first. Reopen original PDFs and sync articles separately. This check is local only; an older backup may differ from Second Brain. If cloud data is available, prefer Cloud Sync for recovery before using an older backup.</p>
 <div class="backupActions"><label class="file" for="dataBackupFile">Choose backup JSON</label><input id="dataBackupFile" type="file" accept=".json,application/json"><button id="dataBackupRestore" type="button" disabled>Restore &amp; reload</button></div>
 <pre id="dataBackupPreview" aria-live="polite">No backup selected.</pre>
 <p id="dataBackupStatus" role="status" aria-live="polite"></p></dialog>
@@ -160,6 +160,7 @@ body.note-open #articleScreen{overflow:hidden}
 import { resolveNoteKey, normalizeWord, hasBilingual, validResult, decodeResultFile, emptyCloud, plain, safeKey, canonical, equalCloud, idKey, uid, validateCloud, mergeCloudRecords, encodeCloud, decodeCloud, isArticleBook, articleBook, validArticleNoteAnchor, articleNoteKey, stageResults } from './data/core.mjs?v=1';
 import { LocalMetadataRepository, stageQueue, stageQuickUndo, stageInboxIds, stageIssueNumbers } from './data/repository.mjs?v=2';
 import { readBackupRaw, inspectBackupRaw, createMetadataBackup, verifyMetadataBackup, restoreEmptyMetadata } from './data/backup.mjs?v=1';
+import { stageMetadataMigration, readMigrationCheckpoint } from './data/indexed-metadata.mjs?v=1';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const $=id=>document.getElementById(id);
@@ -1566,7 +1567,7 @@ function backupCheck(){
 function backupInvalidate(){backupGeneration++;backupSelected=null;backupExpected=null;$('dataBackupRestore').disabled=true;$('dataBackupFile').value='';$('dataBackupPreview').textContent='No backup selected.'}
 function openDataBackup(){
  if(backupBusy||githubBusy||cloudRunning||reviewBusy||openingBook||rendering){toast('Finish the current action first');return}
- hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;backupInvalidate();backupStatus('');$('dataBackupDialog').showModal();navReconcile();backupCheck()
+ hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;backupInvalidate();backupStatus('');$('dataBackupDialog').showModal();navReconcile();backupCheck();$('dataMigrationReport').textContent='Use Verify test copy to check a previous migration.'
 }
 $('libraryBackup').onclick=openDataBackup;$('cloudBackup').onclick=openDataBackup;
 $('dataBackupClose').onclick=()=>{if(!backupBusy)$('dataBackupDialog').close()};
@@ -1594,5 +1595,36 @@ $('dataBackupRestore').onclick=()=>{
  catch(e){if(/rollback failed/i.test(e.message)){metadataRepository.failed=true;cloudAuto=false;clearTimeout(cloudTimer)}backupStatus('Restore failed: '+e.message);$('dataBackupRestore').disabled=true}
 };
 $('dataBackupDialog').addEventListener('cancel',e=>{if(backupBusy)e.preventDefault()});
+
+
+/* Phase 4: isolated IndexedDB checkpoint, never a live-store switch. */
+function migrationReport(saved){
+ if(!saved)return 'No staged migration exists.';
+ const current=equalCloud(readBackupRaw(localStorage),saved.raw);
+ return 'IndexedDB checkpoint verified · '+saved.checkpoint.created_at+'\n'+(current?'Matches current localStorage exactly.':'Test copy is older or different from current localStorage. Run Test migration to refresh it.')+'\n\n'+backupReportText(saved.report)+'\n\nActive storage: localStorage (unchanged).'
+}
+async function migrationAction(action){
+ if(backupBusy||githubBusy||cloudRunning||reviewBusy||openingBook||rendering)return;
+ backupBusy=true;const generation=backupGeneration;
+ for(const id of ['dataMigrationStage','dataMigrationVerify','dataMigrationExport'])$(id).disabled=true;
+ $('dataMigrationReport').textContent='Checking IndexedDB…';
+ try{
+  let saved;
+  if(action==='stage'){metadataRepository.assertCurrent();saved=await stageMetadataMigration(localStorage)}
+  else saved=await readMigrationCheckpoint();
+  if(generation!==backupGeneration||!$('dataBackupDialog').open)return;
+  $('dataMigrationReport').textContent=migrationReport(saved);
+  if(action==='export'){
+   if(!saved)throw Error('No verified test copy to export');
+   const result=await createMetadataBackup(saved.raw);if(generation!==backupGeneration)return;
+   backupDownload(result.backup,'reading-space-indexeddb-checkpoint.json');
+   backupStatus('Verified test copy exported. This file is a snapshot, not a live backup.')
+  }
+ }catch(e){if(generation===backupGeneration)$('dataMigrationReport').textContent='Migration check failed: '+e.message+'\nActive storage was not migrated or overwritten.'}
+ finally{backupBusy=false;for(const id of ['dataMigrationStage','dataMigrationVerify','dataMigrationExport'])$(id).disabled=false}
+}
+$('dataMigrationStage').onclick=()=>migrationAction('stage');
+$('dataMigrationVerify').onclick=()=>migrationAction('verify');
+$('dataMigrationExport').onclick=()=>migrationAction('export');
 
 </script></body></html>

@@ -171,7 +171,7 @@ import { stageMetadataMigration, readMigrationCheckpoint } from './data/indexed-
 import { ActiveMetadataRepository } from './data/active-metadata.mjs?v=2';
 import { createCloudReader, syncCloudSnapshot } from './data/cloud-sync.mjs?v=2';
 import { conflictOverview, resolveNoteConflict, pendingCloudCount } from './data/cloud-conflicts.mjs?v=1';
-import { readSyncRuntime, saveSyncRuntime, retryDecision, syncGate, retryHint } from './data/cloud-runtime.mjs?v=1';
+import { readSyncRuntime, saveSyncRuntime, retryDecision, syncGate, retryHint } from './data/cloud-runtime.mjs?v=2';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const $=id=>document.getElementById(id);
@@ -1117,7 +1117,7 @@ async function runCloud(manual,enableAuto=manual){
  if(gate==='disconnected'){if(manual){$('inbox').click();showConnection();aiStatus('Connect GitHub first. Cloud Sync needs Contents: Read and write.')}return}
  if(gate==='offline'){cloudStatus('offline · local data retained');return}
  if(gate==='disabled'||gate==='blocked')return;
- if(gate==='backoff'){cloudStatus('retry scheduled · '+new Date(cloudRuntime.retryAt).toLocaleTimeString());scheduleCloud(0);return}
+ if(gate==='backoff'){cloudStatus('retry allowed after '+new Date(cloudRuntime.retryAt).toLocaleTimeString());scheduleCloud(0);return}
  if(githubBusy||syncCenterResolving||!cloudSafe()){if(manual)cloudStatus('finish the current action, then retry');else scheduleCloud();return}
  clearTimeout(cloudTimer);cloudTimer=null;cloudRunning=true;setGitHubBusy(true);cloudStatus('syncing notes and progress…');
  try{
@@ -1134,7 +1134,7 @@ async function runCloud(manual,enableAuto=manual){
   const latest=await captureCloud();let finalState=mergeCloud(latest,merged);
   if(!cloudSafe()){markCloudPending();resetCloudRetry();addSyncHistory('Cloud checked · local restore deferred');cloudStatus('cloud checked · local restore deferred; retry when reading action ends');scheduleCloud();return}
   if(!equalCloud(cloudState,finalState))finalState=await applyCloud(finalState);
-  const moreChanges=!equalCloud(finalState,merged);
+  const moreChanges=!equalCloud(cloudState,merged);
   cloudLast=Date.now();cloudRuntime.lastSuccess=cloudLast;cloudRuntime.pending=moreChanges;resetCloudRetry();if(enableAuto){cloudAuto=true;localStorage.setItem(CLOUD_AUTO,'1');$('autoCloud').checked=true}
   const count=Object.values(finalState.records).filter(r=>r.value!==null).length,conflicts=conflictOverview(finalState).pending.length;
   addSyncHistory(wrote?'Uploaded snapshot · '+changedRecords+' record changes':'Checked cloud · no upload');

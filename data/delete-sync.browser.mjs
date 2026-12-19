@@ -154,4 +154,46 @@ try{
  await c.waitForSelector('#libraryScreen:not([hidden])')
  await openPdf(c);await verify(c,words)
  console.log('PASS TC11 verified checksum, restored into empty browser, re-linked PDF, all highlights and inbox intact')
+ await a.click('#compactMenu summary');await a.click('[data-proxy="openSyncCenter"]')
+ await a.uncheck('#syncCenterAuto');await a.click('#syncCenterClose')
+ for(const [p,value] of [[a,'Version A'],[b,'Version B']]){
+  await p.click('#page .highlight[title$="sample"]')
+  await p.click('#noteOptions');await p.click('#editNote')
+  await p.fill('#meaning',value);await p.click('#save')
+  await p.waitForSelector('#panel',{state:'hidden'})
+ }
+ await sync(a);await sync(b)
+ await b.click('#compactMenu summary');await b.click('[data-proxy="openSyncCenter"]')
+ const versions=await b.innerText('#syncCenterConflicts')
+ assert.ok(versions.includes('Version A')&&versions.includes('Version B'))
+ b.once('dialog',d=>d.accept())
+ await b.getByRole('button',{name:'Keep current'}).click()
+ await b.waitForSelector('#syncCenterConflicts button',{state:'detached'})
+ await b.click('#syncCenterClose')
+ await sync(b);await sync(a)
+ const chosen=[]
+ for(const p of [a,b]){
+  await p.click('#compactMenu summary');await p.click('[data-proxy="openSyncCenter"]')
+  const archive=await p.textContent('#syncCenterArchive')
+  assert.ok(archive.includes('Version A')&&archive.includes('Version B'))
+  assert.equal(await p.locator('#syncCenterConflicts button').count(),0)
+  await p.click('#syncCenterClose')
+  await p.click('#page .highlight[title$="sample"]')
+  chosen.push(await p.innerText('#notePreview'));await p.click('#close')
+ }
+ assert.equal(chosen[0],chosen[1]);assert.ok(['Version A','Version B'].includes(chosen[0]))
+ console.log('PASS TC08 concurrent edits resolved on both devices and originals archived')
+ await a.click('#compactSettings')
+ await a.selectOption('#readingModeSetting','scroll')
+ await a.click('#closeSettings')
+ await a.waitForSelector('.scrollSlot[data-page="2"] canvas')
+ await a.locator('.scrollSlot[data-page="2"]').evaluate(el=>el.scrollIntoView({block:'center'}))
+ await a.waitForFunction(()=>document.querySelector('#navLabel').textContent.startsWith('2 /'))
+ const getTop=()=>a.locator('.scrollSlot[data-page="2"]').evaluate(e=>e.getBoundingClientRect().top)
+ const before=await getTop()
+ for(let i=0;i<8;i++){
+  await a.click('#toolbarToggle')
+  assert.ok(Math.abs(await getTop()-before)<2)
+ }
+ console.log('PASS TC12 scroll and eight toolbar switches with same reading position')
 }finally{await browser.close();server.close()}

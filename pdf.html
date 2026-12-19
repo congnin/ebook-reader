@@ -162,6 +162,7 @@ import { stageQueue, stageQuickUndo, stageInboxIds, stageIssueNumbers } from './
 import { readBackupRaw, inspectBackupRaw, createMetadataBackup, verifyMetadataBackup } from './data/backup.mjs?v=1';
 import { stageMetadataMigration, readMigrationCheckpoint } from './data/indexed-metadata.mjs?v=1';
 import { ActiveMetadataRepository } from './data/active-metadata.mjs?v=2';
+import { createCloudReader, syncCloudSnapshot } from './data/cloud-sync.mjs?v=1';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const $=id=>document.getElementById(id);
@@ -516,18 +517,19 @@ try{githubToken=localStorage.getItem(TOKEN_LOCAL_KEY)||sessionStorage.getItem(TO
 function connectionUI(){const connected=!!githubToken;$('connectionState').textContent=connected?(githubVerified?'● Connected · second-brain':'● Token saved · verification pending'):'○ GitHub not connected';$('connectionState').dataset.connected=String(connected);$('connectionBtn').textContent=connected?'⚙ Connection':'⚙ Connect GitHub';$('disconnectGitHub').disabled=!connected}
 function showConnection(){ $('connectionPanel').hidden=false;$('connectionPanel').scrollIntoView({block:'nearest'});}
 function setGitHubBusy(value){githubBusy=value;for(const id of ['articleSync','articleSend','articleConnect'])$(id).disabled=value;syncInboxButtons();for(const id of ['openSync','manualSend','manualSync','connectGitHub','disconnectGitHub'])$(id).disabled=value||(id==='disconnectGitHub'&&!githubToken)}
-async function ghRequest(endpoint,{method='GET',body,allow404=false,token=githubToken}={}){
+async function ghRequest(endpoint,{method='GET',body,allow404=false,token=githubToken,conditional=false,etag=null}={}){
  if(!token)throw Error('Connect GitHub first.');
- const response=await fetch('https://api.github.com/repos/'+AI_REPO+endpoint,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?AbortSignal.timeout(25000):undefined});
- if(response.status===404&&allow404)return null;
+ const response=await fetch('https://api.github.com/repos/'+AI_REPO+endpoint,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(conditional&&etag?{'If-None-Match':etag}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?AbortSignal.timeout(25000):undefined});
+ if(conditional&&response.status===304)return {notModified:true};
+ if(response.status===404&&allow404)return conditional?{file:null}:null;
  if(!response.ok){if(response.status===401)throw Error('Token expired or invalid. Reconnect GitHub.');if(response.status===403)throw Error('GitHub denied access or rate limited. Check token permissions and try again.');if(response.status===404)throw Error('Private repository not accessible. Check selected repository and token permissions.');const error=Error('GitHub request failed (HTTP '+response.status+').');error.status=response.status;throw error}
- return response.json()
+ return conditional?{file:await response.json(),etag:response.headers.get('ETag')}:response.json()
 }
 async function verifyGitHub(token=githubToken){const repo=await ghRequest('',{token});if(repo.full_name?.toLowerCase()!==AI_REPO||repo.private!==true)throw Error('Expected the private second-brain repository. Refusing to send data.');await ghRequest('/issues?state=open&per_page=1',{token});await ghRequest('/contents',{token});githubVerified=true;connectionUI()}
 async function ensureGitHub(){if(!githubToken){showConnection();throw Error('Connect GitHub once before using direct send or sync.')}if(!githubVerified)await verifyGitHub()}
 $('connectionBtn').onclick=()=>{$('connectionPanel').hidden=!$('connectionPanel').hidden};
-$('connectGitHub').onclick=async()=>{if(githubBusy)return;const value=$('githubToken').value.trim();if(!value.startsWith('github_pat_')){aiStatus('Use a fine-grained GitHub token starting with github_pat_.');return}setGitHubBusy(true);try{await verifyGitHub(value);githubToken=value;$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY);if($('rememberToken').checked)localStorage.setItem(TOKEN_LOCAL_KEY,value);else sessionStorage.setItem(TOKEN_SESSION_KEY,value)}catch(e){aiStatus('Connected, but browser could not save token: '+e.message)}$('connectionPanel').hidden=true;connectionUI();aiStatus('✓ Connected. Translate All and Sync results are ready. Issue creation permission will be tested when sending.')}catch(e){githubVerified=false;aiStatus('Connection failed: '+e.message)}finally{setGitHubBusy(false);connectionUI();cloudNotify()}};
-$('disconnectGitHub').onclick=()=>{if(githubBusy)return;githubToken='';githubVerified=false;$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY)}catch{}connectionUI();aiStatus('Disconnected. Revoke the token in GitHub settings if no longer needed.')};
+$('connectGitHub').onclick=async()=>{if(githubBusy)return;const value=$('githubToken').value.trim();if(!value.startsWith('github_pat_')){aiStatus('Use a fine-grained GitHub token starting with github_pat_.');return}setGitHubBusy(true);try{await verifyGitHub(value);cloudReader.clear();githubToken=value;$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY);if($('rememberToken').checked)localStorage.setItem(TOKEN_LOCAL_KEY,value);else sessionStorage.setItem(TOKEN_SESSION_KEY,value)}catch(e){aiStatus('Connected, but browser could not save token: '+e.message)}$('connectionPanel').hidden=true;connectionUI();aiStatus('✓ Connected. Translate All and Sync results are ready. Issue creation permission will be tested when sending.')}catch(e){githubVerified=false;aiStatus('Connection failed: '+e.message)}finally{setGitHubBusy(false);connectionUI();cloudNotify()}};
+$('disconnectGitHub').onclick=()=>{if(githubBusy)return;cloudReader.clear();githubToken='';githubVerified=false;$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY)}catch{}connectionUI();aiStatus('Disconnected. Revoke the token in GitHub settings if no longer needed.')};
 function requestedIds(body){try{const i=body.indexOf('\n\n[');if(i<0)return [];const rows=JSON.parse(body.slice(i+2));return Array.isArray(rows)?rows.map(x=>x.id).filter(x=>typeof x==='string'):[]}catch{return []}}
 async function openRequestIds(){const ids=new Map();for(let page=1;page<=10;page++){const issues=await ghRequest('/issues?state=open&per_page=100&page='+page);for(const issue of issues){if(issue.pull_request||!issue.title?.startsWith('[Reading Tutor]'))continue;for(const id of requestedIds(issue.body||''))ids.set(id,issue.number)}if(issues.length<100)return ids}throw Error('Too many open issues to safely check duplicates. Use manual options.')}
 function resultPath(number){return RESULT_DIR+'/issue-'+number+'.json'}
@@ -1026,6 +1028,7 @@ document.addEventListener('pointerdown',e=>{for(const m of $('vocabList').queryS
 // Cloud metadata replication. Record-level merge, deletion tombstones and optimistic GitHub SHA writes.
 var cloudReady=false;
 const CLOUD_PATH='01-Projects/My-Reading-Space/cloud-state-v1.json';
+const cloudReader=createCloudReader(etag=>ghRequest('/contents/'+CLOUD_PATH,{allow404:true,conditional:true,etag}),decodeCloud);
 const CLOUD_DEVICE='reader-cloud-device-v1',CLOUD_AUTO='reader-cloud-auto-v1';
 let cloudDevice=uid(),cloudState=initialMetadata.cloud,cloudAuto=false,cloudTimer=null,cloudRunning=false,cloudApplying=false,cloudLast=0;
 try{cloudDevice=localStorage.getItem(CLOUD_DEVICE)||cloudDevice;localStorage.setItem(CLOUD_DEVICE,cloudDevice);cloudAuto=localStorage.getItem(CLOUD_AUTO)==='1';}catch(e){console.warn('Cloud local metadata unavailable',e)}
@@ -1083,13 +1086,11 @@ async function runCloud(manual){
   await metadataRepository.assertCurrent();
   await verifyGitHub();
   await indexCachedBooks();
-  let merged=null,remote=null;
-  for(let attempt=0;attempt<3;attempt++){
-   const file=await ghRequest('/contents/'+CLOUD_PATH,{allow404:true});remote=file?decodeCloud(file):emptyCloud();
-   const local=await captureCloud();merged=mergeCloud(local,remote);
-   if(equalCloud(merged,remote))break;
-   try{await metadataRepository.assertCurrent();await ghRequest('/contents/'+CLOUD_PATH,{method:'PUT',body:{message:'Sync My Reading Space metadata',content:encodeCloud(merged),...(file?{sha:file.sha}:{})}});break}catch(e){if([409,422].includes(e.status)&&attempt<2)continue;throw e}
-  }
+  const {merged,wrote,changedRecords}=await syncCloudSnapshot({
+   read:()=>cloudReader.read(),capture:captureCloud,merge:mergeCloud,
+   assertCurrent:()=>metadataRepository.assertCurrent(),
+   write:async(snapshot,sha)=>{try{await ghRequest('/contents/'+CLOUD_PATH,{method:'PUT',body:{message:'Sync My Reading Space metadata',content:encodeCloud(snapshot),...(sha?{sha}:{})}})}finally{cloudReader.clear()}}
+  });
   // Capture edits made during the network request before applying remote data.
   const latest=await captureCloud();let finalState=mergeCloud(latest,merged);
   if(!cloudSafe()){cloudStatus('saved to cloud · local restore deferred until reading action ends');if(cloudAuto||manual){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>runCloud(manual),9000)}return}
@@ -1097,9 +1098,9 @@ async function runCloud(manual){
   const moreChanges=!equalCloud(finalState,merged);
   cloudLast=Date.now();if(manual){cloudAuto=true;localStorage.setItem(CLOUD_AUTO,'1');$('autoCloud').checked=true}
   const count=Object.values(finalState.records).filter(r=>r.value!==null).length,conflicts=Object.keys(finalState.conflicts).length;
-  cloudStatus((moreChanges?'more local changes pending':'Synced '+new Date(cloudLast).toLocaleTimeString())+' · '+count+' records'+(conflicts?' · '+conflicts+' conflict backup(s)':'') ,moreChanges?'':'ok');
+  cloudStatus((moreChanges?'more local changes pending':'Synced '+new Date(cloudLast).toLocaleTimeString())+' · '+count+' records'+(wrote?' · '+changedRecords+' updated':' · no upload')+(conflicts?' · '+conflicts+' conflict backup(s)':'') ,moreChanges?'':'ok');
   if(moreChanges&&cloudAuto){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>runCloud(false),9000)}
- }catch(e){cloudStatus(e.message+' · check Contents: Read and write; local data retained','error')}
+ }catch(e){cloudReader.clear();cloudStatus(e.message+' · check Contents: Read and write; local data retained','error')}
  finally{cloudRunning=false;setGitHubBusy(false);$('cloudBtn').disabled=false;$('cloudBtn').textContent='☁ Cloud Sync'}
 }
 $('cloudBtn').onclick=()=>runCloud(true);

@@ -1,0 +1,14 @@
+// Run all pure-data suites with native ES modules and Web Crypto (Node 22+).
+import './core.test.mjs';
+import './repository.test.mjs';
+import './backup.test.mjs';
+import { runProjectionTests } from './indexed-metadata.test.mjs';
+import { runActiveProjectionTests } from './active-metadata.test.mjs';
+import { runCloudSyncTests } from './cloud-sync.test.mjs';
+import { runCloudConflictTests } from './cloud-conflicts.test.mjs';
+import { runCloudRuntimeTests } from './cloud-runtime.test.mjs';
+import { runPhase5RegressionTests } from './phase5-regression.test.mjs';
+console.log(runProjectionTests());
+console.log(runActiveProjectionTests());
+for(const run of [runCloudSyncTests,runCloudConflictTests,runCloudRuntimeTests,runPhase5RegressionTests])console.log(await run());
+console.log('All pure-data regression suites passed. Real IndexedDB/browser tests are separate.');

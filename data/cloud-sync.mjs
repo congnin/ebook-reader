@@ -1,5 +1,5 @@
 // Phase 5.2: compatible snapshot transport, record-level change planning and CAS retry.
-import { emptyCloud, equalCloud, validateCloud } from './core.mjs?v=1';
+import { emptyCloud, equalCloud, validateCloud } from './core.mjs?v=2';
 import { planCloudDelta, applyCloudDelta } from './cloud-delta.mjs?v=1';
 
 const copy = value => JSON.parse(JSON.stringify(value));

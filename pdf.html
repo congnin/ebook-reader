@@ -109,6 +109,10 @@ body.note-open #articleScreen{overflow:hidden}
 #flowBar,#flowNav{display:flex;align-items:center;justify-content:center;gap:6px;background:inherit;position:sticky;z-index:1;padding:9px 4px}
 #flowBar{top:0;border-bottom:1px solid #8884}#flowNav{bottom:0;border-top:1px solid #8884;gap:20px;padding-bottom:max(9px,env(safe-area-inset-bottom))}
 #flowView button{background:transparent;color:inherit;min-height:38px;padding:6px 10px}#flowView button:disabled{opacity:.4}
+#flowView{overflow-anchor:none;overscroll-behavior-x:none}
+#flowView.quiet #flowBar,#flowView.quiet #flowNav{visibility:hidden;pointer-events:none}
+.flowChunk{padding-bottom:.68em}
+.flowSource{position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;contain:strict;user-select:none}
 #flowText{touch-action:pan-y pinch-zoom;margin:auto;max-width:36em;padding:20px clamp(16px,5vw,38px) 42px;font-family:Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;min-height:calc(100dvh - 116px)}
 #flowText mark{background:#fbe18c;color:#242927;border-radius:3px;cursor:pointer}
 body[data-reader-theme="dark"] #flowView{background:#182127;color:#ebe8df}
@@ -125,7 +129,7 @@ main.pdf-touch-pan #page.zoomed,main.pdf-touch-pan .scrollPage{touch-action:none
  body.reader-active[data-toolbar="full"]>header{max-height:30vh;max-height:30dvh;overflow-y:auto;overscroll-behavior-y:contain;padding-block:8px;gap:6px}
 }
 @media(max-width:340px){#readingNav input[type=range]{width:48px}#readingNav #readerShortcut{padding-inline:7px}}
-</style></head><body><header><div id="compactBar"><button id="compactLibrary" type="button" aria-label="Open Library">← <span>Library</span></button><strong id="compactLibraryTitle">My Reading Space</strong><button id="compactPage" class="pdfCompact" type="button" aria-label="Jump to page">0 / 0</button><button id="compactQuick" class="pdfCompact" type="button" aria-label="Quick Add" aria-pressed="false">⚡</button><button id="compactSettings" class="pdfCompact" type="button" aria-label="Reading settings">Aa</button><details id="compactMenu"><summary aria-label="More actions">⋮</summary><div class="compactPopup"><button data-proxy="vocabBtn">📚 My Vocabulary</button><button data-proxy="articlesBtn">📰 Article Inbox / Sync</button><button data-proxy="inbox" id="compactInbox">🤖 AI Inbox</button><button data-proxy="cloudBtn">☁ Cloud Sync</button><button data-proxy="openSyncCenter">Sync Center</button><button data-proxy="export" class="pdfCompact">↓ Export Notes</button><button data-proxy="file">＋ Open PDF</button><button data-proxy="helpBtn">? Help</button></div></details></div><div class="brand"><button id="libraryBtn" type="button" aria-label="Open recent books">☰ Library</button><strong>📖 My Reading Space</strong></div><button id="vocabBtn" type="button" title="Vocabulary by book, chapter and page">📚 Vocabulary</button><button id="articlesBtn" type="button" title="Article Inbox and English reading library">📰 Articles</button><button id="cloudBtn" type="button" title="Sync reading data with private Second Brain">☁ Cloud Sync</button><button id="helpBtn" aria-label="Hướng dẫn sử dụng">? Help</button><label class="file">＋ Open PDF<input id="file" type="file" accept=".pdf,application/pdf"></label><div class="controls"><button id="prev" aria-label="Previous page">‹</button><span id="counter">0 / 0</span><button id="next" aria-label="Next page">›</button><button id="minus" aria-label="Zoom out">−</button><button id="fitWidth" title="Fit page to screen width" aria-pressed="true">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="toggleHighlights" aria-pressed="true">Highlight on</button><button id="quickMode" aria-pressed="false" title="Tap a word to save it">⚡ Quick Add off</button><button id="modeBtn" type="button" title="Switch reading mode">▣ Page</button><button id="settingsBtn" aria-label="Reading settings">⚙</button><button id="export">↓ Notes</button><button id="inbox">AI Inbox (0)</button></div><span id="cloudStatus" role="status" aria-live="polite">Cloud: not synced</span><span id="status">Your books stay on this device</span></header><button id="toolbarToggle" type="button" aria-label="Change toolbar display" title="Change toolbar mode" hidden>Pinned</button><aside id="readerSettings" hidden aria-label="Reading settings"><strong>Reading settings</strong><label>Auto cloud sync <input id="autoCloud" type="checkbox"></label><button id="openSyncCenter" type="button">☁ Sync Center</button> <button id="cloudBackup" type="button">Backup &amp; Restore</button><p class="aiSmall">Cloud Sync saves notes, highlights, AI Inbox and reading progress. PDF files, token and device settings stay local.</p><label>Quick Add <input id="quickModeSetting" type="checkbox"></label><label>Show highlights <input id="highlightSetting" type="checkbox"></label><label>Toolbar display <select id="toolbarDisplaySetting" aria-label="Toolbar display"><option value="full">Full</option><option value="compact">Compact · Scroll away</option><option value="sticky">Compact · Sticky</option><option value="hide">Immersive</option></select></label><p class="aiSmall">The floating toolbar button stays visible even when hidden.</p><label>Reading mode <select id="readingModeSetting" aria-label="Reading mode"><option value="scroll">↕ Continuous Scroll</option><option value="page">▣ Page Mode</option></select></label><label>Swipe to turn pages (Page & Reader modes) <input id="swipeSetting" type="checkbox"></label><div id="mobileReading"><button id="contentFit">Fit Content</button><button id="openFlow">Reader Mode</button></div><label>Page zoom <span><button id="settingsZoomOut" type="button">−</button> <button id="settingsZoomIn" type="button">＋</button></span></label><label>Theme <select id="readerTheme"><option value="light">Light</option><option value="dark">Dark surroundings</option></select></label><button id="resetWidth">Fit screen width</button> <button id="closeSettings">Done</button><p style="font-size:12px;color:#64748b;margin-bottom:0">Settings are saved on this device.</p></aside><section id="libraryScreen" hidden aria-label="My library"><div class="libraryHead"><div><h2>My Library</h2><p>Books and short English reads</p></div><button id="backToReading">Continue reading →</button></div><div id="libraryTabs" class="libraryTabs" aria-label="Library filter"><button data-library-filter="all" type="button" aria-pressed="true">All</button><button data-library-filter="books" type="button" aria-pressed="false">Books</button><button data-library-filter="articles" type="button" aria-pressed="false">Articles</button></div><div class="libraryActions"><label class="libraryOpen" for="file">＋ Open PDF</label><button id="libraryArticles" class="libraryOpen" type="button">＋ Add / Sync articles</button><button id="libraryReview" class="libraryOpen" type="button">Review &amp; Read</button><button id="librarySyncCenter" class="libraryOpen" type="button">☁ Sync Center</button><button id="libraryBackup" class="libraryOpen" type="button">Backup &amp; Restore</button></div><section id="libraryBooksSection"><h3>📚 Books</h3><div id="libraryList" aria-live="polite"></div></section><section id="libraryArticlesSection"><div class="libraryArticleHead"><h3>📰 Articles</h3><select id="libraryArticleCategory" aria-label="Article category"><option value="">All categories</option><option value="technology">Technology &amp; AI</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select></div><div id="libraryArticleList" aria-live="polite"></div></section><p class="libraryFoot">Cloud Sync restores PDF metadata. Sync Articles downloads reading content. PDFs stay on this device; article position and display settings are local.</p></section><section id="vocabScreen" hidden aria-label="Vocabulary by reading source and location">
+</style></head><body><header><div id="compactBar"><button id="compactLibrary" type="button" aria-label="Open Library">← <span>Library</span></button><strong id="compactLibraryTitle">My Reading Space</strong><button id="compactPage" class="pdfCompact" type="button" aria-label="Jump to page">0 / 0</button><button id="compactQuick" class="pdfCompact" type="button" aria-label="Quick Add" aria-pressed="false">⚡</button><button id="compactSettings" class="pdfCompact" type="button" aria-label="Reading settings">Aa</button><details id="compactMenu"><summary aria-label="More actions">⋮</summary><div class="compactPopup"><button data-proxy="vocabBtn">📚 My Vocabulary</button><button data-proxy="articlesBtn">📰 Article Inbox / Sync</button><button data-proxy="inbox" id="compactInbox">🤖 AI Inbox</button><button data-proxy="cloudBtn">☁ Cloud Sync</button><button data-proxy="openSyncCenter">Sync Center</button><button data-proxy="export" class="pdfCompact">↓ Export Notes</button><button data-proxy="file">＋ Open PDF</button><button data-proxy="helpBtn">? Help</button></div></details></div><div class="brand"><button id="libraryBtn" type="button" aria-label="Open recent books">☰ Library</button><strong>📖 My Reading Space</strong></div><button id="vocabBtn" type="button" title="Vocabulary by book, chapter and page">📚 Vocabulary</button><button id="articlesBtn" type="button" title="Article Inbox and English reading library">📰 Articles</button><button id="cloudBtn" type="button" title="Sync reading data with private Second Brain">☁ Cloud Sync</button><button id="helpBtn" aria-label="Hướng dẫn sử dụng">? Help</button><label class="file">＋ Open PDF<input id="file" type="file" accept=".pdf,application/pdf"></label><div class="controls"><button id="prev" aria-label="Previous page">‹</button><span id="counter">0 / 0</span><button id="next" aria-label="Next page">›</button><button id="minus" aria-label="Zoom out">−</button><button id="fitWidth" title="Fit page to screen width" aria-pressed="true">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="toggleHighlights" aria-pressed="true">Highlight on</button><button id="quickMode" aria-pressed="false" title="Tap a word to save it">⚡ Quick Add off</button><button id="modeBtn" type="button" title="Switch reading mode">▣ Page</button><button id="settingsBtn" aria-label="Reading settings">⚙</button><button id="export">↓ Notes</button><button id="inbox">AI Inbox (0)</button></div><span id="cloudStatus" role="status" aria-live="polite">Cloud: not synced</span><span id="status">Your books stay on this device</span></header><button id="toolbarToggle" type="button" aria-label="Change toolbar display" title="Change toolbar mode" hidden>Pinned</button><aside id="readerSettings" hidden aria-label="Reading settings"><strong>Reading settings</strong><label>Auto cloud sync <input id="autoCloud" type="checkbox"></label><button id="openSyncCenter" type="button">☁ Sync Center</button> <button id="cloudBackup" type="button">Backup &amp; Restore</button><p class="aiSmall">Cloud Sync saves notes, highlights, AI Inbox and reading progress. PDF files, token and device settings stay local.</p><label>Quick Add <input id="quickModeSetting" type="checkbox"></label><label>Show highlights <input id="highlightSetting" type="checkbox"></label><label>Toolbar display <select id="toolbarDisplaySetting" aria-label="Toolbar display"><option value="full">Full</option><option value="compact">Compact · Scroll away</option><option value="sticky">Compact · Sticky</option><option value="hide">Immersive</option></select></label><p class="aiSmall">The floating toolbar button stays visible even when hidden.</p><label>Reading mode <select id="readingModeSetting" aria-label="Reading mode"><option value="scroll">↕ Continuous Scroll</option><option value="page">▣ Page Mode</option></select></label><label>Swipe to turn pages (Page Mode) <input id="swipeSetting" type="checkbox"></label><div id="mobileReading"><button id="contentFit">Fit Content</button><button id="openFlow">Reader Mode</button></div><label>Page zoom <span><button id="settingsZoomOut" type="button">−</button> <button id="settingsZoomIn" type="button">＋</button></span></label><label>Theme <select id="readerTheme"><option value="light">Light</option><option value="dark">Dark surroundings</option></select></label><button id="resetWidth">Fit screen width</button> <button id="closeSettings">Done</button><p style="font-size:12px;color:#64748b;margin-bottom:0">Settings are saved on this device.</p></aside><section id="libraryScreen" hidden aria-label="My library"><div class="libraryHead"><div><h2>My Library</h2><p>Books and short English reads</p></div><button id="backToReading">Continue reading →</button></div><div id="libraryTabs" class="libraryTabs" aria-label="Library filter"><button data-library-filter="all" type="button" aria-pressed="true">All</button><button data-library-filter="books" type="button" aria-pressed="false">Books</button><button data-library-filter="articles" type="button" aria-pressed="false">Articles</button></div><div class="libraryActions"><label class="libraryOpen" for="file">＋ Open PDF</label><button id="libraryArticles" class="libraryOpen" type="button">＋ Add / Sync articles</button><button id="libraryReview" class="libraryOpen" type="button">Review &amp; Read</button><button id="librarySyncCenter" class="libraryOpen" type="button">☁ Sync Center</button><button id="libraryBackup" class="libraryOpen" type="button">Backup &amp; Restore</button></div><section id="libraryBooksSection"><h3>📚 Books</h3><div id="libraryList" aria-live="polite"></div></section><section id="libraryArticlesSection"><div class="libraryArticleHead"><h3>📰 Articles</h3><select id="libraryArticleCategory" aria-label="Article category"><option value="">All categories</option><option value="technology">Technology &amp; AI</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select></div><div id="libraryArticleList" aria-live="polite"></div></section><p class="libraryFoot">Cloud Sync restores PDF metadata. Sync Articles downloads reading content. PDFs stay on this device; article position and display settings are local.</p></section><section id="vocabScreen" hidden aria-label="Vocabulary by reading source and location">
  <div class="vocabWrap">
   <div class="vocabHead"><div><h2>📚 My Vocabulary</h2><p>Your English expressions across books and articles</p></div><button id="closeVocab" type="button">← Back</button></div>
   <div class="vocabSearchRow"><input id="vocabSearch" type="search" placeholder="Search expressions or context" aria-label="Search vocabulary" autocomplete="off"></div>
@@ -254,7 +258,7 @@ $('readerTheme').onchange=e=>changeReaderTheme(e.target.value);applyReaderTheme(
 function pdfToolbarOffset(){if(toolbarMode==='hide')return 0;const r=document.querySelector('header').getBoundingClientRect();return toolbarMode==='compact'?Math.max(0,Math.min(r.height,r.bottom)):r.height}
 
 try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');if(typeof saved.quickAdd==='boolean')prefs.quickAdd=saved.quickAdd;if(saved.noteLang==='vi'||saved.noteLang==='en')prefs.noteLang=saved.noteLang;if(typeof saved.highlights==='boolean')prefs.highlights=saved.highlights;if(typeof saved.swipe==='boolean')prefs.swipe=saved.swipe;if(Number.isFinite(saved.zoom))prefs.zoom=Math.max(.65,Math.min(3,saved.zoom))}catch{}
-function syncSettings(){document.body.classList.toggle('scroll-reader',readingMode==='scroll');syncToolbar();$('readingModeSetting').value=readingMode;$('modeBtn').textContent=readingMode==='scroll'?'↕ Scroll':'▣ Page';$('modeBtn').setAttribute('aria-pressed',String(readingMode==='scroll'));$('quickMode').textContent=prefs.quickAdd?'⚡ Quick Add on':'⚡ Quick Add off';$('quickMode').setAttribute('aria-pressed',String(prefs.quickAdd));$('quickModeSetting').checked=prefs.quickAdd;$('compactQuick').setAttribute('aria-pressed',String(prefs.quickAdd));$('compactQuick').title=prefs.quickAdd?'Quick Add on':'Quick Add off';const h=$('toggleHighlights');h.textContent=prefs.highlights?'Highlight on':'Highlight off';h.setAttribute('aria-pressed',String(prefs.highlights));$('highlightSetting').checked=prefs.highlights;$('swipeSetting').checked=prefs.swipe;$('fitWidth').setAttribute('aria-pressed',String(prefs.zoom===1));$('page').classList.toggle('zoomed',prefs.zoom>1.001)}
+function syncSettings(){document.body.classList.toggle('scroll-reader',readingMode==='scroll');syncToolbar();$('readingModeSetting').value=readingMode;$('modeBtn').textContent=readingMode==='scroll'?'↕ Scroll':'▣ Page';$('modeBtn').setAttribute('aria-pressed',String(readingMode==='scroll'));$('quickMode').textContent=prefs.quickAdd?'⚡ Quick Add on':'⚡ Quick Add off';$('quickMode').setAttribute('aria-pressed',String(prefs.quickAdd));$('quickModeSetting').checked=prefs.quickAdd;$('compactQuick').setAttribute('aria-pressed',String(prefs.quickAdd));$('compactQuick').title=prefs.quickAdd?'Quick Add on':'Quick Add off';const h=$('toggleHighlights');h.textContent=prefs.highlights?'Highlight on':'Highlight off';h.setAttribute('aria-pressed',String(prefs.highlights));$('highlightSetting').checked=prefs.highlights;$('swipeSetting').disabled=readingMode==='scroll';$('swipeSetting').checked=prefs.swipe;$('fitWidth').setAttribute('aria-pressed',String(prefs.zoom===1));$('page').classList.toggle('zoomed',prefs.zoom>1.001)}
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(prefs))}catch(e){console.warn('Settings not persisted',e)}syncSettings()}
 syncSettings();
 function setQuickMode(value){prefs.quickAdd=value;saveSettings();toast(value?'Quick Add on · Tap a word':'Quick Add off')}
@@ -278,7 +282,7 @@ async function setReadingMode(mode){
 $('readingModeSetting').onchange=e=>void setReadingMode(e.target.value);
 $('modeBtn').onclick=()=>void setReadingMode(readingMode==='scroll'?'page':'scroll');
 function refreshReaderHint(){
- $('hint').textContent=readingMode==='scroll'?'Scroll vertically to read continuously. Select text to save a note. Use ← → to jump pages.':'Swipe left/right on touchscreens, or use ← → / Space to turn pages. Select text to save a note.'
+ $('hint').textContent=readingMode==='scroll'?'Scroll vertically to read continuously. Select text to save a note. Use ← → to jump pages.':'Tap either side to turn pages or the center to toggle controls. Long-press text to select. Quick Add takes priority.'
 }
 async function setZoom(value){flushScrollPosition();prefs.zoom=Math.round(Math.max(.65,Math.min(3,value))*100)/100;saveSettings();if(doc)await render()}
 $('fitWidth').onclick=()=>setZoom(1);$('resetWidth').onclick=()=>setZoom(1);
@@ -453,7 +457,7 @@ async function importPdf(f,target,key){
   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;
   if(h?.total&&!h.metadataOnly&&h.total!==pdf.numPages){await pdf.destroy();throw Error('Page count differs. Select the original PDF.')}
   $('vocabScreen').hidden=true;showReader();
-  await openBook(buffer,h?.name||f.name,id,true,hash,pdf);
+  await openBook(buffer,h?.name||f.name,id,true,hash,pdf,!key);
   if(!target&&matches.length)toast('Already in Library · resumed '+bookName(id));
   if(key){openingBook=false;await openVocabPage(id,key)}
  }catch(err){$('status').textContent=err.message;toast(err.message)}
@@ -492,7 +496,7 @@ async function showLibrary(){if(openingBook||rendering)return;flushScrollPositio
  const menu=addVocabText(item,'button','bookOptions','⋮');menu.setAttribute('aria-label','Manage '+book.name);menu.onclick=()=>manageBook(book,local);
  if(book.total){const progress=document.createElement('span');progress.className='bookProgress';const bar=document.createElement('i');bar.style.width=Math.min(100,Math.max(0,book.page/book.total*100))+'%';progress.append(bar);info.append(progress)}const arrow=document.createElement('span');arrow.className='bookArrow';arrow.textContent='›';row.append(icon,info,arrow);row.onclick=async()=>{if(openingBook)return;
  if(!local){locatePdf(book.id);return}
- if(doc&&fileId===book.id){showReader();await render();return}
+ if(doc&&fileId===book.id){showReader();await render();if(flowState()?.active)await openFlow();return}
  openingBook=true;row.disabled=true;try{const saved=await retrieveBook(book.id);if(!saved)throw Error('Book not found on this device');showReader();await openBook(saved.buffer,saved.name,book.id,false);if(readingMode==='page')window.scrollTo(0,0)}catch(e){console.error(e);toast('Could not open book: '+e.message)}finally{openingBook=false;row.disabled=false}};if(book===group[0]){
   list.append(item);
   if(group.length>1){
@@ -507,13 +511,15 @@ async function showLibrary(){if(openingBook||rendering)return;flushScrollPositio
 }
 $('libraryBtn').onclick=()=>{if(!$('libraryScreen').hidden){if(doc){showReader();render()}return}showLibrary()};
 $('backToReading').onclick=()=>{showReader();render()};
-async function openBook(buffer,name,id,shouldStore,hash,prepared){
+async function openBook(buffer,name,id,shouldStore,hash,prepared,resume=true){
  hash=hash||await fingerprint(buffer);
  if(readingHistory[id]?.sha256&&readingHistory[id].sha256!==hash)throw Error('PDF does not match this library entry');
  const pdf=prepared||await pdfjsLib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;
  $('status').textContent='Opening…';let stored=true;if(shouldStore){try{await storeBook(id,buffer,name);await storeBook('__last__',new ArrayBuffer(0),id);if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){stored=false;console.warn('PDF cache failed',e)}}doc=pdf;fileId=id;
  currentBookFingerprint=hash;
- name=readingHistory[id]?.name||name;currentBookName=name;vocabChapterCache.delete(id);pageNum=Math.max(1,Math.min(doc.numPages,metadataRepository.position(id)||readingHistory[id]?.page||1));if(readingMode==='scroll')pageNum=resumeScrollPage(rawScrollAnchor(id),pageNum,readingHistory[id]?.progressAt??0,doc.numPages);refreshReaderHint();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;updateNav();await render();await recordReading(true);}
+ name=readingHistory[id]?.name||name;currentBookName=name;vocabChapterCache.delete(id);pageNum=Math.max(1,Math.min(doc.numPages,metadataRepository.position(id)||readingHistory[id]?.page||1));if(readingMode==='scroll')pageNum=resumeScrollPage(rawScrollAnchor(id),pageNum,readingHistory[id]?.progressAt??0,doc.numPages);const savedFlow=resume&&flowState();
+ if(savedFlow?.active)pageNum=resumeScrollPage({...savedFlow,offset:0},pageNum,readingHistory[id]?.progressAt??0,doc.numPages);
+ refreshReaderHint();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;updateNav();await render();await recordReading(true);if(savedFlow?.active)await openFlow();}
 let lookupSeq=0,selectedContext='',aiInbox=initialMetadata.inbox,selectionDraft=null,selectionTimer,toastTimer;
 function updateInbox(){ $('inbox').textContent='AI Inbox ('+aiInbox.length+')';$('compactInbox').textContent='🤖 AI Inbox ('+aiInbox.length+')'}
 async function persistInbox(next){const expected=aiInbox;if(next===expected)return;await enqueueMetadata(async()=>{if(aiInbox!==expected)throw Error('Inbox changed; retry');await commitCore({inbox:next})});updateInbox();cloudNotify()}
@@ -630,18 +636,17 @@ function viewSavedNote(book,key,edit=false){
 function hideNote(){activeArticleDraft=null;noteSource=null;lookupSeq++;$('panel').style.display='none';$('panel').setAttribute('aria-hidden','true');$('noteBackdrop').hidden=true;document.body.classList.remove('note-open');if(document.activeElement&&$('panel').contains(document.activeElement))document.activeElement.blur();window.getSelection()?.removeAllRanges()}
 
 // The source layer remains in the DOM so highlights always use original PDF coordinates.
-let flowModel=null,flowBusy=false,flowFont=20,flowSpacing=1.6;
+let flowBusy=false,flowFont=20,flowSpacing=1.6;
 try{const config=JSON.parse(localStorage.getItem('pdf-flow-style')||'{}');if(config.size>=14&&config.size<=36)flowFont=Number(config.size);if([1.35,1.6,1.9].includes(config.spacing))flowSpacing=config.spacing}catch{}
 function activePdfRoot(){return readingMode==='scroll'?scrollSlots[pageNum-1]?.querySelector('.scrollPage'):$('page')}
 function styleFlow(){
- const view=$('flowView'),body=$('flowText'),ratio=view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight);
+ const body=$('flowText'),anchor=flowAnchor();
  body.style.fontSize=flowFont+'px';body.style.lineHeight=flowSpacing;$('flowSpace').textContent='↕ '+flowSpacing;
- view.scrollTop=ratio*Math.max(0,view.scrollHeight-view.clientHeight);
+ if(anchor){placeFlow(anchor);trackFlow()}
  try{localStorage.setItem('pdf-flow-style',JSON.stringify({size:flowFont,spacing:flowSpacing}))}catch{}
 }
-function paintFlow(){
- const body=$('flowText'),marks=[],{text,root,page}=flowModel;
- const top=$('flowView').scrollTop;
+function paintFlow(flowModel){
+ const marks=[],{text,root,page,body}=flowModel;
  if(prefs.highlights)for(const [key,n] of Object.entries(bookNotes())){
   if(n.page!==page)continue;
   const match=matchingRange(flowModel,n,root);if(match)marks.push({...match,n,key})
@@ -653,20 +658,17 @@ function paintFlow(){
   mark.onclick=()=>{if(captureSelection())return;rects=n.rects||[];selectedContext=n.context||'';showNote(n.phrase,n,key,page)};
   body.append(mark);offset=end
  }
- body.append(text.slice(offset));$('flowView').scrollTop=top
+ body.append(text.slice(offset))
 }
 function flowSelection(sel){
- const body=$('flowText');
- if(!flowModel||flowBusy||!body.contains(sel.anchorNode)||!body.contains(sel.focusNode))return null;
+ const flowModel=chunks.find(m=>m.text&&m.body.contains(sel.anchorNode)&&m.body.contains(sel.focusNode));
+ if(!flowModel)return null;
+ const body=flowModel.body;
  const r=sel.getRangeAt(0),prefix=document.createRange();prefix.selectNodeContents(body);prefix.setEnd(r.startContainer,r.startOffset);
  const raw=r.toString(),phrase=raw.trim();if(!phrase)return null;
  const start=prefix.toString().length+raw.indexOf(phrase),end=start+phrase.length;
  const boxes=originalRects(flowModel,start,end,flowModel.root);if(!boxes.length)return null;
  return {book:fileId,page:flowModel.page,phrase,rects:boxes,context:flowModel.text.slice(Math.max(0,start-100),end+100),bounds:r.getBoundingClientRect()}
-}
-let flowGeneration=0;
-function closeFlow(){
- flowGeneration++;hideSelectionMenu(true);$('flowView').hidden=true;flowModel=null;$('flowText').replaceChildren();syncPdfPanMode();navSchedule()
 }
 // Only skip a page if the rendered canvas is actually white. Textless illustrations
 // and scanned pages must remain accessible, even when no text layer is available.
@@ -681,38 +683,182 @@ function blankPdfCanvas(canvas){
   return true
  }catch{return false}
 }
-function showFlowFallback(canvas,blank){
- const body=$('flowText');body.replaceChildren();
- if(blank||!canvas?.width){
-  const label=document.createElement('p');label.textContent=blank?'Trang trống':'Không tải được trang. Nhấn ← PDF để xem bản gốc.';
-  label.style.cssText='text-align:center;margin:20vh auto;font:16px system-ui;opacity:.75';body.append(label);return
+// Keep just the visible pages and a small buffer. Each chunk owns a hidden,
+// measurable PDF text layer so note coordinates survive PDF canvas eviction.
+const flowView=$('flowView'),flowText=$('flowText'),chunks=[];
+let flowGeneration=0,lastFlowAnchor=null,flowFrame=0,flowWrite=0,flowWidth=0,loadingEdges=false;
+const flowKey=()=> 'pdf-flow-v2:'+fileId;
+function flowState(){
+ try{
+  const s=JSON.parse(localStorage.getItem(flowKey()));
+  return s?.hash===currentBookFingerprint?s:null
+ }catch{return null}
+}
+function saveFlow(active){
+ if(!lastFlowAnchor)return;
+ try{localStorage.setItem(flowKey(),JSON.stringify({...lastFlowAnchor,active,hash:currentBookFingerprint,at:Date.now(),
+  basePage:metadataRepository.position(fileId)||readingHistory[fileId]?.page||1,
+  baseProgressAt:readingHistory[fileId]?.progressAt??0}))}catch{}
+}
+function flowLine(){return $('flowBar').offsetHeight+20}
+// Character offsets count text inside marks as well as ordinary text nodes.
+function glyphBox(body,index){
+ const walk=document.createTreeWalker(body,NodeFilter.SHOW_TEXT);
+ for(let node;node=walk.nextNode();){
+  if(index<node.length){
+   const range=document.createRange();range.setStart(node,index);range.setEnd(node,index+1);
+   return range.getBoundingClientRect()
+  }
+  index-=node.length
  }
- const copy=document.createElement('canvas');
- copy.width=canvas.width;copy.height=canvas.height;copy.setAttribute('role','img');copy.setAttribute('aria-label','PDF page '+pageNum);
- copy.style.cssText='width:100%;height:auto;background:white';copy.getContext('2d').drawImage(canvas,0,0);body.append(copy)
+ return body.getBoundingClientRect()
+}
+function flowAnchor(){
+ if(!chunks.length||flowView.hidden)return null;
+ const line=flowLine(),m=chunks.find(c=>c.body.getBoundingClientRect().bottom>line+1)||chunks[chunks.length-1];
+ const box=m.body.getBoundingClientRect();
+ if(!m.text)return {page:m.page,fraction:(line-box.top)/Math.max(1,box.height)};
+ let lo=0,hi=m.text.length-1;
+ while(lo<hi){
+  const mid=(lo+hi)>>1;
+  if(glyphBox(m.body,mid).bottom<=line)lo=mid+1;else hi=mid
+ }
+ return {page:m.page,index:lo,dy:glyphBox(m.body,lo).top-line}
+}
+function placeFlow(a){
+ const m=a&&chunks.find(c=>c.page===a.page);if(!m)return;
+ const box=m.body.getBoundingClientRect();
+ const y=m.text&&Number.isInteger(a.index)?glyphBox(m.body,Math.min(m.text.length-1,Math.max(0,a.index))).top-(a.dy||0):box.top+(a.fraction||0)*box.height;
+ flowView.scrollTop+=y-flowLine()
+}
+function trackFlow(force=false){
+ if(flowView.hidden||flowBusy||!chunks.length)return;
+ if(flowWidth!==flowView.clientWidth){flowWidth=flowView.clientWidth;placeFlow(lastFlowAnchor)}
+ const a=flowAnchor(),changed=a.page!==pageNum;
+ lastFlowAnchor=a;
+ if(changed)setCurrentPage(a.page);
+ $('flowCount').textContent=a.page+' / '+doc.numPages;
+ $('flowPrev').disabled=a.page===1;$('flowNext').disabled=a.page===doc.numPages;
+ if(force||changed||Date.now()-flowWrite>200){saveFlow(true);flowWrite=Date.now()}
+ if(!force)void fillFlow()
+}
+function disposeChunk(m){m.root.remove();m.body.remove()}
+function clearFlow(){
+ flowGeneration++;loadingEdges=false;
+ chunks.splice(0).forEach(disposeChunk);lastFlowAnchor=null
+}
+function closeFlow(){
+ if(flowView.hidden)return;
+ trackFlow(true);saveFlow(false);clearFlow();flowBusy=false;
+ hideSelectionMenu(true);flowView.hidden=true;syncPdfPanMode();navSchedule();
+ forgetScrollAnchor(fileId);void render();if(readingMode==='page')window.scrollTo(0,0)
+}
+async function readChunk(pdf,page,token){
+ const p=await pdf.getPage(page),text=await p.getTextContent();
+ if(token!==flowGeneration)return null;
+ const root=document.createElement('div'),body=document.createElement('div');
+ body.className='flowChunk';body.dataset.page=String(page);
+ if(page===pdf.numPages)body.style.minHeight='calc(100vh - 112px)';
+ const natural=p.getViewport({scale:1}),scale=800/natural.width,v=p.getViewport({scale});
+ if(text.items.some(i=>i.str?.trim())){
+  root.className='flowSource';root.setAttribute('aria-hidden','true');
+  root.style.width=v.width+'px';root.style.height=v.height+'px';
+  const layer=document.createElement('div');layer.className='textLayer';root.append(layer);document.body.append(root);
+  try{
+   populateText(layer,text,v,scale);
+   const model={...pageText(layer),page,root,body};paintFlow(model);return model
+  }catch(e){root.remove();throw e}
+ }
+ const canvas=document.createElement('canvas');
+ const viewport=p.getViewport({scale:Math.min(1440/natural.width,Math.sqrt(3000000/(natural.width*natural.height)))});
+ canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+ await p.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+ if(token!==flowGeneration)return null;
+ const blank=blankPdfCanvas(canvas);
+ if(blank)body.textContent='Trang trống';
+ else{
+  canvas.style.cssText='display:block;width:100%;height:auto;background:white';
+  canvas.setAttribute('role','img');canvas.setAttribute('aria-label','PDF page '+page);body.append(canvas)
+ }
+ return {root,body,page,blank}
+}
+async function nextChunk(n,dir,token){
+ const pdf=doc;
+ for(let count=0;n>=1&&n<=pdf.numPages;n+=dir,count++){
+  const m=await readChunk(pdf,n,token);
+  if(token!==flowGeneration){if(m)disposeChunk(m);return null}
+  if(!m.blank||count>=10||n+dir<1||n+dir>pdf.numPages)return m
+ }
+ return null
+}
+function attachChunk(m,dir){
+ if(dir>0){chunks.push(m);flowText.append(m.body)}
+ else{
+  const first=chunks[0].body,y=first.getBoundingClientRect().top;
+  chunks.unshift(m);flowText.prepend(m.body);flowView.scrollTop+=first.getBoundingClientRect().top-y
+ }
+}
+async function fillFlow(){
+ if(loadingEdges||flowBusy||!chunks.length||flowView.hidden)return;
+ loadingEdges=true;
+ const token=flowGeneration;
+ try{
+  while(token===flowGeneration){
+   const h=flowView.clientHeight,first=chunks[0],last=chunks[chunks.length-1];
+   if(!h)break;
+   const top=first.body.getBoundingClientRect().top,bottom=last.body.getBoundingClientRect().bottom;
+   if(window.getSelection()?.isCollapsed&&!selectionDraft&&chunks.length>3){
+    if(first.body.getBoundingClientRect().bottom<-3*h){
+     const height=first.body.getBoundingClientRect().height,scroll=flowView.scrollTop;
+     disposeChunk(chunks.shift());flowView.scrollTop=scroll-height;continue
+    }
+    if(last.body.getBoundingClientRect().top>4*h){disposeChunk(chunks.pop());continue}
+   }
+   const dir=bottom<2.2*h&&last.page<doc.numPages?1:top>-1.2*h&&first.page>1?-1:0;
+   if(!dir)break;
+   const m=await nextChunk((dir>0?last:first).page+dir,dir,token);
+   if(!m||token!==flowGeneration){if(m)disposeChunk(m);break}
+   attachChunk(m,dir)
+  }
+ }catch(e){if(token===flowGeneration)toast('Reader Mode: '+e.message)}
+ finally{if(token===flowGeneration)loadingEdges=false}
 }
 async function openFlow(delta=0){
- if(flowBusy||rendering||openingBook||cloudApplying||metadataSuspended||!doc)return;
- if(pageNum+delta<1||pageNum+delta>doc.numPages)return;
- const generation=++flowGeneration,pdf=doc;
+ if(flowBusy||rendering||cloudApplying||metadataSuspended||!doc)return;
+ const state=flowState(),target=pageNum+delta;
+ if(target<1||target>doc.numPages)return;
+ const anchor=!delta&&state?.page===target?state:{page:target};
+ const adjacent=chunks[chunks.findIndex(c=>c.page===pageNum)+delta];
+ if(delta&&adjacent){
+  hideSelectionMenu(true);placeFlow({page:adjacent.page});trackFlow();return
+ }
+ const wasHidden=flowView.hidden;
  flowBusy=true;hideSelectionMenu(true);$('readerSettings').hidden=true;
+ const token=++flowGeneration,source=doc;loadingEdges=false;
  try{
-  for(let skipped=0;;skipped++){
-   const target=pageNum+delta;
-   if(delta)await turnPage(delta);
-   if(readingMode==='scroll')await ensureScrollPage(pageNum,scrollToken);
-   if(generation!==flowGeneration||doc!==pdf||pageNum!==target)return;
-   const root=activePdfRoot(),layer=root?.querySelector('.textLayer'),canvas=root?.querySelector('canvas');
-   const model=layer?pageText(layer):null,hasText=!!model?.text.trim();
-   const blank=!hasText&&blankPdfCanvas(canvas);
-   if(blank&&delta&&skipped<10&&pageNum+delta>=1&&pageNum+delta<=doc.numPages)continue;
-   flowModel=hasText?{...model,root,page:pageNum}:null;$('flowView').hidden=false;
-   $('flowCount').textContent=pageNum+' / '+doc.numPages;$('flowPrev').disabled=pageNum===1;$('flowNext').disabled=pageNum===doc.numPages;
-   for(const id of ['flowMinus','flowPlus','flowSpace'])$(id).hidden=!hasText;
-   if(hasText)paintFlow();else showFlowFallback(canvas,blank);
-   styleFlow();$('flowView').scrollTop=0;navSchedule();break
+  const m=await nextChunk(target,delta||1,token);
+  if(token!==flowGeneration||source!==doc||!m){if(m)disposeChunk(m);return}
+  chunks.splice(0).forEach(disposeChunk);lastFlowAnchor=null;
+  if(wasHidden)flowView.classList.remove('quiet');
+  flowView.hidden=false;flowView.scrollTop=0;flowWidth=flowView.clientWidth;
+  styleFlow();attachChunk(m,1);navSchedule();
+  const goal=m.page===target?anchor:{page:m.page};
+  // Supply enough trailing content before restoring a line near the page end.
+  while(token===flowGeneration){
+   placeFlow(goal);
+   const tail=chunks[chunks.length-1];
+   if(tail.page===doc.numPages||tail.body.getBoundingClientRect().bottom>flowView.clientHeight+20)break;
+   const next=await nextChunk(tail.page+1,1,token);
+   if(!next||token!==flowGeneration){if(next)disposeChunk(next);return}
+   attachChunk(next,1)
   }
- }catch(e){if(generation===flowGeneration){closeFlow();toast('Reader Mode: '+e.message)}}finally{flowBusy=false}
+ }catch(e){if(token===flowGeneration)toast('Reader Mode: '+e.message)}
+ finally{
+  if(token===flowGeneration){
+   flowBusy=false;
+   if(!flowView.hidden){trackFlow(true);void fillFlow()}
+  }
+ }
 }
 $('readerShortcut').onclick=()=>{
  if(rendering||openingBook||cloudApplying){toast('Please wait for the page to finish loading');return}
@@ -723,39 +869,40 @@ $('flowPrev').onclick=()=>openFlow(-1);$('flowNext').onclick=()=>openFlow(1);
 $('flowMinus').onclick=()=>{flowFont=Math.max(14,flowFont-2);styleFlow()};
 $('flowPlus').onclick=()=>{flowFont=Math.min(36,flowFont+2);styleFlow()};
 $('flowSpace').onclick=()=>{flowSpacing=flowSpacing===1.35?1.6:flowSpacing===1.6?1.9:1.35;styleFlow()};
-$('flowView').addEventListener('scroll',()=>{if(selectionDraft)scheduleSelection()},{passive:true});
-// Reader Mode uses its own page controls even when the underlying PDF scrolls.
-const flowText=$('flowText');
-let flowSwipe=null;
-function canSwipeFlow(){
- return prefs.swipe&&!flowBusy&&!$('flowView').hidden&&!visualPdfZoom()&&
-  !selectionDraft&&!captureSelection()&&$('panel').style.display!=='block';
+flowView.addEventListener('scroll',()=>{
+ if(selectionDraft)scheduleSelection();
+ if(!flowFrame)flowFrame=requestAnimationFrame(()=>{flowFrame=0;trackFlow()})
+},{passive:true});
+flowText.addEventListener('touchend',scheduleSelection,{passive:true});
+// Keep native selection, note taps, zoom and Quick Add ahead of navigation.
+function installReadingTap(surface,flow){
+ let start=null;
+ const allowed=()=>!visualPdfZoom()&&!selectionDraft&&window.getSelection()?.isCollapsed&&
+  (flow?!flowBusy&&!flowView.hidden&&$('panel').style.display!=='block':
+   readingMode==='page'&&prefs.zoom<=1.001&&!prefs.quickAdd&&canNavigateReader());
+ surface.addEventListener('pointerdown',e=>{
+  start=null;
+  if(!e.isPrimary||e.button!==0||(!flow&&e.pointerType==='mouse')||
+     e.target.closest('button,mark,.highlight,a,input')||!allowed())return;
+  start={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),page:pageNum}
+ },{passive:true});
+ surface.addEventListener('pointermove',e=>{
+  if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10)start=null
+ },{passive:true});
+ surface.addEventListener('pointercancel',()=>{start=null});
+ surface.addEventListener('pointerup',e=>{
+  const a=start;start=null;
+  if(!a||a.id!==e.pointerId||pageNum!==a.page||performance.now()-a.time>280||
+     Math.hypot(e.clientX-a.x,e.clientY-a.y)>10||!allowed())return;
+  const x=e.clientX/innerWidth;
+  if(x<.25||x>.75){if(!flow)void turnPage(x<.25?-1:1);return}
+  if(flow)flowView.classList.toggle('quiet');
+  else if(toolbarMode==='hide')setToolbarMode(beforeTapHide);
+  else{beforeTapHide=toolbarMode;setToolbarMode('hide')}
+ },{passive:true})
 }
-flowText.addEventListener('touchstart',e=>{
- flowSwipe=null;
- if(e.touches.length!==1||!canSwipeFlow())return;
- const t=e.touches[0];
- flowSwipe={id:t.identifier,x:t.clientX,y:t.clientY,time:performance.now(),generation:flowGeneration};
-},{passive:true});
-flowText.addEventListener('touchmove',e=>{
- if(!flowSwipe)return;
- const t=e.touches[0];
- if(e.touches.length!==1||captureSelection()||
-    (Math.abs(t.clientY-flowSwipe.y)>12&&Math.abs(t.clientY-flowSwipe.y)>Math.abs(t.clientX-flowSwipe.x)))flowSwipe=null;
-},{passive:true});
-flowText.addEventListener('touchcancel',()=>{flowSwipe=null},{passive:true});
-flowText.addEventListener('touchend',e=>{
- const start=flowSwipe;flowSwipe=null;
- const t=start&&[...e.changedTouches].find(t=>t.identifier===start.id);
- if(t&&!e.touches.length&&start.generation===flowGeneration&&performance.now()-start.time<=550&&canSwipeFlow()){
-  const dx=t.clientX-start.x,dy=t.clientY-start.y;
-  if(Math.abs(dx)>=65&&Math.abs(dx)>=1.5*Math.abs(dy)){
-   if(e.cancelable)e.preventDefault();
-   void openFlow(dx<0?1:-1);return;
-  }
- }
- scheduleSelection();
-},{passive:false});
+let beforeTapHide='compact';
+installReadingTap(flowText,true);installReadingTap($('page'),false);
 $('flowText').addEventListener('contextmenu',e=>{if(captureSelection()){e.preventDefault();scheduleSelection()}});
 $('contentFit').onclick=async()=>{
  if(!doc||rendering||openingBook)return;
@@ -774,7 +921,7 @@ $('contentFit').onclick=async()=>{
 };
 
 function drawHighlights(){
- if(!$('flowView').hidden&&flowModel&&!flowBusy)paintFlow();
+ if(!flowView.hidden&&!flowBusy&&window.getSelection()?.isCollapsed)for(const m of chunks)if(m.text)paintFlow(m);
  if(!$('articleScreen').hidden&&$('articleScreen').classList.contains('article-reading'))drawArticleMarks();
  document.querySelectorAll('.highlight').forEach(e=>e.remove());if(!doc||!prefs.highlights)return;
  const roots=readingMode==='scroll'?[...scrollRendered].map(n=>scrollSlots[n-1]?.querySelector('.scrollPage')).filter(Boolean):[$('page')];
@@ -785,9 +932,12 @@ function drawHighlights(){
  }
 }
 async function render(){if(!doc||!$('libraryScreen').hidden)return;if(rendering){renderPending=true;return}rendering=true;try{do{renderPending=false;if(readingMode==='scroll')await renderContinuous();else{clearContinuous();$('continuousPages').hidden=true;$('page').hidden=false;await renderPage()}}while(renderPending)}finally{rendering=false;updateNav();syncPdfPanMode()}}
+function populateText(layer,text,cssViewport,scale){
+ for(const item of text.items){if(!item.str)continue;const tx=pdfjsLib.Util.transform(cssViewport.transform,item.transform);const span=document.createElement('span');span.textContent=item.str;span.style.left=tx[4]+'px';span.style.top=(tx[5]-Math.hypot(tx[2],tx[3]))+'px';span.style.fontSize=Math.hypot(tx[2],tx[3])+'px';span.style.fontFamily=item.fontName||'sans-serif';layer.append(span);const measured=span.getBoundingClientRect().width;if(measured>0&&item.width>0)span.style.transform='scaleX('+(item.width*scale/measured)+')'}
+}
 async function renderPage(){if(!doc)return;hideSelectionMenu(true);const p=await doc.getPage(pageNum);const main=document.querySelector('main'),style=getComputedStyle(main);const available=Math.max(100,main.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));const natural=p.getViewport({scale:1});scale=available/natural.width*prefs.zoom;const outputScale=Math.min(devicePixelRatio||1,3);const viewport=p.getViewport({scale:scale*outputScale});const cssViewport=p.getViewport({scale});const canvas=$('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width=cssViewport.width+'px';canvas.style.height=cssViewport.height+'px';$('page').style.width=cssViewport.width+'px';$('page').style.height=cssViewport.height+'px';await p.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
 const layer=$('textLayer');layer.replaceChildren();layer.style.width=cssViewport.width+'px';layer.style.height=cssViewport.height+'px';
-const text=await p.getTextContent();for(const item of text.items){if(!item.str)continue;const tx=pdfjsLib.Util.transform(cssViewport.transform,item.transform);const span=document.createElement('span');span.textContent=item.str;span.style.left=tx[4]+'px';span.style.top=(tx[5]-Math.hypot(tx[2],tx[3]))+'px';span.style.fontSize=Math.hypot(tx[2],tx[3])+'px';span.style.fontFamily=item.fontName||'sans-serif';layer.append(span);const measured=span.getBoundingClientRect().width;if(measured>0&&item.width>0)span.style.transform='scaleX('+(item.width*scale/measured)+')'}
+const text=await p.getTextContent();populateText(layer,text,cssViewport,scale)
 $('counter').textContent=pageNum+' / '+doc.numPages;await recordReading();drawHighlights();updateNav()}
 
 // Continuous Scroll: light page placeholders, with canvas/text rendered only near viewport.
@@ -830,6 +980,7 @@ function placeScrollAnchor(anchor){
  if(Math.abs(top-window.scrollY)>.5)window.scrollTo({top,behavior:'auto'})
 }
 function flushScrollPosition(){
+ if(!flowView.hidden){trackFlow(true);return}
  if(readingMode!=='scroll'||!doc||rendering||openingBook||cloudApplying||metadataSuspended)return;
  const anchor=currentScrollAnchor();if(!anchor)return;
  setCurrentPage(anchor.page);rememberScrollAnchor(anchor,true)
@@ -882,12 +1033,7 @@ async function ensureScrollPage(n,token){
   await p.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
   if(token!==scrollToken||doc!==pdf||readingMode!=='scroll')return;
   const text=await p.getTextContent();
-  for(const item of text.items){
-   if(!item.str)continue;
-   const tx=pdfjsLib.Util.transform(css.transform,item.transform),span=document.createElement('span');
-   span.textContent=item.str;span.style.left=tx[4]+'px';span.style.top=(tx[5]-Math.hypot(tx[2],tx[3]))+'px';span.style.fontSize=Math.hypot(tx[2],tx[3])+'px';span.style.fontFamily=item.fontName||'sans-serif';layer.append(span);
-   const measured=span.getBoundingClientRect().width;if(measured>0&&item.width>0)span.style.transform='scaleX('+(item.width*zoom/measured)+')'
-  }
+  populateText(layer,text,css,zoom)
   if(token!==scrollToken)return;
   scrollRendered.add(n);
   if(Math.abs(n-pageNum)>2)unloadScrollPage(n);else drawHighlights()
@@ -1046,7 +1192,7 @@ readerPage.addEventListener('touchmove',e=>{if(e.touches.length!==1||captureSele
 readerPage.addEventListener('touchcancel',()=>{swipeStart=null},{passive:true});
 readerPage.addEventListener('touchend',e=>{const start=swipeStart;swipeStart=null;if(!start||readingMode!=='page'||!prefs.swipe||visualPdfZoom()||captureSelection()||selectionDraft||$('panel').style.display==='block')return;const t=[...e.changedTouches].find(t=>t.identifier===start.id);if(!t)return;const dx=t.clientX-start.x,dy=t.clientY-start.y,dt=performance.now()-start.time;if(dt>550||Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5)return;turnPage(dx<0?1:-1)},{passive:true});
 let resizeTimer,lastReaderWidth=document.querySelector('main').clientWidth;
-window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{const w=document.querySelector('main').clientWidth;if(w!==lastReaderWidth){lastReaderWidth=w;if(doc&&$('libraryScreen').hidden){if(!$('flowView').hidden)closeFlow();render()}}},180)});
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{const w=document.querySelector('main').clientWidth;if(w!==lastReaderWidth){lastReaderWidth=w;if(doc&&$('libraryScreen').hidden){if(!flowView.hidden){placeFlow(lastFlowAnchor);trackFlow()}else render()}}},180)});
 // Quick Add: only short, stationary taps on actual text; preserve long-press selection.
 let quickTap=null;
 function wordAtPoint(x,y){
@@ -1336,7 +1482,7 @@ async function openVocabPage(book,key,edit=false){
  openingBook=true;
  try{
   hideNote();hideSelectionMenu(true);if(!$('articleScreen').hidden){closeArticleReader();$('articleScreen').hidden=true}
-  if(book!==fileId||!doc){const cached=await retrieveBook(book);if(!cached){locatePdf(book,key);return}$('vocabScreen').hidden=true;showReader();await openBook(cached.buffer,cached.name,book,false)}
+  if(book!==fileId||!doc){const cached=await retrieveBook(book);if(!cached){locatePdf(book,key);return}$('vocabScreen').hidden=true;showReader();await openBook(cached.buffer,cached.name,book,false,null,null,false)}
   else{$('vocabScreen').hidden=true;showReader()}
   const target=Math.min(Math.max(1,n.page),doc.numPages);pageNum=target;await render();
   if(readingMode==='scroll'){const token=scrollToken;await Promise.all(Array.from({length:Math.min(doc.numPages,target+2)-Math.max(1,target-2)+1},(_,i)=>ensureScrollPage(Math.max(1,target-2)+i,token)));scrollToReaderPage(target)}

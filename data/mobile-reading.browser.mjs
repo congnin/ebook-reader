@@ -95,7 +95,7 @@ try{
   await page.waitForSelector('#flowView:not([hidden])')
   await page.click('#flowPlus')
   const selected=await page.evaluate(()=>{
-   const body=document.querySelector('#flowText'),text=body.firstChild
+   const body=document.querySelector('#flowText'),text=body.querySelector('.flowChunk[data-page="1"]').firstChild
    const range=document.createRange()
    range.setStart(text,0);range.setEnd(text,7)
    const sel=getSelection();sel.removeAllRanges();sel.addRange(range)
@@ -180,6 +180,25 @@ try{
   await page.click('#flowPrev');await atPage(1)
   await page.waitForSelector('#flowText mark')
   console.log(mode,'Reader Mode: skips two blanks both directions, preserves artwork, handles blank end page and restores highlights passed')
+  const second='.flowChunk[data-page="2"]'
+  await page.evaluate(()=>{const v=document.querySelector('#flowView');v.scrollTop=v.scrollHeight})
+  await page.waitForSelector(second)
+  await page.locator(second).evaluate(el=>{
+   const view=document.querySelector('#flowView')
+   view.scrollTop+=el.getBoundingClientRect().top+210
+  })
+  await atPage(2)
+  await page.waitForTimeout(350)
+  const y=await page.locator(second).evaluate(el=>el.getBoundingClientRect().top)
+  await page.reload()
+  await atPage(2)
+  await page.waitForSelector(second)
+  assert.ok(Math.abs(await page.locator(second).evaluate(el=>el.getBoundingClientRect().top)-y)<3)
+  await page.touchscreen.tap(190,350)
+  await page.waitForSelector('#flowView.quiet')
+  await page.touchscreen.tap(190,350)
+  await page.waitForSelector('#flowView:not(.quiet)')
+  console.log(mode,'continuous scroll, reload anchor and toolbar taps passed')
   await page.close()
  }
 }finally{await browser.close();server.close()}

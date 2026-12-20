@@ -199,6 +199,70 @@ try{
   await page.touchscreen.tap(190,350)
   await page.waitForSelector('#flowView:not(.quiet)')
   console.log(mode,'continuous scroll, reload anchor and toolbar taps passed')
+  // Mock all GitHub traffic. No credentials or real issue writes.
+  const requests=[]
+  let ready=false,checks=0
+  await page.route('https://api.github.com/**',async route=>{
+   const req=route.request(),u=new URL(req.url()),path=u.pathname.replace('/repos/congnin/second-brain','')
+   const reply=(obj,status=200)=>route.fulfill({status,json:obj,headers:{'Access-Control-Allow-Origin':'*'}})
+   if(!path)return reply({full_name:'congnin/second-brain',private:true})
+   if(path==='/contents')return reply([])
+   if(path==='/issues'&&req.method()==='POST'){
+    requests.push(req.postDataJSON());return reply({number:900+requests.length},201)
+   }
+   if(path==='/issues')return reply(requests.map((x,i)=>({...x,number:901+i})))
+   if(path.endsWith('/reading-tutor/issue-901.json')){
+    checks++;if(!ready)return reply({},404)
+    const body=requests[0].body,items=JSON.parse(body.slice(body.indexOf('\\n\\n[')+2))
+    const results=[{id:items[0].id,en:{meaning:'Inline meaning'},vi:{meaning:'đọc'}}]
+    return reply({encoding:'base64',content:Buffer.from(JSON.stringify({results})).toString('base64')})
+   }
+   return reply({},404)
+  })
+  await page.evaluate(()=>sessionStorage.setItem('reading-github-token-session-v1','mock-reader-test'))
+  await page.reload();await atPage(2)
+  const queueWord=async offset=>{
+   await page.locator(second).evaluate((el,offset)=>{
+    const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),range=document.createRange()
+    let text=walk.nextNode();while(text&&offset>=text.length){offset-=text.length;text=walk.nextNode()}
+    range.setStart(text,offset);range.setEnd(text,offset+7)
+    document.querySelector('#flowView').scrollTop+=range.getBoundingClientRect().top-105
+    const sel=getSelection();sel.removeAllRanges();sel.addRange(range)
+   },offset)
+   await page.click('#quickAdd')
+   await page.waitForSelector('#flowAI[data-state="send"]')
+  }
+  await queueWord(0)
+  const position=()=>page.locator(second).evaluate(el=>el.getBoundingClientRect().top)
+  const beforeAI=await position()
+  await page.click('#flowAI')
+  await page.waitForSelector('#flowAI[data-state="pending"]')
+  assert.equal(requests.length,1)
+  assert.ok(!requests[0].body.includes('Sample note'))
+  await page.click('#flowAI')
+  await page.waitForFunction(()=>document.querySelector('#flowAI').dataset.state==='pending')
+  assert.ok(checks>0)
+  assert.equal(requests.length,1)
+  assert.ok(!await page.isVisible('#aiScreen'))
+  assert.ok(Math.abs(await position()-beforeAI)<2)
+  await queueWord(8)
+  assert.equal(requests.length,1)
+  ready=true
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+  await page.waitForSelector(second+' mark.saved')
+  assert.equal(await page.innerText('#flowAI'),'Translate 1')
+  assert.equal(requests.length,1)
+  await page.click(second+' mark.saved')
+  assert.equal(await page.innerText('#notePreview'),'Inline meaning')
+  await page.click('#close')
+  await page.click('#flowExit')
+  await page.waitForSelector('#pdfAI[data-state="send"]')
+  assert.ok(await page.locator('#readingNav').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  await page.click('#pdfAI')
+  await page.waitForSelector('#pdfAI[data-state="pending"]')
+  assert.equal(requests.length,2)
+  assert.ok(!await page.isVisible('#aiScreen'))
+  console.log(mode,'inline translation, pending, auto-sync, mixed queue and PDF toolbar passed')
   await page.close()
  }
 }finally{await browser.close();server.close()}

@@ -686,7 +686,7 @@ function blankPdfCanvas(canvas){
 // Keep just the visible pages and a small buffer. Each chunk owns a hidden,
 // measurable PDF text layer so note coordinates survive PDF canvas eviction.
 const flowView=$('flowView'),flowText=$('flowText'),chunks=[];
-let flowGeneration=0,lastFlowAnchor=null,flowFrame=0,flowWrite=0,flowWidth=0,loadingEdges=false;
+let flowEntry=null,flowGeneration=0,lastFlowAnchor=null,flowFrame=0,flowWrite=0,flowWidth=0,loadingEdges=false;
 const flowKey=()=> 'pdf-flow-v2:'+fileId;
 function flowState(){
  try{
@@ -751,7 +751,10 @@ function closeFlow(){
  if(flowView.hidden)return;
  trackFlow(true);saveFlow(false);clearFlow();flowBusy=false;
  hideSelectionMenu(true);flowView.hidden=true;syncPdfPanMode();navSchedule();
- forgetScrollAnchor(fileId);void render();if(readingMode==='page')window.scrollTo(0,0)
+ if(flowEntry?.page===pageNum&&flowEntry.width===innerWidth){
+  window.scrollTo(flowEntry.x,flowEntry.y);flowEntry=null;return
+ }
+ flowEntry=null;forgetScrollAnchor(fileId);void render();if(readingMode==='page')window.scrollTo(0,0)
 }
 async function readChunk(pdf,page,token){
  const p=await pdf.getPage(page),text=await p.getTextContent();
@@ -839,7 +842,7 @@ async function openFlow(delta=0){
   const m=await nextChunk(target,delta||1,token);
   if(token!==flowGeneration||source!==doc||!m){if(m)disposeChunk(m);return}
   chunks.splice(0).forEach(disposeChunk);lastFlowAnchor=null;
-  if(wasHidden)flowView.classList.remove('quiet');
+  if(wasHidden){flowEntry={page:pageNum,width:innerWidth,x:scrollX,y:scrollY};flowView.classList.remove('quiet')}
   flowView.hidden=false;flowView.scrollTop=0;flowWidth=flowView.clientWidth;
   styleFlow();attachChunk(m,1);navSchedule();
   const goal=m.page===target?anchor:{page:m.page};

@@ -213,7 +213,7 @@ try{
    if(path==='/issues')return reply(requests.map((x,i)=>({...x,number:901+i})))
    if(path.endsWith('/reading-tutor/issue-901.json')){
     checks++;if(!ready)return reply({},404)
-    const body=requests[0].body,items=JSON.parse(body.slice(body.indexOf('\\n\\n[')+2))
+    const body=requests[0].body,items=JSON.parse(body.slice(body.indexOf('\n\n[')+2))
     const results=[{id:items[0].id,en:{meaning:'Inline meaning'},vi:{meaning:'đọc'}}]
     return reply({encoding:'base64',content:Buffer.from(JSON.stringify({results})).toString('base64')})
    }
@@ -235,11 +235,12 @@ try{
   await queueWord(0)
   const position=()=>page.locator(second).evaluate(el=>el.getBoundingClientRect().top)
   const beforeAI=await position()
-  const logPosition=async()=>console.log('reader position',await page.evaluate(()=>['flowView','flowAI','toast'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return [id,r.top,r.bottom,e.scrollTop]})),await position())
-  await logPosition()
+  assert.ok(await page.locator('#flowAI').evaluate(el=>{
+   const r=el.getBoundingClientRect()
+   return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===el
+  }))
   await page.click('#flowAI')
   await page.waitForSelector('#flowAI[data-state="pending"]')
-  await logPosition()
   assert.equal(requests.length,1)
   assert.ok(!requests[0].body.includes('Sample note'))
   await page.click('#flowAI')
@@ -247,14 +248,15 @@ try{
   assert.ok(checks>0)
   assert.equal(requests.length,1)
   assert.ok(!await page.isVisible('#aiScreen'))
-  await logPosition()
   assert.ok(Math.abs(await position()-beforeAI)<2)
   await queueWord(8)
   assert.equal(requests.length,1)
+  const beforeSync=await position()
   ready=true
   await page.evaluate(()=>window.dispatchEvent(new Event('online')))
   await page.waitForSelector(second+' mark.saved')
   assert.equal(await page.innerText('#flowAI'),'Translate 1')
+  assert.ok(Math.abs(await position()-beforeSync)<2)
   assert.equal(requests.length,1)
   await page.click(second+' mark.saved')
   assert.equal(await page.innerText('#notePreview'),'Inline meaning')

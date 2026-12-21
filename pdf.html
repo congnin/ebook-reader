@@ -1820,10 +1820,20 @@ function articleLanguage(a){return articleMode==='vi'&&articleText(a.vi)?a.vi:a.
 function articleCaption(a){return articleMode==='both'&&articleText(a.vi)?a.en+'\n'+a.vi:articleLanguage(a)}
 function articleMime(path){const ext=path.split('.').pop().toLowerCase();return ({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif'})[ext]}
 async function loadArticleImage(a,i,img,placeholder,token){
- const fail=()=>{if(token===articleRenderToken){img.hidden=true;placeholder.hidden=false;placeholder.textContent='Image unavailable. ';if(i.source_url)articleLink(placeholder,i.source_url,'Open image source ↗','articleSource');else if(i.url)articleLink(placeholder,i.url,'Open image ↗','articleSource')}};
- try{let src;if(i.path){if(!githubToken)throw Error('Connect GitHub to load private image');const file=await ghRequest(articleEndpoint(i.path));const bytes=articleBytes(file);if(bytes.length>700000)throw Error('Image exceeds 700 KB');if(token!==articleRenderToken)return;src=URL.createObjectURL(new Blob([bytes],{type:articleMime(i.path)}));articleURLs.add(src)}else src=safeArticleURL(i.url);
-  if(!src||token!==articleRenderToken)return;img.onload=()=>{if(token===articleRenderToken){img.hidden=false;placeholder.hidden=true}};img.onerror=fail;img.src=src
- }catch{fail()}
+ const current=()=>token===articleRenderToken&&img.isConnected;
+ const fail=message=>{if(!current())return;img.hidden=true;placeholder.hidden=false;placeholder.replaceChildren();articleAdd(placeholder,'div','',message);
+ const retry=articleAdd(placeholder,'button','','Retry image');retry.type='button';retry.onclick=()=>void loadArticleImage(a,i,img,placeholder,token);
+ if(i.url){placeholder.append(document.createTextNode(' · '));articleLink(placeholder,i.url,'Open original image ↗','articleSource')}
+ if(i.source_url){placeholder.append(document.createTextNode(' · '));articleLink(placeholder,i.source_url,'Open article source ↗','articleSource')}
+ };
+ if(!current())return;img.onload=null;img.onerror=null;img.removeAttribute('src');img.hidden=true;placeholder.hidden=false;placeholder.textContent='Loading image…';
+ try{let src;if(i.path){if(!githubToken)throw Error('Connect GitHub to load this private image');const file=await ghRequest(articleEndpoint(i.path));const bytes=articleBytes(file);if(bytes.length>700000)throw Error('Image exceeds 700 KB');if(!current())return;src=URL.createObjectURL(new Blob([bytes],{type:articleMime(i.path)}));articleURLs.add(src)}else src=safeArticleURL(i.url);
+ if(!current())return;if(!src)throw Error('No valid image URL');
+ const loaded=()=>{if(current()&&img.naturalWidth>0){img.hidden=false;placeholder.hidden=true}};
+ img.onload=loaded;img.onerror=()=>fail('The browser could not display this image. The source may still open separately.');
+ img.src=src;
+ if(img.complete&&img.naturalWidth>0)loaded()
+ }catch(e){fail(i.path?'Private image could not be loaded: '+e.message:'Image could not be loaded.')}
 }
 function syncArticlePrefs(){
  const screen=$('articleScreen');screen.style.setProperty('--article-font',articlePrefs.font+'px');screen.style.setProperty('--article-line',String(articlePrefs.line));
@@ -1861,6 +1871,7 @@ function renderArticleReader(){
  const info=articleAdd(root,'details','articleInfo');articleAdd(info,'summary','','Article Info');const meta=articleAdd(info,'p','articleMeta',a.source.name+(a.source.published_at?' · '+a.source.published_at:'')+(a.kind==='summary'?' · Summary (not full article)':a.kind==='adaptation'?' · English study adaptation (not full translation)':a.kind==='original'?' · Original practice reading':' · Translation'));
  if(a.source.url){meta.append(document.createTextNode(' · '));articleLink(meta,a.source.url,'Read source ↗','articleSource')}
  if(a.source.requested_url&&a.source.requested_url!==a.source.url){const p=articleAdd(info,'p','','Requested source was not used directly. ');articleLink(p,a.source.requested_url,'Requested URL ↗','articleSource')}
+ const imageCount=a.blocks.filter(b=>b.type==='image').length;const imageInfo=articleAdd(info,'p','',imageCount===0?'No images supplied for this reading.':imageCount+' image'+(imageCount===1?'':'s')+' supplied · '+(articlePrefs.images?'Show images is on':'Show images is off'));if(imageCount&&!articlePrefs.images){const show=articleAdd(imageInfo,'button','','Show images');show.type='button';show.onclick=()=>changeArticlePrefs({images:true},true)}
  if(a.editorial?.note)articleAdd(info,'p','',a.editorial.note);
  if(Array.isArray(a.sources))for(const src of a.sources){if(src?.url&&src.url!==a.source.url){const p=articleAdd(info,'p','');articleLink(p,src.url,src.name||'Additional source','articleSource')}}
  for(const b of a.blocks){if(['paragraph','heading','code'].includes(b.type)){const group=articleAdd(b.role==='provenance'?info:root,'section','articleTextBlock');group.dataset.blockId=b.id;if(b.type==='code'){const pre=articleAdd(group,'pre','articleCode');articleSelectable(pre,'code','',b.en,b.id,'en')}else{const lang=articleMode==='vi'&&articleText(b.vi)?'vi':'en';articleSelectable(group,b.type==='heading'?'h2':'p',b.type==='heading'?'articleHeading':'articleParagraph',articleLanguage(b),b.id,lang);if(articleMode==='both'&&articleText(b.vi))articleSelectable(group,'p','articleTranslation',b.vi,b.id,'vi')}}
@@ -1879,7 +1890,7 @@ function renderLibraryArticles(){
  const rows=articleRows.filter(a=>(!category||a.category===category)&&(!state||articleStatusKey(a)===state)).sort(articleSort);
  $('libraryArticleSummary').textContent=articleRows.filter(a=>articleStatusKey(a)==='new').length+' unread · '+articleRows.filter(a=>articleStatusKey(a)==='updated').length+' updated';
  if(!rows.length){articleAdd(root,'p','libraryEmpty',articleRows.length?'No articles in this category.':'No articles synced yet. Use Add / Sync articles.');return}
- for(const a of rows){const row=articleAdd(root,'button','bookRow libraryArticleRow');row.type='button';const icon=articleAdd(row,'span','bookIcon','TEXT');const cover=articlePrefs.images&&a.blocks.find(b=>b.type==='image'&&safeArticleURL(b.image?.url));if(cover){const img=document.createElement('img');img.className='articleCover';img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();img.onload=()=>{if(row.contains(icon))icon.replaceWith(img)};img.src=safeArticleURL(cover.image.url)}const info=articleAdd(row,'span','bookInfo');const badge=articleAdd(info,'span','articleState',articleStateLabel(a));badge.dataset.state=articleStatusKey(a);articleAdd(info,'span','bookTitle',a.title.en);const words=a.blocks.filter(b=>b.type==='paragraph').map(b=>b.en).join(' ').trim().split(/\s+/).length;articleAdd(info,'span','bookMeta',ARTICLE_CATEGORIES[a.category]+' · ~'+Math.max(1,Math.ceil(words/150))+' min');articleAdd(info,'span','availability','On this device · '+a.source.name);articleAdd(row,'span','bookArrow','›');row.onclick=()=>openArticle(a,true)}
+ for(const a of rows){const row=articleAdd(root,'button','bookRow libraryArticleRow');row.type='button';const icon=articleAdd(row,'span','bookIcon','TEXT');const cover=articlePrefs.images&&a.blocks.find(b=>b.type==='image'&&safeArticleURL(b.image?.url));if(cover){const img=document.createElement('img');img.className='articleCover';img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.hidden=true;img.onerror=()=>img.remove();img.onload=()=>{if(row.contains(icon)){img.hidden=false;icon.remove()}};row.insertBefore(img,icon);img.src=safeArticleURL(cover.image.url)}const info=articleAdd(row,'span','bookInfo');const badge=articleAdd(info,'span','articleState',articleStateLabel(a));badge.dataset.state=articleStatusKey(a);articleAdd(info,'span','bookTitle',a.title.en);const words=a.blocks.filter(b=>b.type==='paragraph').map(b=>b.en).join(' ').trim().split(/\s+/).length;articleAdd(info,'span','bookMeta',ARTICLE_CATEGORIES[a.category]+' · ~'+Math.max(1,Math.ceil(words/150))+' min');articleAdd(info,'span','availability','On this device · '+a.source.name);articleAdd(row,'span','bookArrow','›');row.onclick=()=>openArticle(a,true)}
 }
 async function loadArticleCache(){
  if(articleCacheLoaded)return;if(articleCachePromise)return articleCachePromise;

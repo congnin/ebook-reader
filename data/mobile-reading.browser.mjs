@@ -310,6 +310,7 @@ try{
  assert.equal(extraction.title,'Original Test');assert.deepEqual(extraction.types,['heading','paragraph','image']);assert.equal(extraction.url,'https://example.org/photo.jpg');assert.equal(extraction.injected,false);assert.ok(!extraction.text.includes('Navigation'));assert.deepEqual(extraction.paste,['One.','Two.']);
  // Exercise Trash only in this isolated browser with the local demo.
  await originalPage.click('#articleBack');
+ await originalPage.click('#libraryArticles');
  await originalPage.click('#articleList .articleRemove');
  await originalPage.click('#toast button');
  await originalPage.waitForSelector('#articleList .articleCard');

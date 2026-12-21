@@ -67,7 +67,7 @@ export function inspectBackupRaw(raw){
  if(draft!==null&&(!plain(draft)||typeof draft.signature!=='string'||typeof draft.topic!=='string'||!/^article-[a-zA-Z0-9_-]{1,100}$/.test(draft.id)||(draft.issueNumber!=null&&(!Number.isSafeInteger(draft.issueNumber)||draft.issueNumber<1))))throw Error('Invalid adaptive draft');
  for(const [key,r] of Object.entries(cloud.records)){
   if(r.value===null){counts.tombstones++;if(live.has(key))block('TOMBSTONE_CONFLICT','A live local record conflicts with a deletion marker. Reconcile before restoring.');continue}
-  if(JSON.parse(key)[0]==='progress'&&isArticleBook(JSON.parse(key)[1]))continue;
+  if(JSON.parse(key)[0]==='progress'&&(JSON.parse(key)[1]==='@shelf:v1'||isArticleBook(JSON.parse(key)[1])))continue;
   if(!live.has(key))warn('REPLICA_ONLY','A live cloud-replica record is absent locally; local and replica snapshots differ.');
  }
  for(const [key,v] of live){const r=cloud.records[key];if(!r)warn('LOCAL_ONLY','A local record has not been captured in the cloud replica.');else if(r.value!==null){const kind=JSON.parse(key)[0];if(kind==='progress'){if(r.value.sha256&&v.sha256&&r.value.sha256!==v.sha256)block('FINGERPRINT_CONFLICT','PDF fingerprint differs between local and replica.');else if(r.value.page!==v.page||r.value.name!==v.name||!!r.value.trashed!==!!v.trashed)warn('REPLICA_DIFFERENCE','Local PDF metadata differs from its replica.')}else if(!equalCloud(v,r.value))warn('REPLICA_DIFFERENCE','Local data differs from its replica.');}}

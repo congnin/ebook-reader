@@ -8,13 +8,14 @@ export function originalTextBlocks(text){
  return value.split(/\n\s*\n/).filter(x=>x.trim()).map((en,i)=>({id:'p'+(i+1),type:'paragraph',en:en.trim()}))
 }
 export function originalURL(raw,base){
+ if(typeof raw!=='string'||!raw.trim())return null;
  try{const u=base?new URL(raw,base):new URL(raw);if(u.protocol!=='https:'||u.username||u.password)return null;u.hash='';return u.href}catch{return null}
 }
 export function extractOriginalHTML(html,url,doc=document){
  if(typeof html!=='string'||html.length>3000000)throw Error('Page is too large to import.');
  const template=doc.createElement('template');template.innerHTML=html;const root=template.content;
  const meta=(name)=>root.querySelector('meta[property="'+name+'"],meta[name="'+name+'"]')?.getAttribute('content')||'';
- const lang=root.querySelector('[lang]')?.getAttribute('lang')||meta('og:locale');
+ const lang=meta('og:locale')||root.querySelector('article[lang],[itemprop="articleBody"][lang]')?.getAttribute('lang');
  if(lang&&!/^en(?:[-_]|$)/i.test(lang))throw Error('This source declares a non-English language. Use Translation Inbox instead.');
  const title=clean(meta('og:title')||root.querySelector('h1')?.textContent||root.querySelector('title')?.textContent);
  const author=clean(meta('author')||meta('article:author'));

@@ -309,7 +309,7 @@ function setQuickMode(value){prefs.quickAdd=value;saveSettings();for(const el of
 $('quickMode').onclick=()=>setQuickMode(!prefs.quickAdd);
 $('quickModeSetting').onchange=e=>setQuickMode(e.target.checked);
 $('settingsBtn').onclick=()=>{$('readerSettings').hidden=!$('readerSettings').hidden};
-$('compactLibrary').onclick=()=>{ $('compactMenu').open=false;void showLibrary() };$('compactQuick').onclick=()=> $('quickMode').click();$('compactSettings').onclick=()=> $('settingsBtn').click();$('settingsZoomOut').onclick=()=> $('minus').click();$('settingsZoomIn').onclick=()=> $('plus').click();
+$('compactLibrary').onclick=()=>{ $('compactMenu').open=false;openLibraryExplicit() };$('compactQuick').onclick=()=> $('quickMode').click();$('compactSettings').onclick=()=> $('settingsBtn').click();$('settingsZoomOut').onclick=()=> $('minus').click();$('settingsZoomIn').onclick=()=> $('plus').click();
 for(const b of $('compactMenu').querySelectorAll('[data-proxy]'))b.onclick=()=>{ $('compactMenu').open=false;$(b.dataset.proxy).click() };document.addEventListener('pointerdown',e=>{if(!$('compactMenu').contains(e.target))$('compactMenu').open=false});
 $('closeSettings').onclick=()=>{$('readerSettings').hidden=true};
 function setHighlights(on){prefs.highlights=on;saveSettings();$('articleHighlights').checked=on;drawHighlights()}
@@ -522,7 +522,14 @@ function recordReading(markLast=false){
  }).catch(e=>{console.warn('Cannot persist reading history',e);toast('Reading progress not saved: '+e.message);if(markLast)throw e})
 }
 async function listBookKeys(){const db=await openDb();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('books','readonly'),req=tx.objectStore('books').getAllKeys();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}finally{db.close()}}
-function showReader(){libraryRequest++;$('libraryScreen').hidden=true;document.querySelector('main').hidden=false;document.body.classList.remove('library-mode');$('libraryBtn').textContent='☰ Library';updateNav()}
+// Device-local startup target, separate from per-document progress and cloud data.
+const READING_RESUME_KEY='reader-resume-target-v1';
+function readReadingTarget(){try{const t=JSON.parse(localStorage.getItem(READING_RESUME_KEY)||'null');if(t?.kind==='library')return {kind:'library'};if(t?.kind==='pdf'&&typeof t.id==='string'&&t.id&&t.id.length<=512)return t;if(t?.kind==='article'&&articleID(t.id))return t}catch{}return null}
+function rememberReadingTarget(t){try{localStorage.setItem(READING_RESUME_KEY,JSON.stringify(t))}catch{}}
+function validResumeAnchor(a){return a&&Number.isFinite(a.ratio)&&a.ratio>=0&&a.ratio<=1&&Number.isFinite(a.offset)&&a.offset>=0&&a.offset<=1&&Number.isFinite(a.at)&&(a.blockId===null||articleID(a.blockId))}
+function latestArticleAnchor(id,target){const saved=articlePositions[id],quick=target?.kind==='article'&&target.id===id?target.anchor:null;return validResumeAnchor(quick)&&(!validResumeAnchor(saved)||quick.at>=saved.at)?quick:validResumeAnchor(saved)?saved:null}
+function openLibraryExplicit(){if(openingBook||rendering)return;rememberReadingTarget({kind:'library'});void showLibrary()}
+function showReader(){if(doc&&fileId)rememberReadingTarget({kind:'pdf',id:fileId});libraryRequest++;$('libraryScreen').hidden=true;document.querySelector('main').hidden=false;document.body.classList.remove('library-mode');$('libraryBtn').textContent='☰ Library';updateNav()}
 async function showLibrary(){if(openingBook||rendering)return;flushScrollPosition();hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;document.querySelector('main').hidden=true;$('libraryScreen').hidden=false;updateNav();document.body.classList.add('library-mode');$('backToReading').hidden=!doc;const list=$('libraryList'),req=++libraryRequest;list.textContent='Loading books…';window.scrollTo(0,0);
  try{const keys=new Set(await listBookKeys().catch(()=>[]));if(doc)keys.add(fileId);if(req!==libraryRequest)return;const last=metadataRepository.get('pdf-last-book');const books=libraryIds(keys).filter(id=>!inTrash(id)).map(id=>{const h=readingHistory[id]||{};return {id,name:h.name||id.replace(/-\d+$/,''),page:metadataRepository.position(id)||h.page||1,total:h.metadataOnly?0:h.total||0,lastRead:h.lastRead||h.progressAt||0}}).sort((a,b)=>b.lastRead-a.lastRead||Number(b.id===last)-Number(a.id===last)||a.name.localeCompare(b.name));
  list.replaceChildren();if(!books.length){const empty=document.createElement('p');empty.className='libraryEmpty';empty.textContent=Object.keys(readingHistory).some(inTrash)?'No active books. Open Trash below to restore a book.':'No saved books yet. Open a PDF to start reading.';list.append(empty)}
@@ -553,7 +560,7 @@ async function showLibrary(){if(openingBook||rendering)return;flushScrollPositio
  }catch(e){if(req===libraryRequest)list.textContent='Unable to load saved books: '+e.message}
  if(req===libraryRequest){await loadArticleCache();if(req===libraryRequest){renderLibraryArticles();syncLibraryTabs()}}
 }
-$('libraryBtn').onclick=()=>{if(!$('libraryScreen').hidden){if(doc){showReader();render()}return}showLibrary()};
+$('libraryBtn').onclick=()=>{if(!$('libraryScreen').hidden){if(doc){showReader();render()}return}openLibraryExplicit()};
 $('backToReading').onclick=()=>{showReader();render()};
 async function openBook(buffer,name,id,shouldStore,hash,prepared,resume=true){
  hash=hash||await fingerprint(buffer);
@@ -563,7 +570,7 @@ async function openBook(buffer,name,id,shouldStore,hash,prepared,resume=true){
  currentBookFingerprint=hash;if(tutorReady)refreshTutor();
  name=readingHistory[id]?.name||name;currentBookName=name;vocabChapterCache.delete(id);pageNum=Math.max(1,Math.min(doc.numPages,metadataRepository.position(id)||readingHistory[id]?.page||1));if(readingMode==='scroll')pageNum=resumeScrollPage(rawScrollAnchor(id),pageNum,readingHistory[id]?.progressAt??0,doc.numPages);const savedFlow=resume&&flowState();
  if(savedFlow?.active)pageNum=resumeScrollPage({...savedFlow,offset:0},pageNum,readingHistory[id]?.progressAt??0,doc.numPages);
- refreshReaderHint();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;updateNav();await render();await recordReading(true);if(savedFlow?.active)await openFlow();}
+ refreshReaderHint();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;updateNav();await render();await recordReading(true);rememberReadingTarget({kind:'pdf',id});if(savedFlow?.active)await openFlow();}
 let lookupSeq=0,selectedContext='',aiInbox=initialMetadata.inbox,selectionDraft=null,selectionTimer,toastTimer;
 var tutorReady;
 function updateInbox(){if(tutorReady)refreshTutor(); $('inbox').textContent='Translation Inbox ('+aiInbox.length+')';$('compactInbox').textContent='Translation Inbox ('+aiInbox.length+')'}
@@ -1183,7 +1190,22 @@ async function renderContinuous(){
 }
 
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';void importPdf(f)};
-(async()=>{try{let id=metadataRepository.get('pdf-last-book');if(!id){const marker=await retrieveBook('__last__');id=marker?.name}if(!id){await showLibrary();return}const saved=await retrieveBook(id);if(removedBook(id)||inTrash(id)){await showLibrary();return}if(saved){await openBook(saved.buffer,saved.name,id,false)}else{await showLibrary();$('status').textContent='⚠ Book cache missing · Reopen PDF';$('hint').textContent='The browser no longer has the saved PDF. Please reopen it once in Chrome (not the in-app browser).'}}catch(e){console.warn('Restore failed',e);await showLibrary();$('status').textContent='⚠ Restore failed · Reopen PDF';$('hint').textContent='Unable to restore local book: '+e.message}})();
+async function restoreReadingTarget(){
+ const target=readReadingTarget();
+ try{
+  if(target?.kind==='article'){
+   await showLibrary();const a=articleRows.find(x=>x.id===target.id);
+   if(a){openArticle(a,true);return}
+   $('status').textContent='⚠ Saved article not cached · Sync Changes';toast('Saved article unavailable on this device. Sync Changes to restore it.');return
+  }
+  if(target?.kind==='library'){await showLibrary();return}
+  let id=target?.kind==='pdf'?target.id:metadataRepository.get('pdf-last-book');if(!id){const marker=await retrieveBook('__last__');id=marker?.name}
+  if(!id||removedBook(id)||inTrash(id)){await showLibrary();return}
+  const saved=await retrieveBook(id);if(saved){await openBook(saved.buffer,saved.name,id,false)}
+  else{await showLibrary();$('status').textContent='⚠ Book cache missing · Reopen PDF';$('hint').textContent='The browser no longer has the saved PDF. Please reopen it once in Chrome (not the in-app browser).'}
+ }catch(e){console.warn('Restore failed',e);await showLibrary();$('status').textContent='⚠ Reading restore failed';toast('Could not restore reading: '+e.message)}
+}
+
 function updateNav(){
  const visible=!!doc&&$('libraryScreen').hidden;document.body.classList.toggle('reader-active',visible);$('toolbarToggle').hidden=!visible;$('readingNav').hidden=!visible;if(!visible)return;
  $('pageSlider').max=String(doc.numPages);$('pageSlider').value=String(pageNum);const pageText=pageNum+' / '+doc.numPages;$('navLabel').textContent=pageText;$('counter').textContent=pageText;$('compactPage').textContent=pageText;
@@ -1890,7 +1912,7 @@ function restoreArticleAnchor(anchor){
 function updateArticleProgress(save=true){
  if(!articleActive||$('articleScreen').hidden)return;const screen=$('articleScreen'),max=screen.scrollHeight-screen.clientHeight;
  const percent=max>0?Math.round(100*screen.scrollTop/max):100;$('articleProgress').textContent=Math.max(0,Math.min(100,percent))+'%';
- if(save&&!articleRestoring){const a=captureArticleAnchor();if(a){const id=articleActive.id;void enqueueMetadata(async()=>{const next={...articlePositions,[id]:a};await metadataRepository.commit({},[],{'reader-article-positions-v1':JSON.stringify(next)});articlePositions=next;if(!articleActive&&!$('libraryScreen').hidden)renderLibraryArticles()}).catch(e=>toast('Article progress not saved: '+e.message))}}
+ if(save&&!articleRestoring){const a=captureArticleAnchor();if(a){const id=articleActive.id;rememberReadingTarget({kind:'article',id,anchor:a});void enqueueMetadata(async()=>{const next={...articlePositions,[id]:a};await metadataRepository.commit({},[],{'reader-article-positions-v1':JSON.stringify(next)});articlePositions=next;if(!articleActive&&!$('libraryScreen').hidden)renderLibraryArticles()}).catch(e=>toast('Article progress not saved: '+e.message))}}
 }
 function changeArticlePrefs(patch,rerender=false){const anchor=captureArticleAnchor();Object.assign(articlePrefs,patch);try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}syncArticlePrefs();if(rerender)renderArticleReader();restoreArticleAnchor(anchor)}
 function renderArticleReader(){
@@ -1912,7 +1934,7 @@ function renderArticleReader(){
  if(a.practice){const btn=articleAdd(root,'button','reviewReading','Practice these expressions');btn.type='button';btn.onclick=()=>void openReview(false,a.id)}
  drawArticleMarks()
 }
-function openArticle(a,fromLibrary=false){clearTimeout(articlePositionTimer);articleActive=a;if(tutorReady)refreshTutor();articleFromLibrary=fromLibrary;articleMode='en';$('articleScreen').hidden=false;$('articleScreen').classList.add('article-reading');$('articleCatalog').hidden=true;$('articleReader').hidden=false;$('articleCatalogTitle').hidden=true;$('articleReadingTools').hidden=false;$('articleToolbarToggle').hidden=false;$('articleBack').textContent=fromLibrary?'← Library':'← Articles';$('articleSettings').hidden=true;renderArticleReader();restoreArticleAnchor(articlePositions[a.id]||null)}
+function openArticle(a,fromLibrary=false){clearTimeout(articlePositionTimer);const anchor=latestArticleAnchor(a.id,readReadingTarget());articleActive=a;rememberReadingTarget({kind:'article',id:a.id,anchor});if(tutorReady)refreshTutor();articleFromLibrary=fromLibrary;articleMode='en';$('articleScreen').hidden=false;$('articleScreen').classList.add('article-reading');$('articleCatalog').hidden=true;$('articleReader').hidden=false;$('articleCatalogTitle').hidden=true;$('articleReadingTools').hidden=false;$('articleToolbarToggle').hidden=false;$('articleBack').textContent=fromLibrary?'← Library':'← Articles';$('articleSettings').hidden=true;renderArticleReader();restoreArticleAnchor(anchor)}
 function closeArticleReader(){hideNote();hideSelectionMenu(true);$('articleNoteActions').open=false;clearTimeout(articlePositionTimer);if(!articleRestoring)updateArticleProgress();releaseArticleImages();articleActive=null;if(tutorReady)refreshTutor();articleRestoring=false;$('articleBody').replaceChildren();$('articleScreen').classList.remove('article-reading');$('articleReader').hidden=true;$('articleSettings').hidden=true;$('articleReadingTools').hidden=true;$('articleToolbarToggle').hidden=true;$('articleCatalogTitle').hidden=false;$('articleBack').textContent='← Library';$('articleCatalog').hidden=false;renderArticleCatalog();$('articleScreen').scrollTop=0}
 function syncLibraryTabs(){for(const b of $('libraryTabs').querySelectorAll('[data-library-filter]'))b.setAttribute('aria-pressed',String(b.dataset.libraryFilter===libraryFilter));$('libraryBooksSection').hidden=libraryFilter==='articles';$('libraryArticlesSection').hidden=libraryFilter==='books'}
 function renderLibraryArticles(){
@@ -2013,7 +2035,7 @@ async function sendArticleRequest(e){
  finally{setGitHubBusy(false)}
 }
 $('articlesBtn').onclick=openArticles;$('libraryArticles').onclick=openArticles;
-$('articleBack').onclick=()=>{if(articleActive){const back=articleFromLibrary;closeArticleReader();if(back){$('articleScreen').hidden=true;renderLibraryArticles()}}else{releaseArticleImages();$('articleScreen').hidden=true;void showLibrary()}};
+$('articleBack').onclick=()=>{if(articleActive){const back=articleFromLibrary;closeArticleReader();rememberReadingTarget({kind:'library'});if(back){$('articleScreen').hidden=true;renderLibraryArticles()}}else{releaseArticleImages();$('articleScreen').hidden=true;openLibraryExplicit()}};
 $('articleConnect').onclick=articleConnect;$('articleSync').onclick=()=>syncArticles(false);$('articleFullSync').onclick=()=>syncArticles(true);
 $('articleImportToggle').onclick=()=>{$('articleForm').hidden=!$('articleForm').hidden};
 $('articleInputMode').onchange=articleInputChanged;$('articleNewsRange').onchange=()=>{if(!articleEditingIssue)articleRequestId=''};$('articleInput').oninput=()=>{if(!articleEditingIssue)articleRequestId=''};$('articleCancelEdit').onclick=()=>{resetArticleEdit();$('articleInput').value='';$('articleRequestStatus').textContent='Edit discarded';articleInputChanged()};
@@ -2286,7 +2308,7 @@ function navBackAction(){
  if(navVisible('flowView'))return closeFlow;
  if(navVisible('readerSettings'))return ()=>{$('readerSettings').hidden=true};
  if($('compactMenu').open)return ()=>{$('compactMenu').open=false};
- if(!navVisible('libraryScreen')&&doc)return ()=>{if(openingBook||rendering){toast('Please wait for the book to finish loading.');return}void showLibrary()};
+ if(!navVisible('libraryScreen')&&doc)return ()=>{if(openingBook||rendering){toast('Please wait for the book to finish loading.');return}openLibraryExplicit()};
  return null;
 }
 
@@ -2556,5 +2578,6 @@ window.addEventListener('online',refreshTutor);
 window.addEventListener('pageshow',refreshTutor);
 document.addEventListener('visibilitychange',refreshTutor);
 tutorReady=true;refreshTutor();
+void restoreReadingTarget();
 
 </script></body></html>

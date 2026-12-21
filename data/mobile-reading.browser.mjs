@@ -308,5 +308,26 @@ try{
   return {title:a.title,types:a.blocks.map(b=>b.type),text:a.text,url:a.blocks.find(b=>b.type==='image').image.url,injected:window.injected||false,paste:originalTextBlocks('One.\n\nTwo.').map(b=>b.en)}
  });
  assert.equal(extraction.title,'Original Test');assert.deepEqual(extraction.types,['heading','paragraph','image']);assert.equal(extraction.url,'https://example.org/photo.jpg');assert.equal(extraction.injected,false);assert.ok(!extraction.text.includes('Navigation'));assert.deepEqual(extraction.paste,['One.','Two.']);
+ // Exercise Trash only in this isolated browser with the local demo.
+ await originalPage.click('#articleBack');
+ await originalPage.click('#articleList .articleRemove');
+ await originalPage.click('#toast button');
+ await originalPage.waitForSelector('#articleList .articleCard');
+ await originalPage.click('#articleBack');
+ await originalPage.click('#libraryArticleList .articleRemove');
+ await originalPage.waitForSelector('#libraryTrash summary');
+ await originalPage.reload();
+ await originalPage.click('#libraryTrash summary');
+ assert.equal(await originalPage.locator('#libraryArticleList .libraryArticleRow').count(),0);
+ await originalPage.getByRole('button',{name:'Restore',exact:true}).click();
+ await originalPage.click('#libraryArticleList .articleRemove');
+ await originalPage.click('#libraryTrash summary');
+ originalPage.once('dialog',dialog=>dialog.accept());
+ await originalPage.getByRole('button',{name:'Delete permanently',exact:true}).click();
+ await originalPage.waitForSelector('#libraryTrash summary',{state:'detached'});
+ await originalPage.reload();
+ await originalPage.waitForSelector('#libraryArticleList .libraryEmpty');
+ assert.equal(await originalPage.locator('#libraryTrash summary').count(),0);
+ console.log('Article trash, undo, restore and permanent removal passed');
  assert.equal(githubRequests,0);await originalPage.close();console.log('Original Reader: local save, reload, unchanged paragraphs and inert HTML extraction passed');
 }finally{await browser.close();server.close()}

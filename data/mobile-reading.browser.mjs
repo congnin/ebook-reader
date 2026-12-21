@@ -311,17 +311,17 @@ try{
  // Exercise Trash only in this isolated browser with the local demo.
  await originalPage.click('#articleBack');
  await originalPage.click('#libraryArticles');
- await originalPage.click('#articleList .articleRemove');
+ await originalPage.click('#articleList .bookOptions');await originalPage.click('dialog[open] .articleRemove');
  await originalPage.click('#toast button');
  await originalPage.waitForSelector('#articleList .articleCard');
  await originalPage.click('#articleBack');
- await originalPage.click('#libraryArticleList .articleRemove');
+ await originalPage.click('#libraryArticleList .bookOptions');await originalPage.click('dialog[open] .articleRemove');
  await originalPage.waitForSelector('#libraryTrash summary');
  await originalPage.reload();
  await originalPage.click('#libraryTrash summary');
  assert.equal(await originalPage.locator('#libraryArticleList .libraryArticleRow').count(),0);
  await originalPage.getByRole('button',{name:'Restore',exact:true}).click();
- await originalPage.click('#libraryArticleList .articleRemove');
+ await originalPage.click('#libraryArticleList .bookOptions');await originalPage.click('dialog[open] .articleRemove');
  await originalPage.click('#libraryTrash summary');
  originalPage.once('dialog',dialog=>dialog.accept());
  await originalPage.getByRole('button',{name:'Delete permanently',exact:true}).click();
@@ -330,5 +330,25 @@ try{
  await originalPage.waitForSelector('#libraryArticleList .libraryEmpty');
  assert.equal(await originalPage.locator('#libraryTrash summary').count(),0);
  console.log('Article trash, undo, restore and permanent removal passed');
+ await originalPage.evaluate(async()=>{
+  const db=await new Promise((ok,no)=>{const r=indexedDB.open('reader-articles-v1');r.onsuccess=()=>ok(r.result);r.onerror=no});
+  const articles=['Zulu','Alpha'].map(id=>({id,schema_version:1,title:{en:id},category:'other',kind:'original',source:{language:'en',name:'Demo'},created_at:'2026-12-01',blocks:[{type:'paragraph',id:'one',en:'Good morning.',vi:'Chào buổi sáng.'}]}));
+  await new Promise((ok,no)=>{const tx=db.transaction('cache','readwrite');tx.objectStore('cache').put({schema_version:1,articles},'catalog');tx.oncomplete=ok;tx.onerror=no});db.close()
+ });
+ await originalPage.reload();
+ await originalPage.waitForSelector('[data-shelf="article:Zulu"]');
+ await originalPage.selectOption('#librarySort','title');
+ await originalPage.waitForSelector('#libraryArticleList .shelfItem:first-of-type[data-shelf="article:Alpha"]');
+ await originalPage.click('[data-shelf="article:Zulu"] .bookOptions');
+ await originalPage.getByRole('button',{name:'Pin to top',exact:true}).click();
+ await originalPage.waitForSelector('#libraryArticleList .shelfItem:first-of-type[data-shelf="article:Zulu"]');
+ await originalPage.reload();
+ await originalPage.click('#libraryArticleList .shelfItem:first-of-type[data-shelf="article:Zulu"] .bookRow');
+ await originalPage.click('.revealVI');
+ assert.equal(await originalPage.innerText('.articleTranslation'),'Chào buổi sáng.');
+ await originalPage.click('.revealVI');
+ assert.equal(await originalPage.isVisible('.articleTranslation'),false);
+ await originalPage.click('#articleSettingsBtn');await originalPage.selectOption('#articleLegacyLanguage','both');
+ await originalPage.waitForSelector('.articleTranslation');
  assert.equal(githubRequests,0);await originalPage.close();console.log('Original Reader: local save, reload, unchanged paragraphs and inert HTML extraction passed');
 }finally{await browser.close();server.close()}

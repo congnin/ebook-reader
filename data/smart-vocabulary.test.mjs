@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {buildRecallIndex,recallMatches} from './smart-vocabulary.mjs';
+const note=(book,phrase,extra={})=>({book,key:phrase,n:{phrase,en:{meaning:'test'},...extra}});
+const index=buildRecallIndex([note('a','in the offing'),note('a','offing'),note('a','transferable'),note('b','transferable'),note('a','pending',{pending:true}),note('a','cat'),note('a','don’t know'),note('a','missing',{en:null})]);
+const match=(text,book='c',occupied=[])=>recallMatches(text,index,book,occupied).map(m=>text.slice(m.start,m.end));
+assert.deepEqual(match('Something is IN THE OFFING.'),['IN THE OFFING']);
+assert.deepEqual(match('category cat concatenate'),['cat']);
+assert.deepEqual(match('in the offing','a'),[]);
+assert.deepEqual(match('pending missing'),[]);
+assert.deepEqual(match('transferable','c',[{start:0,end:12}]),[]);
+assert.deepEqual(match('transferable','a'),['transferable']);
+assert.deepEqual(match('in, the offing'),['offing']);
+assert.deepEqual(match('in the\n offing'),['in the\n offing']);
+assert.deepEqual(match("I don't know."),["don't know"]);
+assert.equal(recallMatches('transferable',index,'c')[0].refs.length,2);
+assert.equal(recallMatches('cat cat cat',index,'c',[],1).length,1);
+console.log('Smart vocabulary recall: 11 checks passed');

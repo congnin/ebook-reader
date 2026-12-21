@@ -282,4 +282,31 @@ try{
   console.log(mode,'inline translation, pending, auto-sync, mixed queue and PDF toolbar passed')
   await page.close()
  }
+ // Original Reader: no GitHub/AI request, unchanged text, offline reload and safe HTML extraction.
+ const originalPage=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});
+ originalPage.setDefaultTimeout(12000);
+ await originalPage.route('https://cdnjs.cloudflare.com/**',async route=>{
+  const file=route.request().url().split('/').pop();
+  if(!['pdf.min.mjs','pdf.worker.min.mjs'].includes(file))return route.abort();
+  await route.fulfill({body:await readFile(require.resolve('pdfjs-dist/build/'+file)),contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}})
+ });
+ let githubRequests=0;await originalPage.route('https://api.github.com/**',r=>{githubRequests++;return r.abort()});
+ await originalPage.goto('http://127.0.0.1:'+server.address().port+'/pdf.html');
+ await originalPage.click('#libraryArticles');await originalPage.click('#originalReaderToggle');await originalPage.click('#originalDemo');
+ const text=await originalPage.inputValue('#originalText');
+ await originalPage.click('#originalSave');
+ await originalPage.waitForSelector('#articleReader:not([hidden])');
+ assert.equal((await originalPage.locator('#articleBody .articleParagraph').allTextContents()).join('\n\n'),text);
+ assert.match(await originalPage.innerText('#articleBody h1'),/A Small Experiment/);
+ assert.equal(githubRequests,0);
+ await originalPage.reload();await originalPage.waitForSelector('#articleReader:not([hidden])');
+ assert.equal((await originalPage.locator('#articleBody .articleParagraph').allTextContents()).join('\n\n'),text);
+ const extraction=await originalPage.evaluate(async()=>{
+  const {extractOriginalHTML,originalTextBlocks}=await import('/data/original-reader.mjs?v=1');
+  const sample='<meta property="og:title" content="Original Test"><meta property="og:locale" content="en_US"><article><h2>A Heading</h2><p>This is a deliberately long original paragraph, with enough text to pass the extraction safety gate.</p><script>window.injected=true<\/script><nav><p>Navigation must disappear.</p></nav><figure><img src="/photo.jpg"><figcaption>A photo.</figcaption></figure><img src="javascript:alert(1)"></article>';
+  const a=extractOriginalHTML(sample,'https://example.org/news');
+  return {title:a.title,types:a.blocks.map(b=>b.type),text:a.text,url:a.blocks.find(b=>b.type==='image').image.url,injected:window.injected||false,paste:originalTextBlocks('One.\n\nTwo.').map(b=>b.en)}
+ });
+ assert.equal(extraction.title,'Original Test');assert.deepEqual(extraction.types,['heading','paragraph','image']);assert.equal(extraction.url,'https://example.org/photo.jpg');assert.equal(extraction.injected,false);assert.ok(!extraction.text.includes('Navigation'));assert.deepEqual(extraction.paste,['One.','Two.']);
+ assert.equal(githubRequests,0);await originalPage.close();console.log('Original Reader: local save, reload, unchanged paragraphs and inert HTML extraction passed');
 }finally{await browser.close();server.close()}

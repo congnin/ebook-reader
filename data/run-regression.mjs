@@ -1,3 +1,4 @@
+import './article-dedupe.test.mjs';
 import './smart-vocabulary.test.mjs';
 import './regenerate.test.mjs';
 import './mobile-reading.test.mjs';

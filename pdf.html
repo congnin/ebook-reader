@@ -221,6 +221,13 @@ header .brand{min-width:0}body.reader-active[data-toolbar="full"] header .brand{
 <dialog id="syncCenter" aria-labelledby="syncCenterTitle">
 <div class="syncRow"><h2 id="syncCenterTitle">☁ Sync Center</h2><button id="syncCenterClose" type="button">Close</button></div>
 <div class="syncCard"><p id="syncCenterConnection"></p><p id="syncCenterLast"></p><p id="syncCenterPending"></p><p id="syncCenterRetry"></p><p id="syncCenterStatus" role="status" aria-live="polite"></p><div class="syncRow"><button id="syncCenterNow" type="button">Sync now</button><label><input id="syncCenterAuto" type="checkbox"> Auto sync</label></div></div>
+<details id="realtimeSettings"><summary>Realtime sync (optional)</summary>
+<div class="syncCard"><p id="realtimeStatus" role="status" aria-live="polite">Polling</p>
+<p class="aiSmall">Receive change notifications from the event server while this reader is visible. GitHub remains the source of truth. Polling continues as a fallback. This does not run AI.</p>
+<label for="realtimeSecret">Reader event secret</label><input id="realtimeSecret" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" placeholder="Enter the separate reader secret" style="box-sizing:border-box;width:100%;margin:6px 0;padding:8px">
+<div class="syncRow"><button id="realtimeEnable" type="button">Enable / retry</button><button id="realtimeDisable" type="button">Turn off realtime</button></div>
+<p class="aiSmall">Use READER_EVENT_SECRET from the event server, not your GitHub token or webhook secret. Saved only for this browser tab session (not included in backup). Auto sync and GitHub connection are required.</p>
+<p id="realtimeNotice" class="aiSmall" role="status" aria-live="polite"></p></div></details>
 <h3 id="syncCenterConflictTitle">Note conflicts</h3><p class="aiSmall">Compare the current note with its saved alternative. Your choice becomes a new revision; both original versions stay in the backup. Sync again to share the decision.</p><div id="syncCenterConflicts"></div>
 <details><summary>Resolved conflict backups</summary><div id="syncCenterArchive"></div></details>
 <h3>Sync history · this device</h3><div id="syncCenterHistory"></div>
@@ -245,6 +252,7 @@ import { ActiveMetadataRepository } from './data/active-metadata.mjs?v=2';
 import { createCloudReader, syncCloudSnapshot } from './data/cloud-sync.mjs?v=3';
 import { conflictOverview, resolveNoteConflict, pendingCloudCount } from './data/cloud-conflicts.mjs?v=1';
 import { readSyncRuntime, saveSyncRuntime, retryDecision, syncGate, retryHint } from './data/cloud-runtime.mjs?v=2';
+import { RealtimeProvider, SyncHint, pollInterval, validReaderSecret, readReaderSecret, saveReaderSecret } from './data/realtime-provider.mjs?v=1';
 import { capturePageAnchor, anchorScrollTop, readValidScrollAnchor, resumeScrollPage, viewportReadingLine, preserveViewportPosition } from './data/scroll-anchor.mjs?v=2';
 import { beginPdfPan, stepPdfPan, movePdfViewport } from './data/pdf-pan.mjs?v=1';
 import {contentWindow,pageText,originalRects,matchingRange} from './data/mobile-reading.mjs?v=1';
@@ -781,8 +789,8 @@ async function ghRequest(endpoint,{method='GET',body,allow404=false,token=github
 async function verifyGitHub(token=githubToken){const repo=await ghRequest('',{token});if(repo.full_name?.toLowerCase()!==AI_REPO||repo.private!==true)throw Error('Expected the private second-brain repository. Refusing to send data.');await ghRequest('/issues?state=open&per_page=1',{token});await ghRequest('/contents',{token});githubVerified=true;connectionUI()}
 async function ensureGitHub(){if(!githubToken){showConnection();throw Error('Connect GitHub once before using direct send or sync.')}if(!githubVerified)await verifyGitHub()}
 $('connectionBtn').onclick=()=>{$('connectionPanel').hidden=!$('connectionPanel').hidden};
-$('connectGitHub').onclick=async()=>{if(githubBusy)return;const value=$('githubToken').value.trim();if(!value.startsWith('github_pat_')){aiStatus('Use a fine-grained GitHub token starting with github_pat_.');return}setGitHubBusy(true);try{await verifyGitHub(value);cloudReader.clear();cloudConfirmed=null;githubToken=value;resetCloudRetry();$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY);if($('rememberToken').checked)localStorage.setItem(TOKEN_LOCAL_KEY,value);else sessionStorage.setItem(TOKEN_SESSION_KEY,value)}catch(e){aiStatus('Connected, but browser could not save token: '+e.message)}$('connectionPanel').hidden=true;connectionUI();aiStatus('✓ Connected. Translate All and Sync results are ready. Issue creation permission will be tested when sending.')}catch(e){githubVerified=false;aiStatus('Connection failed: '+e.message)}finally{setGitHubBusy(false);connectionUI();cloudNotify()}};
-$('disconnectGitHub').onclick=()=>{if(githubBusy)return;cloudReader.clear();cloudConfirmed=null;githubToken='';githubVerified=false;clearTimeout(cloudTimer);cloudTimer=null;$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY)}catch{}connectionUI();aiStatus('Disconnected. Revoke the token in GitHub settings if no longer needed.')};
+$('connectGitHub').onclick=async()=>{if(githubBusy)return;const value=$('githubToken').value.trim();if(!value.startsWith('github_pat_')){aiStatus('Use a fine-grained GitHub token starting with github_pat_.');return}setGitHubBusy(true);try{await verifyGitHub(value);cloudReader.clear();cloudConfirmed=null;githubToken=value;resetCloudRetry();$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY);if($('rememberToken').checked)localStorage.setItem(TOKEN_LOCAL_KEY,value);else sessionStorage.setItem(TOKEN_SESSION_KEY,value)}catch(e){aiStatus('Connected, but browser could not save token: '+e.message)}$('connectionPanel').hidden=true;connectionUI();aiStatus('✓ Connected. Translate All and Sync results are ready. Issue creation permission will be tested when sending.')}catch(e){githubVerified=false;aiStatus('Connection failed: '+e.message)}finally{setGitHubBusy(false);connectionUI();cloudNotify();refreshRealtime()}};
+$('disconnectGitHub').onclick=()=>{if(githubBusy)return;cloudReader.clear();cloudConfirmed=null;githubToken='';githubVerified=false;clearTimeout(cloudTimer);cloudTimer=null;$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY)}catch{}connectionUI();refreshRealtime();aiStatus('Disconnected. Revoke the token in GitHub settings if no longer needed.')};
 function requestedIds(body){try{const i=body.indexOf('\n\n[');if(i<0)return [];const rows=JSON.parse(body.slice(i+2));return Array.isArray(rows)?rows.map(x=>x.id).filter(x=>typeof x==='string'):[]}catch{return []}}
 async function openRequestIds(){const ids=new Map();for(let page=1;page<=10;page++){const issues=await ghRequest('/issues?state=open&per_page=100&page='+page);for(const issue of issues){if(issue.pull_request||!issue.title?.startsWith('[Reading Tutor]'))continue;for(const id of requestedIds(issue.body||''))ids.set(id,issue.number)}if(issues.length<100)return ids}throw Error('Too many open issues to safely check duplicates. Use manual options.')}
 function resultPath(number){return RESULT_DIR+'/issue-'+number+'.json'}
@@ -1771,6 +1779,7 @@ document.addEventListener('pointerdown',e=>{for(const m of $('vocabList').queryS
 
 // Cloud metadata replication. Record-level merge, deletion tombstones and optimistic GitHub SHA writes.
 var cloudReady=false;
+var realtimeProvider=null,realtimeHint=null,realtimeSecret='',realtimeWasReady=false;
 const CLOUD_PATH='01-Projects/My-Reading-Space/cloud-state-v1.json';
 const cloudReader=createCloudReader(etag=>ghRequest('/contents/'+CLOUD_PATH,{allow404:true,conditional:true,etag}),decodeCloud);
 const CLOUD_DEVICE='reader-cloud-device-v1',CLOUD_AUTO='reader-cloud-auto-v1';
@@ -1779,6 +1788,10 @@ let cloudConfirmed=null,syncCenterResolving=false;
 let cloudRuntime=readSyncRuntime(localStorage),runtimeSaved=true;
 cloudLast=cloudRuntime.lastSuccess;
 try{cloudDevice=localStorage.getItem(CLOUD_DEVICE)||cloudDevice;localStorage.setItem(CLOUD_DEVICE,cloudDevice);cloudAuto=localStorage.getItem(CLOUD_AUTO)==='1';}catch(e){console.warn('Cloud local metadata unavailable',e)}
+function realtimeActive(){return !!(cloudReady&&cloudAuto&&githubToken&&realtimeSecret&&!metadataSuspended&&!document.hidden&&navigator.onLine!==false)}
+function refreshRealtime(retry=false){if(!realtimeProvider)return;realtimeProvider.configure({secret:realtimeSecret,active:realtimeActive(),retry});paintRealtime()}
+function paintRealtime(){if(!realtimeProvider)return;const state=realtimeProvider.state;const label=state==='ready'?'● Realtime connected · periodic safety check':state==='connecting'?'Connecting · polling available':state==='auth'?'Authorization failed · polling fallback':state==='fallback'?'Reconnecting · polling fallback':realtimeSecret?'Realtime saved · waiting for auto sync / network / visible reader':'○ Realtime off · standard polling';$('realtimeStatus').textContent=label;$('realtimeDisable').disabled=!realtimeSecret;}
+function queueRealtimeHint(){if(!realtimeActive()||!realtimeHint)return;realtimeHint.mark();if(!cloudRunning&&!cloudTimer)scheduleCloud(800)}
 function cloudStatus(msg,state=''){ $('cloudStatus').textContent='Cloud: '+msg;$('cloudBtn').dataset.state=state;$('cloudBtn').textContent=cloudRunning?'☁ Syncing…':'☁ Cloud Sync';$('cloudBtn').disabled=cloudRunning;refreshSyncCenter()}
 function persistCloudRuntime(){runtimeSaved=saveSyncRuntime(localStorage,cloudRuntime)}
 function markCloudPending(){if(!cloudRuntime.pending){cloudRuntime.pending=true;persistCloudRuntime()}}
@@ -1856,7 +1869,7 @@ async function runCloud(manual,enableAuto=manual){
  if(gate==='disabled'||gate==='blocked')return;
  if(gate==='backoff'){cloudStatus('retry allowed after '+new Date(cloudRuntime.retryAt).toLocaleTimeString());scheduleCloud(0);return}
  if(githubBusy||syncCenterResolving||!cloudSafe()){if(manual)cloudStatus('finish the current action, then retry');else scheduleCloud();return}
- clearTimeout(cloudTimer);cloudTimer=null;cloudRunning=true;setGitHubBusy(true);cloudStatus('syncing notes and progress…');
+ clearTimeout(cloudTimer);cloudTimer=null;realtimeHint?.consume();cloudRunning=true;setGitHubBusy(true);cloudStatus('syncing notes and progress…');
  try{
   await metadataRepository.assertCurrent();
   await verifyGitHub();
@@ -1878,16 +1891,16 @@ async function runCloud(manual,enableAuto=manual){
   cloudStatus((moreChanges?'more local changes pending':'Synced '+new Date(cloudLast).toLocaleTimeString())+' · '+count+' records'+(wrote?' · '+changedRecords+' updated':' · no upload')+(conflicts?' · '+conflicts+' conflict backup(s)':'') ,moreChanges?'':'ok');
   if(moreChanges)scheduleCloud();
  }catch(e){cloudReader.clear();Object.assign(cloudRuntime,retryDecision(e,cloudRuntime,Date.now()));persistCloudRuntime();addSyncHistory(cloudRuntime.blocked==='action'?'Sync paused · action required':'Sync failed · temporary error');cloudStatus(e.message+(cloudRuntime.blocked==='action'?' · review error before retrying':cloudAuto?' · local data retained; retry scheduled':' · local data retained; use Sync now'),'error');scheduleCloud(0)}
- finally{cloudRunning=false;setGitHubBusy(false);$('cloudBtn').disabled=false;$('cloudBtn').textContent='☁ Cloud Sync';refreshSyncCenter()}
+ finally{cloudRunning=false;setGitHubBusy(false);$('cloudBtn').disabled=false;$('cloudBtn').textContent='☁ Cloud Sync';refreshSyncCenter();refreshRealtime();if(realtimeHint?.pending&&realtimeActive()&&!cloudTimer)scheduleCloud(800)}
 }
 $('cloudBtn').onclick=()=>runCloud(true);
-$('autoCloud').checked=cloudAuto;$('autoCloud').onchange=e=>{cloudAuto=e.target.checked;localStorage.setItem(CLOUD_AUTO,cloudAuto?'1':'0');if(cloudAuto){if(cloudGate()==='blocked')cloudStatus('sync paused · use Sync now after resolving the error','error');else if(cloudGate()==='offline')cloudStatus('offline · waiting for network');else scheduleCloud(0)}else{clearTimeout(cloudTimer);cloudTimer=null;cloudStatus('auto sync off · use Cloud Sync manually')}};
-window.addEventListener('offline',()=>{clearTimeout(cloudTimer);cloudTimer=null;cloudStatus('offline · local data retained')});
-window.addEventListener('online',()=>{if(cloudAuto){cloudStatus('network available · checking retry policy');scheduleCloud(0)}else cloudStatus('network available · use Sync now')});
-function checkCloudOnResume(){if(!cloudRunning&&!document.hidden&&cloudAuto&&(cloudRuntime.pending||!cloudConfirmed||Date.now()-cloudLast>15000)&&!cloudTimer)scheduleCloud(0)}
+$('autoCloud').checked=cloudAuto;$('autoCloud').onchange=e=>{cloudAuto=e.target.checked;localStorage.setItem(CLOUD_AUTO,cloudAuto?'1':'0');if(cloudAuto){if(cloudGate()==='blocked')cloudStatus('sync paused · use Sync now after resolving the error','error');else if(cloudGate()==='offline')cloudStatus('offline · waiting for network');else scheduleCloud(0)}else{clearTimeout(cloudTimer);cloudTimer=null;cloudStatus('auto sync off · use Cloud Sync manually')}refreshRealtime()};
+window.addEventListener('offline',()=>{clearTimeout(cloudTimer);cloudTimer=null;cloudStatus('offline · local data retained');refreshRealtime()});
+window.addEventListener('online',()=>{if(cloudAuto){cloudStatus('network available · checking retry policy');scheduleCloud(0)}else cloudStatus('network available · use Sync now');refreshRealtime()});
+function checkCloudOnResume(){refreshRealtime();if(!cloudRunning&&!document.hidden&&cloudAuto&&(cloudRuntime.pending||!cloudConfirmed||Date.now()-cloudLast>15000)&&!cloudTimer)scheduleCloud(0)}
 document.addEventListener('visibilitychange',checkCloudOnResume);
 window.addEventListener('focus',checkCloudOnResume);
-setInterval(()=>{if(!cloudRunning&&cloudAuto&&githubToken&&!document.hidden&&Date.now()-cloudLast>90000&&!cloudTimer)scheduleCloud(0)},90000);
+setInterval(()=>{refreshRealtime();if(!cloudRunning&&cloudAuto&&githubToken&&!document.hidden&&Date.now()-cloudLast>pollInterval(realtimeProvider?.ready)&&!cloudTimer)scheduleCloud(0)},15000);
 function addSyncHistory(message){cloudRuntime.history.unshift({time:Date.now(),message});cloudRuntime.history=cloudRuntime.history.slice(0,30);persistCloudRuntime()}
 function syncText(tag,value){const e=document.createElement(tag);e.textContent=value;return e}
 function noteVersion(label,record){
@@ -1911,6 +1924,7 @@ function syncConflictCard(item,archived){
 let syncCenterRenderedState=null,syncCenterRenderedBusy=null;
 function refreshSyncCenter(force=false){
  if(!$('syncCenter').open)return;
+ paintRealtime();
  $('syncCenterConnection').textContent=githubToken?(githubVerified?'● Connected to Second Brain':'● Token saved · verification pending'):'○ GitHub not connected';
  $('syncCenterLast').textContent='Last completed sync: '+(cloudLast?new Date(cloudLast).toLocaleString():'Not recorded on this device');
  const pending=pendingCloudCount(cloudState,cloudConfirmed);
@@ -2672,7 +2686,7 @@ $('dataBackupFile').onchange=async e=>{
 $('dataBackupRestore').onclick=async()=>{
  if(backupBusy||!backupSelected||githubBusy||cloudRunning||reviewBusy||openingBook||rendering)return;
  if(!confirm('Restore this verified backup into the empty local metadata store? No PDF files or remote data will be changed. Auto Cloud Sync will be disabled.'))return;
- try{metadataSuspended=true;clearTimeout(cloudTimer);cloudAuto=false;$('autoCloud').checked=false;await metadataTail;await metadataRepository.restoreEmpty(backupSelected.raw,backupExpected);clearTimeout(cloudTimer);cloudAuto=false;cloudReady=false;metadataRepository.failed=true;$('dataBackupRestore').disabled=true;backupStatus('Restore verified. Reloading…');location.reload()}
+ try{metadataSuspended=true;clearTimeout(cloudTimer);cloudAuto=false;refreshRealtime();$('autoCloud').checked=false;await metadataTail;await metadataRepository.restoreEmpty(backupSelected.raw,backupExpected);clearTimeout(cloudTimer);cloudAuto=false;cloudReady=false;metadataRepository.failed=true;$('dataBackupRestore').disabled=true;backupStatus('Restore verified. Reloading…');location.reload()}
  catch(e){metadataSuspended=false;if(/rollback failed/i.test(e.message)){metadataRepository.failed=true;cloudAuto=false;clearTimeout(cloudTimer)}backupStatus('Restore failed: '+e.message);$('dataBackupRestore').disabled=true}
 };
 $('dataBackupDialog').addEventListener('cancel',e=>{if(backupBusy)e.preventDefault()});
@@ -2713,7 +2727,7 @@ $('dataStorageSwitch').onclick=async()=>{
  if(backupBusy||metadataPending||metadataSuspended||githubBusy||cloudRunning||reviewBusy)return;
  const rollback=metadataRepository.mode==='indexeddb';
  if(!confirm(rollback?'Return to localStorage using the latest committed IndexedDB snapshot? Close other reader tabs first. Automatic cloud sync will be disabled.':'Activate IndexedDB using the latest legacy metadata? Close other reader tabs first.'))return;
- backupBusy=true;metadataSuspended=true;clearTimeout(cloudTimer);cloudAuto=false;
+ backupBusy=true;metadataSuspended=true;clearTimeout(cloudTimer);cloudAuto=false;refreshRealtime();
  try{localStorage.setItem(CLOUD_AUTO,'0');await metadataTail;if(rollback)await metadataRepository.rollback();else await metadataRepository.activate();cloudReady=false;backupStatus('Storage switched and verified. Reloading…');location.reload()}
  catch(e){metadataSuspended=false;backupBusy=false;backupStatus('Storage switch failed: '+e.message+' · export recovery copies before retrying.')}
 };
@@ -2860,6 +2874,33 @@ window.addEventListener('online',refreshTutor);
 window.addEventListener('pageshow',refreshTutor);
 document.addEventListener('visibilitychange',refreshTutor);
 tutorReady=true;refreshTutor();
+// Optional transport: no credential is required for the existing polling sync.
+realtimeHint=new SyncHint();
+try{realtimeSecret=readReaderSecret(sessionStorage)}catch{}
+realtimeProvider=new RealtimeProvider({
+ onStatus(state){
+  if(state==='ready')realtimeWasReady=true;
+  else if(realtimeWasReady){realtimeWasReady=false;if(realtimeActive())queueRealtimeHint()}
+  paintRealtime()
+ },
+ onHint:queueRealtimeHint
+});
+$('realtimeEnable').onclick=()=>{
+ const input=$('realtimeSecret'),value=input.value.trim();
+ if(value&&!validReaderSecret(value)){$('realtimeNotice').textContent='Use 32–128 letters, digits, underscores or hyphens.';return}
+ if(!value&&!realtimeSecret){$('realtimeNotice').textContent='Enter the separate reader event secret first.';return}
+ if(value){realtimeSecret=value;input.value='';let saved=false;try{saved=saveReaderSecret(sessionStorage,value)}catch{}$('realtimeNotice').textContent=saved?'Saved for this tab session.':'Saved in memory only; browser storage unavailable.'}
+ else $('realtimeNotice').textContent='Retrying connection if auto sync is available.';
+ refreshRealtime(true)
+};
+$('realtimeDisable').onclick=()=>{
+ realtimeSecret='';$('realtimeSecret').value='';try{saveReaderSecret(sessionStorage,'')}catch{}
+ realtimeHint.clear();refreshRealtime();$('realtimeNotice').textContent='Realtime disabled. GitHub polling remains available.';
+ if(cloudAuto&&githubToken&&!cloudRunning&&!cloudTimer&&!document.hidden)scheduleCloud(800)
+};
+window.addEventListener('pagehide',()=>realtimeProvider.configure({secret:realtimeSecret,active:false}));
+window.addEventListener('pageshow',()=>{refreshRealtime();checkCloudOnResume()});
+refreshRealtime();
 void restoreReadingTarget();
 
 </script></body></html>

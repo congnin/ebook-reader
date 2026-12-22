@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: '22'
       - run: node data/run-regression.mjs
+      - run: node --test data/realtime-provider.test.mjs
 
   mobile-pdf:
     runs-on: ubuntu-latest

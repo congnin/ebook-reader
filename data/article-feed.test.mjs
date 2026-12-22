@@ -28,3 +28,8 @@ test("only credited HTTPS images or local category art",()=>{
  assert.match(categoryArt("technology"),/^data:image\/svg\+xml,/);
  assert.notEqual(categoryArt("technology"),categoryArt("economics"));
 });
+
+test("topic-specific local covers vary, invalid styles use category fallback",()=>{
+ assert.notEqual(categoryArt("technology","rocket"),categoryArt("technology","security"));
+ assert.equal(categoryArt("technology","unrecognized"),categoryArt("technology"));
+});

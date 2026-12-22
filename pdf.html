@@ -166,7 +166,7 @@ header .brand{min-width:0}body.reader-active[data-toolbar="full"] header .brand{
 #articleCatalog .articlePrimary{background:#176c58;color:#fff;border-color:#176c58}#articleCatalog .articleIntro{font-size:14px;color:#526478;line-height:1.55;margin:10px 0}#articleCatalog .articleSteps{background:#fff;border:1px solid #dce4ed;border-radius:13px;padding:12px;margin:12px 0}#articleCatalog .articleSteps p{margin:5px 0}#articleCatalog .articleSteps strong{font-size:15px}#articleCatalog .articleSteps[hidden],#articleCatalog .articleActions[hidden],#articleCatalog .articleForm[hidden]{display:none!important}#articleCatalog .articleChoice{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:10px 0}#articleCatalog .articleChoice button{text-align:left;white-space:normal;min-height:46px}#articleCatalog .articleStatusBadge{display:inline-block;font-size:12px;font-weight:700;border-radius:8px;padding:4px 8px;background:#e8f0f7;color:#294760;margin:6px 0}#articleCatalog .articleStatusBadge[data-state=ready]{background:#e3f4e9;color:#14663a}#articleCatalog .articleStatusBadge[data-state=action]{background:#fff0d9;color:#87520b}#articleCatalog .articleRequestTitle{display:block;overflow-wrap:anywhere;margin:3px 0}#articleCatalog #articleAdvanced,#articleCatalog .articleRequestDetails{font-size:13px;color:#526478}#articleCatalog #articleAdvanced summary,#articleCatalog .articleRequestDetails summary{cursor:pointer;padding:6px 0}#articleCatalog .articleReadyHead{font-size:17px;margin:20px 0 6px}
 /* Shared News Feed cards: consistent covers, compact on phones. */
 .articleShelf .articleCard,.articleShelf .libraryArticleRow{display:flex;align-items:flex-start;gap:12px;padding:12px 8px;text-align:left;min-width:0}
-.feedCover{flex:0 0 clamp(76px,23vw,126px);aspect-ratio:16/10;position:relative;overflow:hidden;border-radius:10px;background:#e1e9ef;align-self:flex-start}
+.feedCover{flex:0 0 clamp(76px,23vw,126px);aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:10px;background:#e1e9ef;align-self:flex-start}
 .feedCover img{display:block;width:100%;height:100%;object-fit:cover;position:absolute;inset:0}.feedCover .feedPhoto{opacity:0}.feedCover .feedPhoto.loaded{opacity:1}
 .feedInfo{flex:1;min-width:0;display:block}.feedInfo .feedTitle{display:block;font-size:16px;line-height:1.34;font-weight:750;white-space:normal;overflow-wrap:anywhere;color:#20334b}
 .feedInfo .feedSummary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#526478;font-size:13px;line-height:1.45;margin-top:5px;font-weight:400}
@@ -268,7 +268,7 @@ import { createCloudReader, syncCloudSnapshot } from './data/cloud-sync.mjs?v=3'
 import { conflictOverview, resolveNoteConflict, pendingCloudCount } from './data/cloud-conflicts.mjs?v=1';
 import { readSyncRuntime, saveSyncRuntime, retryDecision, syncGate, retryHint } from './data/cloud-runtime.mjs?v=2';
 import { RealtimeProvider, SyncHint, pollInterval, validReaderSecret, loadReaderCredential, storeReaderCredential, forgetReaderCredential, READER_LOCAL_KEY } from './data/realtime-provider.mjs?v=2';
-import { publication, comparePublication, dateGroup, dateLabel, preview, thumbnail, categoryArt } from './data/article-feed.mjs?v=1';
+import { publication, comparePublication, dateGroup, dateLabel, preview, thumbnail, categoryArt } from './data/article-feed.mjs?v=2';
 import { capturePageAnchor, anchorScrollTop, readValidScrollAnchor, resumeScrollPage, viewportReadingLine, preserveViewportPosition } from './data/scroll-anchor.mjs?v=2';
 import { beginPdfPan, stepPdfPan, movePdfViewport } from './data/pdf-pan.mjs?v=1';
 import {contentWindow,pageText,originalRects,matchingRange} from './data/mobile-reading.mjs?v=1';
@@ -2044,7 +2044,7 @@ function articleStatusKey(a){const p=articlePositions[a.id],m=articleSyncMeta[a.
 function articleStateLabel(a){const state=articleStatusKey(a);return state==='updated'?'UPDATED':state==='new'?'NEW / UNREAD':state==='finished'?'FINISHED':'READING · '+Math.round(Math.max(0,Math.min(1,Number(articlePositions[a.id]?.ratio)||0))*100)+'%'}
 function articleSort(a,b){return comparePublication(a,b)}
 function feedCard(row,a){
- const cover=articleAdd(row,'span','feedCover'),base=articleAdd(cover,'img','');base.src=categoryArt(a.category);base.alt='';base.setAttribute('aria-hidden','true');
+ const cover=articleAdd(row,'span','feedCover'),base=articleAdd(cover,'img','');base.src=categoryArt(a.category,a.cover_style);base.alt='';base.setAttribute('aria-hidden','true');
  const image=articlePrefs.images?thumbnail(a):null;
  if(image){const img=articleAdd(cover,'img','feedPhoto');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.title=image.credit;img.onload=()=>img.classList.add('loaded');img.onerror=()=>img.remove();img.src=image.url}
  const info=articleAdd(row,'span','feedInfo');articleAdd(info,'span','feedBadge',ARTICLE_CATEGORIES[a.category]+' · '+articleStateLabel(a));

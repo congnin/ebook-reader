@@ -1,0 +1,36 @@
+name: Deploy Reading Space backend
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reading-space-backend-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test backend
+        run: node --test backend/test/health.test.mjs
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: backend
+          command: deploy
+      - name: Verify deployed health endpoint
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 --max-time 15 https://reading-space-api.congnc2406.workers.dev/health -o "$RUNNER_TEMP/reading-health.json"
+          node -e 'const h=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); if(h.service!=="reading-space-api" || h.status!=="ok" || h.phase!=="6.1") throw Error("Unexpected deployed health response"); console.log("Worker health verified")' "$RUNNER_TEMP/reading-health.json"

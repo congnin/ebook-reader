@@ -292,7 +292,7 @@ try{
  });
  let githubRequests=0;await originalPage.route('https://api.github.com/**',r=>{githubRequests++;return r.abort()});
  await originalPage.goto('http://127.0.0.1:'+server.address().port+'/pdf.html');
- await originalPage.click('#libraryArticles');await originalPage.click('#originalReaderToggle');await originalPage.click('#originalDemo');
+ await originalPage.click('#libraryArticles');await originalPage.click('#articleImportToggle');await originalPage.click('#originalReaderToggle');await originalPage.click('#originalDemo');
  const text=await originalPage.inputValue('#originalText');
  await originalPage.click('#originalSave');
  await originalPage.waitForSelector('#articleReader:not([hidden])');

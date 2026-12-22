@@ -5,7 +5,14 @@ import worker from "../src/index.mjs";
 import { verifySignature, MAX_BODY } from "../src/webhook.mjs";
 
 const secret = "test-only-secret-with-at-least-32-characters";
-const env = { GITHUB_WEBHOOK_SECRET: secret };
+const published = new Set();
+const env = { GITHUB_WEBHOOK_SECRET: secret, READING_EVENT_HUB: {
+  idFromName: x => x,
+  get: () => ({ publish: async digest => {
+    if (published.has(digest)) return "duplicate";
+    published.add(digest); return "accepted";
+  } }),
+} };
 const push = {
   repository: { full_name: "congnin/second-brain" },
   ref: "refs/heads/main", after: "a".repeat(40), size: 1,
@@ -45,9 +52,9 @@ test("oversized streamed body rejected", () => expectStatus(req(push, { raw: "x"
 test("wrong repo rejected even if signed", () => expectStatus(req({ ...push, repository: { full_name: "example/other" } }), 403, { error: "forbidden" }));
 test("valid ping", () => expectStatus(req({ repository: push.repository, zen: "Keep it simple", hook: {} }, { headers: { "x-github-event": "ping" } }), 200, { status: "pong" }));
 test("unrelated event ignored", () => expectStatus(req(push, { headers: { "x-github-event": "issues" } }), 200, { status: "ignored" }));
-test("valid push accepted; repeat has no side effects", async () => {
+test("valid push accepted; same signed body deduplicated even with a changed delivery ID", async () => {
   await expectStatus(req(), 200, { status: "accepted" });
-  await expectStatus(req(), 200, { status: "accepted" });
+  await expectStatus(req(push, { headers: { "x-github-delivery": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" } }), 200, { status: "duplicate" });
 });
 test("other branch ignored", () => expectStatus(req({ ...push, ref: "refs/heads/other" }), 200, { status: "ignored" }));
 test("deleted branch ignored", () => expectStatus(req({ ...push, deleted: true }), 200, { status: "ignored" }));
@@ -61,3 +68,5 @@ test("GET cannot invoke webhook", async () => {
   assert.equal(res.status, 405);
   assert.equal(res.headers.get("allow"), "POST");
 });
+
+test("missing hub fails safely", () => expectStatus(req(push, { env: { GITHUB_WEBHOOK_SECRET: secret } }), 503, { error: "hub_unavailable" }));

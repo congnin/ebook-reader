@@ -1,4 +1,5 @@
-// Authenticated, stateless ingress. No broadcasting or side effects in Phase 6.2.
+// Authenticated ingress: send only a digest of verified raw bytes to the event hub.
+import { hubStub } from "./realtime-auth.mjs";
 export const MAX_BODY = 256 * 1024;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -90,7 +91,15 @@ export async function handleWebhook(request, env, respond) {
   if (typeof payload.ref !== "string" || typeof payload.after !== "string" ||
       !/^[0-9a-f]{40}$/i.test(payload.after))
     return respond({ error: "invalid_push" }, 400);
-  // Ingress only: no publishing, logging, storing, calling GitHub or invoking AI.
-  // Persistent deduplication belongs in the future event hub, before any fan-out.
-  return respond({ status: classifyPush(payload) });
+  if (classifyPush(payload) === "ignored") return respond({ status: "ignored" });
+  try {
+    const hub = hubStub(env);
+    if (!hub) return respond({ error: "hub_unavailable" }, 503);
+    // The delivery ID header is not signed. Deduplicate the authenticated body.
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+      b => b.toString(16).padStart(2, "0")).join("");
+    const status = await hub.publish(digest);
+    if (status !== "accepted" && status !== "duplicate") throw new Error("invalid hub response");
+    return respond({ status });
+  } catch { return respond({ error: "hub_unavailable" }, 503); }
 }

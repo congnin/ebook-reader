@@ -1,5 +1,6 @@
-// Phase 6.2: health and authenticated webhook ingress.
+// Phase 6.3: authenticated ingress and optional realtime event hub.
 import { handleWebhook } from "./webhook.mjs";
+import { handleRealtime, validSecret } from "./realtime-auth.mjs";
 const SERVICE = "reading-space-api";
 export default {
   async fetch(request, env) {
@@ -13,10 +14,11 @@ export default {
       new Response(request.method === "HEAD" ? null : JSON.stringify(body), {
         status, headers: { ...headers, ...extra },
       });
+    if (path === "/session" || path === "/ws") return handleRealtime(request, env, respond);
     if (path === "/webhook/github") return handleWebhook(request, env, respond);
     if (path !== "/" && path !== "/health") return respond({ error: "not_found" }, 404);
     if (request.method !== "GET" && request.method !== "HEAD")
       return respond({ error: "method_not_allowed" }, 405, { Allow: "GET, HEAD" });
-    return respond({ service: SERVICE, status: "ok", phase: "6.2", realtime: false });
+    return respond({ service: SERVICE, status: "ok", phase: "6.3", realtime: !!(env?.READING_EVENT_HUB && validSecret(env?.READER_EVENT_SECRET) && env.READER_EVENT_SECRET !== env.GITHUB_WEBHOOK_SECRET) });
   },
 };

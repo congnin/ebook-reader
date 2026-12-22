@@ -28,7 +28,7 @@ const article={schema_version:1,id:articleId,category:'other',kind:'original',
   {type:'paragraph',id:'third',en:'Charlie is the third synthetic note.'},
   ...Array.from({length:20},(_,i)=>({type:'paragraph',id:'filler-'+i,en:'Reading sample '+i+'. A short synthetic paragraph to exercise scrolling and a stable reading position.'}))
  ]};
-let remote=emptyCloud(),version=1,uploads=0,sessionCalls=0;
+let remote=emptyCloud(),version=1,uploads=0,sessionCalls=0,upgrades=0;
 const issues=[],resultFiles=new Map(),reads=[],unexpected=[],errors=[];
 const samples=[];
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -56,7 +56,7 @@ const server=createServer(async(req,res)=>{
  try{
   const path=new URL(req.url,origin).pathname;
   if(path==='/session'&&req.method==='POST'){
-   sessionCalls++;
+   sessionCalls++;console.log('local session auth attempt',sessionCalls);
    res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
    const supplied=(req.headers.authorization||'').replace(/^Bearer /,'');
    if(req.headers.origin&&req.headers.origin!==origin||!await equalSecret(secret,supplied)){
@@ -83,14 +83,14 @@ server.on('upgrade',async(req,socket,head)=>{
   const protocols=(req.headers['sec-websocket-protocol']||'').split(',').map(x=>x.trim());
   if(req.url!=='/ws'||req.headers.origin!==origin||protocols.length!==2||protocols[0]!==PROTOCOL||
      !protocols[1].startsWith('ticket.')||!await verifyTicket(secret,protocols[1].slice(7))){
-   socket.destroy();return;
+   console.log('local socket handshake rejected',req.url,req.headers.origin===origin,protocols.length);socket.destroy();return;
   }
-  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));
+  upgrades++;console.log('local socket handshake accepted',upgrades);wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));
  }catch{socket.destroy()}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 origin='http://127.0.0.1:'+server.address().port;
-const browsers=[];
+const browsers=[],devices=[];
 async function device(name,mobile){
  const browser=await chromium.launch({channel:'chrome',headless:true});browsers.push(browser);
  const context=await browser.newContext(mobile?{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}:{viewport:{width:1280,height:900}});
@@ -159,10 +159,11 @@ async function device(name,mobile){
   }
  },{token,secret});
  const page=await context.newPage();page.setDefaultTimeout(15000);
- page.on('pageerror',e=>errors.push(name+': '+e.message));
+ page.on('pageerror',e=>{errors.push(name+': '+e.message);console.log('page error',name,e.message)});
+ page.on('requestfailed',r=>{const url=new URL(r.url());if(url.origin===origin)console.log(name,'local request failed',url.pathname,r.failure()?.errorText)});
  await page.goto(origin+'/pdf.html');
  await page.waitForSelector('#libraryScreen:not([hidden])');
- return {name,context,page};
+ const d={name,context,page};devices.push(d);return d;
 }
 const status=d=>d.page.locator('#realtimeStatus').textContent();
 async function connected(d){await until(async()=>/Realtime connected/.test(await status(d)),d.name+' realtime connected')}
@@ -321,6 +322,10 @@ try{
  assert.ok(uploads>0);assert.equal(unexpected.length,0,unexpected.join('\n'));assert.equal(errors.length,0,errors.join('\n'));
  console.log('Simulated result notification latency (ms, no live network): '+JSON.stringify(samples));
  console.log('Phase 6.7 two-profile browser acceptance: 7/7 passed; no live service, physical device or production credential accessed.');
+}catch(error){
+ console.log('Diagnostic:',{sessionCalls,upgrades,sockets:sockets.size,uploads,reads:reads.length,errors,unexpected});
+ for(const d of devices)console.log(d.name,await d.page.evaluate(()=>({status:document.querySelector('#realtimeStatus')?.textContent,cloud:document.querySelector('#cloudStatus')?.textContent,hidden:document.hidden,online:navigator.onLine,auto:localStorage.getItem('reader-cloud-auto-v1'),credential:!!localStorage.getItem('reader-event-secret-local-v1'),token:!!localStorage.getItem('reading-github-token-local-v1'),mode:localStorage.getItem('reader-metadata-mode-v1')})).catch(()=>null));
+ throw error;
 }finally{
  for(const browser of browsers)await browser.close().catch(()=>{});
  for(const ws of sockets)ws.terminate();

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import worker from "../src/index.mjs";
-import { ORIGIN, PROTOCOL, issueTicket, verifyTicket, equalSecret } from "../src/realtime-auth.mjs";
+import { ORIGIN, PROTOCOL, issueTicket, verifyTicket, equalSecret, readerEpoch } from "../src/realtime-auth.mjs";
 import { DigestWindow, MAX_DIGESTS, broadcast, activeSockets } from "../src/event-hub-core.mjs";
 const secret = "local_test_reader_secret_0123456789abcdef";
 const other = "local_test_webhook_secret_0123456789abcdef";
@@ -46,6 +46,7 @@ test("session issues a short-lived ticket; exact origin CORS", async () => {
   const body=await res.json();
   assert.equal(body.expiresIn,60);
   assert.equal(await verifyTicket(secret,body.ticket),true);
+  assert.equal((await call("/session?secret=not-allowed","POST",{Authorization:"Bearer "+secret})).status,400);
   assert.equal((await call("/session","OPTIONS")).status,204);
 });
 test("WebSocket requires valid upgrade, ticket and no query credentials",async()=>{
@@ -85,4 +86,22 @@ test("broadcast only generic invalidation to valid sessions",()=>{
   assert.equal(b.closed[0][0],1008);
   assert.equal(c.closed[0][0],1011);
   assert.equal(activeSockets([b],at).length,0);
+});
+
+test("rotated or removed reader credential revokes existing socket attachments", async () => {
+  const epoch=await readerEpoch(secret), replacement=await readerEpoch(other);
+  assert.match(epoch,/^[a-f0-9]{64}$/);
+  assert.notEqual(epoch,replacement);
+  assert.equal(await readerEpoch(""),null);
+  const make=e=>({messages:[],closed:[],deserializeAttachment:()=>({expires:at+10,epoch:e}),send(m){this.messages.push(JSON.parse(m))},close(...a){this.closed.push(a)}});
+  const old=make(epoch), current=make(replacement), legacy=make(undefined);
+  assert.equal(broadcast([old,current,legacy],at,["translations"],replacement),1);
+  assert.deepEqual(current.messages,[{type:"invalidate",v:1,scopes:["translations"]}]);
+  assert.equal(old.closed[0][0],1008);assert.equal(legacy.closed[0][0],1008);
+  assert.equal(broadcast([current],at,["articles"],null),0);
+  assert.equal(current.closed[0][0],1008);
+});
+test("unknown scope cannot leak arbitrary fields",()=>{
+  const socket={deserializeAttachment:()=>({expires:at+1}),send(m){assert.deepEqual(JSON.parse(m),{type:"invalidate",v:1})}};
+  assert.equal(broadcast([socket],at,["issue-42.json"]),1);
 });

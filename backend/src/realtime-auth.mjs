@@ -16,6 +16,13 @@ export async function equalSecret(expected, actual) {
   const proof = await crypto.subtle.sign("HMAC", await key(actual, ["sign"]), message);
   return crypto.subtle.verify("HMAC", await key(expected, ["verify"]), proof, message);
 }
+// Credential generation fingerprint is internal only. A rotated or removed
+// reader secret invalidates attachments on their next operation.
+export async function readerEpoch(secret) {
+  if (!validSecret(secret)) return null;
+  return hex(await crypto.subtle.sign("HMAC", await key(secret, ["sign"]),
+    encoder.encode("reading-space/socket-generation/v1")));
+}
 export async function issueTicket(secret, now = Date.now()) {
   const exp = Math.floor(now / 1000) + TICKET_SECONDS;
   const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
@@ -52,6 +59,7 @@ export async function handleRealtime(request, env, respond) {
   if (!validSecret(secret) || secret === env?.GITHUB_WEBHOOK_SECRET || !hubStub(env))
     return respond({ error: "realtime_unavailable" }, 503, cors);
   if (path === "/session") {
+    if (new URL(request.url).search) return respond({ error: "invalid_request" }, 400, cors);
     if (request.method !== "POST") return respond({ error: "method_not_allowed" }, 405, { ...cors, Allow: "POST, OPTIONS" });
     const bearer = /^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(request.headers.get("authorization") || "");
     if (!bearer || !await equalSecret(secret, bearer[1]))
@@ -67,6 +75,7 @@ export async function handleRealtime(request, env, respond) {
       !protocols[1].startsWith("ticket.") || !await verifyTicket(secret, protocols[1].slice(7)))
     return respond({ error: "unauthorized" }, 401);
   // Only this Worker can reach the DO binding. Do not forward credentials.
-  const headers = new Headers({ Upgrade: "websocket", "Sec-WebSocket-Protocol": PROTOCOL });
+  const headers = new Headers({ Upgrade: "websocket", "Sec-WebSocket-Protocol": PROTOCOL,
+    "X-Reader-Epoch": await readerEpoch(secret) });
   return hubStub(env).fetch(new Request("https://hub.internal/connect", { headers }));
 }

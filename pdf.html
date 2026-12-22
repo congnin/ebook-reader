@@ -223,8 +223,8 @@ header .brand{min-width:0}body.reader-active[data-toolbar="full"] header .brand{
 <dialog id="articleZoom"><button id="articleZoomClose" type="button">✕ Close</button><img id="articleZoomImage" alt=""><p id="articleZoomCaption"></p></dialog>
 </section><dialog id="readingTitleDialog" aria-labelledby="readingTitleLabel"><p id="readingTitleLabel">Currently reading</p><h2 id="readingTitleValue"></h2><button id="readingTitleClose" type="button">Close</button></dialog><dialog id="smartRecallDialog" aria-label="Previously saved vocabulary"><button id="smartRecallClose" type="button" style="float:right">Close</button><h3 id="smartRecallPhrase"></h3><p class="smartRecallContext">Previously saved meanings. The meaning may differ in this new context.</p><div id="smartRecallNotes"></div></dialog><section id="flowView" hidden aria-label="Reader Mode"><div id="flowBar"><button id="flowExit">← PDF</button><button id="flowReadingTitle" class="readingTitle" type="button" aria-label="Current book title"></button><button id="flowMinus" aria-label="Smaller text">A−</button><button id="flowPlus" aria-label="Larger text">A+</button><button id="flowSpace" aria-label="Line spacing">↕ 1.6</button><button id="flowSmartRecall" type="button" aria-label="Recall saved vocabulary" aria-pressed="true">Recall</button></div><div id="flowText" lang="en"></div><div id="flowNav"><button id="flowPrev" aria-label="Previous PDF page">←</button><span id="flowCount"></span><button type="button" hidden class="readerAI" id="flowAI"></button><button id="flowNext" aria-label="Next PDF page">→</button></div></section><main><div id="hint">Open a text-based PDF, then select a phrase to save a note. Books are never uploaded.</div><div id="page"><canvas id="canvas"></canvas><div id="textLayer" class="textLayer"></div></div><section id="continuousPages" hidden aria-label="Continuous PDF pages"></section></main><nav id="readingNav" aria-label="Reading navigation" hidden><button id="navPrev" type="button" aria-label="Previous page">‹</button><input id="pageSlider" type="range" min="1" max="1" value="1" aria-label="Jump to PDF page"><span id="navLabel">0 / 0</span><button id="navNext" type="button" aria-label="Next page">›</button><button type="button" hidden class="readerAI" id="pdfAI"></button><button id="readerShortcut" type="button" aria-label="Open Reader Mode">Reader</button></nav><section id="aiScreen" hidden aria-label="Translation Inbox"><div class="aiWrap"><div class="aiHead"><h2>Translation Inbox <span id="aiCount"></span></h2><div style="display:flex;gap:6px"><button id="inboxHelp">? Help</button><button id="closeInbox">← Back</button></div></div><div class="aiConnection"><span id="connectionState" class="aiSmall">Not connected</span><button id="connectionBtn" type="button">⚙ Connect GitHub</button></div><section id="connectionPanel" class="aiCard" hidden><strong>Connect private Second Brain</strong><p class="aiSmall">Create a fine-grained token for <b>congnin/second-brain only</b>, with Issues: Read and write, Contents: Read and write for Cloud Sync (Read-only is enough for translations), Metadata: Read-only. Choose a short expiration.</p><p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create token on GitHub ↗</a></p><label for="githubToken">Personal access token</label><input id="githubToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><label class="aiRemember"><input id="rememberToken" type="checkbox" checked> Remember token on this device</label><p class="aiSmall">For your personal device: remember the token across browser restarts. Stored in this browser (not encrypted); other scripts running on this site may access it. Avoid shared devices. Uncheck to keep it only until the tab closes. Use Disconnect / Forget Token to erase the saved token.</p><div class="aiActions"><button id="connectGitHub" class="aiPrimary" type="button">Connect &amp; verify</button><button id="disconnectGitHub" type="button">Disconnect</button></div></section><div class="aiActions"><button id="selectAllInbox">Select all</button><button id="translateAll" class="aiPrimary">Translate All</button><button id="openSync">↻ Sync results</button></div><details class="aiManual"><summary>Manual options</summary><div class="aiActions"><button id="manualSend">GitHub draft</button><button id="copyAIRequest">Copy request</button><a id="openAIRepo" href="https://github.com/congnin/second-brain/issues/new" target="_blank" rel="noopener noreferrer" class="file">Open GitHub</a><button id="manualSync">Import JSON</button></div></details><div class="aiActions"><button id="copyTutorPrompt">Copy instructions</button></div><div id="aiStatus" class="aiStatus" hidden role="status"></div><div id="aiList"></div><section id="syncPanel" class="aiCard" hidden><strong>Import translations</strong><p class="aiSmall">Paste the JSON returned by your translation service or choose the downloaded JSON file. Matched highlights turn green. New results include English and Vietnamese; old JSON files remain supported.</p><textarea id="syncText" placeholder='{"results":[{"id":"…","meaning":"…"}]}'></textarea><div class="aiActions"><label class="file">Open JSON<input id="syncFile" type="file" accept=".json,application/json"></label><button id="applySync" class="aiPrimary">Apply results</button></div></section><p class="aiSmall">Requests remain here until results are synced. Translate All sends requests to your private repository. If scheduled processing is enabled, results sync automatically while you read.</p></div></section><section id="helpScreen" hidden aria-label="Reader guide"><div class="helpWrap"><div class="helpHead"><h2>📖 Reader guide</h2><button id="closeHelp">← Back</button></div><div class="helpCard"><h3>Translate while reading</h3><div class="helpStep"><span class="helpNum">1</span><div><strong>Save a word or phrase</strong><p>Turn on Quick Add to save a word with one tap. Tap Undo to remove it. For phrases, press and hold, select the text, then tap <b>＋ Inbox</b>. A yellow highlight means the translation is pending.</p></div></div>
 <div class="helpStep"><span class="helpNum">2</span><div><strong>Send for translation</strong><p>Tap <b>Send</b> or <b>Translate</b> to send the new items in this book or article. The number shows how many are ready. To choose individual items, open Translation Inbox.</p></div></div>
-<div class="helpStep"><span class="helpNum">3</span><div><strong>Keep reading</strong><p>If scheduled processing is enabled, the next run will pick up your request. To process it sooner, tap <b>Quick open</b>, then paste the copied instructions and send them on the external site. You can also copy the instructions below.</p><span class="helpPrompt" id="helpPrompt">Process pending [Reading Tutor] requests in the private congnin/second-brain repository. Follow 03-Resources/English/reading-tutor/AGENT_INSTRUCTIONS.md. Preserve the original IDs, explain each expression in context in English and Vietnamese, save the results to 03-Resources/English/reading-tutor/issue-N.json and verify them. Report only the number updated or any access problem.</span><button id="copyHelpPrompt">Copy instructions</button><p id="helpCopyStatus" role="status"></p></div></div>
-<div class="helpStep"><span class="helpNum">4</span><div><strong>Check progress</strong><p>While the reader is open and online, it checks for results automatically. Tap Pending to check now. For requests sent manually, open Translation Inbox → Sync results.</p></div></div>
+<div class="helpStep"><span class="helpNum">3</span><div><strong>Keep reading</strong><p>Tap <b>Copy instructions</b>, then paste and send them to your preferred translation service when ready. No automatic processing is started.</p><span class="helpPrompt" id="helpPrompt">Process pending [Reading Tutor] requests in the private congnin/second-brain repository. Follow 03-Resources/English/reading-tutor/AGENT_INSTRUCTIONS.md. Preserve the original IDs, explain each expression in context in English and Vietnamese, save the results to 03-Resources/English/reading-tutor/issue-N.json and verify them. Report only the number updated or any access problem.</span><button id="copyHelpPrompt">Copy instructions</button><p id="helpCopyStatus" role="status"></p></div></div>
+<div class="helpStep"><span class="helpNum">4</span><div><strong>Check progress</strong><p>While the reader is open and online, realtime sync checks for new results when notified. Periodic checks remain available if realtime is off or disconnected. Tap Pending to check now. For requests sent manually, open Translation Inbox → Sync results.</p></div></div>
 <div class="helpStep"><span class="helpNum">5</span><div><strong>Read the explanation</strong><p>A green highlight means the explanation is ready. Tap it, choose English or Vietnamese, and use More details for context, usage and an example. Tap Translate again to queue a new explanation. The previous translation stays available until the new one arrives.</p></div></div></div>
 <div class="helpCard"><h3>Library</h3><p>Open a PDF or resume a recent book. Notes are available even without the PDF. Choose Locate PDF to reconnect a local file. Use ⋮ to pin or move an item to the top. Hold ⠿ and drag to reorder, or use the arrow keys on the handle. Choose Aa → Reading language for bilingual articles. Tap Show translation below a paragraph to reveal it offline. Open ⋮ to rename a book or move it to Trash. Use Undo or Trash → Restore to bring it back. Use the bin icon beside an article to move it to Trash. Tap Undo or open Library → Trash to restore it. Permanent removal keeps notes and review history. Original imports stay local. Synced articles use Cloud Sync for Trash and keep their source files. Choose Compare to check books with matching names.</p></div>
 <div class="helpCard"><h3>Reading controls</h3><p>On a phone, tap the left or right side in Page Mode to turn pages. Quick Add takes priority when enabled. Tap the center to hide or show the toolbar. Use the floating button to change the toolbar layout.</p><p>Tap Reader for continuous text, then scroll vertically. Adjust the text size and line spacing in the top bar. Tap ← PDF to return to the original layout.</p><p>On a computer, use Continuous Scroll and the arrow keys to move between pages. Space scrolls down and Shift+Space scrolls up. Use Fit to match the screen width.</p><p>To add a private note, select a phrase and choose ⋮ → Personal Note.</p></div>
@@ -267,7 +267,8 @@ import { ActiveMetadataRepository } from './data/active-metadata.mjs?v=2';
 import { createCloudReader, syncCloudSnapshot } from './data/cloud-sync.mjs?v=3';
 import { conflictOverview, resolveNoteConflict, pendingCloudCount } from './data/cloud-conflicts.mjs?v=1';
 import { readSyncRuntime, saveSyncRuntime, retryDecision, syncGate, retryHint } from './data/cloud-runtime.mjs?v=2';
-import { RealtimeProvider, SyncHint, pollInterval, validReaderSecret, loadReaderCredential, storeReaderCredential, forgetReaderCredential, READER_LOCAL_KEY } from './data/realtime-provider.mjs?v=2';
+import { RealtimeProvider, SyncHint, pollInterval, validReaderSecret, loadReaderCredential, storeReaderCredential, forgetReaderCredential, READER_LOCAL_KEY, eventScopes } from './data/realtime-provider.mjs?v=3';
+import { TranslationSweep, translationPollInterval, translationFailure } from './data/translation-sync.mjs?v=1';
 import { publication, comparePublication, dateGroup, dateLabel, preview, thumbnail, categoryArt } from './data/article-feed.mjs?v=2';
 import { capturePageAnchor, anchorScrollTop, readValidScrollAnchor, resumeScrollPage, viewportReadingLine, preserveViewportPosition } from './data/scroll-anchor.mjs?v=2';
 import { beginPdfPan, stepPdfPan, movePdfViewport } from './data/pdf-pan.mjs?v=1';
@@ -807,7 +808,7 @@ async function ghRequest(endpoint,{method='GET',body,allow404=false,token=github
 async function verifyGitHub(token=githubToken){const repo=await ghRequest('',{token});if(repo.full_name?.toLowerCase()!==AI_REPO||repo.private!==true)throw Error('Expected the private second-brain repository. Refusing to send data.');await ghRequest('/issues?state=open&per_page=1',{token});await ghRequest('/contents',{token});githubVerified=true;connectionUI()}
 async function ensureGitHub(){if(!githubToken){showConnection();throw Error('Connect GitHub once before using direct send or sync.')}if(!githubVerified)await verifyGitHub()}
 $('connectionBtn').onclick=()=>{$('connectionPanel').hidden=!$('connectionPanel').hidden};
-$('connectGitHub').onclick=async()=>{if(githubBusy)return;const value=$('githubToken').value.trim();if(!value.startsWith('github_pat_')){aiStatus('Use a fine-grained GitHub token starting with github_pat_.');return}setGitHubBusy(true);try{await verifyGitHub(value);cloudReader.clear();cloudConfirmed=null;githubToken=value;resetCloudRetry();$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY);if($('rememberToken').checked)localStorage.setItem(TOKEN_LOCAL_KEY,value);else sessionStorage.setItem(TOKEN_SESSION_KEY,value)}catch(e){aiStatus('Connected, but browser could not save token: '+e.message)}$('connectionPanel').hidden=true;connectionUI();aiStatus('✓ Connected. Translate All and Sync results are ready. Issue creation permission will be tested when sending.')}catch(e){githubVerified=false;aiStatus('Connection failed: '+e.message)}finally{setGitHubBusy(false);connectionUI();cloudNotify();refreshRealtime()}};
+$('connectGitHub').onclick=async()=>{if(githubBusy)return;const value=$('githubToken').value.trim();if(!value.startsWith('github_pat_')){aiStatus('Use a fine-grained GitHub token starting with github_pat_.');return}setGitHubBusy(true);try{await verifyGitHub(value);cloudReader.clear();cloudConfirmed=null;githubToken=value;resetCloudRetry();if(tutorReady){tutorBlocked=tutorRateLimited=false;tutorFailures=tutorRetryAt=0;tutorSweep.mark();cancelTutorTimer()}$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY);if($('rememberToken').checked)localStorage.setItem(TOKEN_LOCAL_KEY,value);else sessionStorage.setItem(TOKEN_SESSION_KEY,value)}catch(e){aiStatus('Connected, but browser could not save token: '+e.message)}$('connectionPanel').hidden=true;connectionUI();aiStatus('✓ Connected. Translate All and Sync results are ready. Issue creation permission will be tested when sending.')}catch(e){githubVerified=false;aiStatus('Connection failed: '+e.message)}finally{setGitHubBusy(false);connectionUI();cloudNotify();refreshRealtime()}};
 $('disconnectGitHub').onclick=()=>{if(githubBusy)return;cloudReader.clear();cloudConfirmed=null;githubToken='';githubVerified=false;clearTimeout(cloudTimer);cloudTimer=null;$('githubToken').value='';try{sessionStorage.removeItem(TOKEN_SESSION_KEY);localStorage.removeItem(TOKEN_LOCAL_KEY)}catch{}connectionUI();refreshRealtime();aiStatus('Disconnected. Revoke the token in GitHub settings if no longer needed.')};
 function requestedIds(body){try{const i=body.indexOf('\n\n[');if(i<0)return [];const rows=JSON.parse(body.slice(i+2));return Array.isArray(rows)?rows.map(x=>x.id).filter(x=>typeof x==='string'):[]}catch{return []}}
 async function openRequestIds(){const ids=new Map();for(let page=1;page<=10;page++){const issues=await ghRequest('/issues?state=open&per_page=100&page='+page);for(const issue of issues){if(issue.pull_request||!issue.title?.startsWith('[Reading Tutor]'))continue;for(const id of requestedIds(issue.body||''))ids.set(id,issue.number)}if(issues.length<100)return ids}throw Error('Too many open issues to safely check duplicates. Use manual options.')}
@@ -1809,7 +1810,13 @@ try{cloudDevice=localStorage.getItem(CLOUD_DEVICE)||cloudDevice;localStorage.set
 function realtimeActive(){return !!(cloudReady&&cloudAuto&&githubToken&&realtimeSecret&&!metadataSuspended&&!document.hidden&&navigator.onLine!==false)}
 function refreshRealtime(retry=false){if(!realtimeProvider)return;realtimeProvider.configure({secret:realtimeSecret,active:realtimeActive(),retry});paintRealtime()}
 function paintRealtime(){if(!realtimeProvider)return;const state=realtimeProvider.state;const label=state==='ready'?'● Realtime connected · periodic safety check':state==='connecting'?'Connecting · polling available':state==='auth'?'Authorization failed · enter a new secret or retry · polling fallback':state==='fallback'?'Reconnecting · polling fallback':realtimeSecret?'Realtime saved · waiting for auto sync / network / visible reader':'○ Realtime off · standard polling';$('realtimeStatus').textContent=label;$('realtimeDisable').disabled=!realtimeSecret;}
-function queueRealtimeHint(){if(!realtimeActive()||!realtimeHint)return;realtimeHint.mark();requestArticleRefresh();if(!cloudRunning&&!cloudTimer)scheduleCloud(800)}
+function queueRealtimeHint(reason,scopes){
+ if(!realtimeActive()||!realtimeHint)return;
+ const targets=eventScopes(scopes);
+ if(targets.includes('metadata')){realtimeHint.mark();if(!cloudRunning&&!cloudTimer)scheduleCloud(800)}
+ if(targets.includes('translations'))requestTutorRefresh();
+ if(targets.includes('articles'))requestArticleRefresh();
+}
 function cloudStatus(msg,state=''){ $('cloudStatus').textContent='Cloud: '+msg;$('cloudBtn').dataset.state=state;$('cloudBtn').textContent=cloudRunning?'☁ Syncing…':'☁ Cloud Sync';$('cloudBtn').disabled=cloudRunning;refreshSyncCenter()}
 function persistCloudRuntime(){runtimeSaved=saveSyncRuntime(localStorage,cloudRuntime)}
 function markCloudPending(){if(!cloudRuntime.pending){cloudRuntime.pending=true;persistCloudRuntime()}}
@@ -1886,7 +1893,7 @@ async function runCloud(manual,enableAuto=manual){
  if(gate==='offline'){cloudStatus('offline · local data retained');return}
  if(gate==='disabled'||gate==='blocked')return;
  if(gate==='backoff'){cloudStatus('retry allowed after '+new Date(cloudRuntime.retryAt).toLocaleTimeString());scheduleCloud(0);return}
- if(githubBusy||syncCenterResolving||!cloudSafe()){if(manual)cloudStatus('finish the current action, then retry');else scheduleCloud();return}
+ if(githubBusy||(tutorReady&&tutorChecking)||syncCenterResolving||!cloudSafe()){if(manual)cloudStatus('finish the current action, then retry');else scheduleCloud();return}
  clearTimeout(cloudTimer);cloudTimer=null;realtimeHint?.consume();cloudRunning=true;setGitHubBusy(true);cloudStatus('syncing notes and progress…');
  try{
   await metadataRepository.assertCurrent();
@@ -2789,7 +2796,9 @@ $('dataStorageSwitch').onclick=async()=>{
 
 // Keep the same compact action on PDF, reflowed text and articles.
 const tutorButtons=['pdfAI','flowAI','articleAI'].map($);
-let tutorTimer,tutorChecking=false,tutorSending='',tutorError='',tutorRetryAt=0,tutorFailures=0,tutorCursor=0;
+let tutorTimer,tutorTimerDue=Infinity,tutorChecking=false,tutorSending='',tutorError='',tutorRetryAt=0,tutorFailures=0,tutorBlocked=false,tutorRateLimited=false;
+let tutorKnownRequests=new Set();
+const tutorSweep=new TranslationSweep();
 let tutorDone='',tutorDoneTimer,tutorCredential=githubToken;
 function tutorBook(){return articleActive?articleBook(articleActive.id):fileId}
 function hasIssue(x){return Number.isSafeInteger(x.issueNumber)&&x.issueNumber>0}
@@ -2815,16 +2824,32 @@ function paintTutor(){
   if(b.textContent!==caption)b.textContent=caption
  }
 }
-function scheduleTutor(delay=45000){
- clearTimeout(tutorTimer);
- if(!githubToken||document.hidden||navigator.onLine===false||!aiInbox.some(hasIssue))return;
- tutorTimer=setTimeout(()=>void checkTutor(),Math.max(delay,tutorRetryAt-Date.now()))
+function cancelTutorTimer(){clearTimeout(tutorTimer);tutorTimer=null;tutorTimerDue=Infinity}
+function scheduleTutor(delay=translationPollInterval(realtimeProvider?.ready)){
+ if(!githubToken||document.hidden||navigator.onLine===false||metadataSuspended||tutorBlocked||!aiInbox.some(hasIssue)){cancelTutorTimer();return}
+ if(tutorChecking)return;
+ const now=Date.now(),due=Math.max(now+delay,tutorRetryAt);
+ // Keep earlier hints; backoff always takes priority.
+ if(tutorTimer&&tutorTimerDue<=due&&tutorTimerDue>=tutorRetryAt)return;
+ cancelTutorTimer();tutorTimerDue=due;
+ tutorTimer=setTimeout(()=>{tutorTimer=null;tutorTimerDue=Infinity;void checkTutor()},Math.min(2147480000,due-now))
 }
-function refreshTutor(){
- if(tutorCredential!==githubToken){
-  tutorCredential=githubToken;tutorFailures=tutorRetryAt=0;tutorError=''
+function requestTutorRefresh(){
+ if(!aiInbox.some(hasIssue))return;
+ tutorSweep.mark();scheduleTutor(800)
+}
+function refreshTutor(force=false){
+ const requests=new Set(aiInbox.filter(hasIssue).map(x=>JSON.stringify([x.id,x.issueNumber])));
+ const replaced=tutorCredential!==githubToken;
+ if(replaced){
+  tutorCredential=githubToken;tutorFailures=tutorRetryAt=0;tutorBlocked=tutorRateLimited=false;tutorError='';
+  tutorSweep.clear();cancelTutorTimer();
  }
- paintTutor();scheduleTutor(1200)
+ const newIssue=[...requests].some(n=>!tutorKnownRequests.has(n));
+ tutorKnownRequests=requests;
+ if(!requests.size)tutorSweep.clear();
+ else if(force===true||replaced||newIssue)tutorSweep.mark();
+ paintTutor();scheduleTutor(tutorSweep.urgent?1200:undefined)
 }
 function safeTutorUpdate(){
  return !document.hidden&&!githubBusy&&!cloudRunning&&!cloudApplying&&!reviewBusy&&!metadataSuspended&&
@@ -2835,47 +2860,59 @@ function safeTutorUpdate(){
 async function checkTutor(manual=false){
  const book=tutorBook(),token=githubToken;
  if(tutorChecking||!token||!aiInbox.some(hasIssue))return;
- if(Date.now()<tutorRetryAt&&!manual){scheduleTutor(0);return}
- if(!safeTutorUpdate()){scheduleTutor(5000);if(manual)toast('Will check when ready');return}
+ if(tutorBlocked&&!manual)return;
+ if(Date.now()<tutorRetryAt&&(!manual||tutorRateLimited)){scheduleTutor(0);if(manual)toast('Please wait before retrying');return}
+ if(!safeTutorUpdate()){scheduleTutor(5000);if(manual)toast(tutorBlocked?'Finish the current action, then retry':'Will check when ready');return}
  const waiting=aiInbox.filter(hasIssue);
- const issues=[...new Set(waiting.map(x=>x.issueNumber))];
- // Rotate a bounded batch so older requests cannot starve new ones.
- const start=tutorCursor%issues.length;
  const batch=manual?[...new Set(tutorQueue(book).filter(hasIssue).map(x=>x.issueNumber))]:
-  issues.slice(start).concat(issues.slice(0,start)).slice(0,5);
- if(!manual)tutorCursor=(start+batch.length)%issues.length;
- tutorChecking=true;paintTutor();
- let delay=45000,matched=[],failure=null;
+  tutorSweep.batch(waiting.map(x=>x.issueNumber));
+ if(!batch.length)return;
+ cancelTutorTimer();tutorChecking=true;paintTutor();
+ let delay,matched=[],checked=[],failure=null;
  try{
   for(const number of batch){
    if(token!==githubToken||!safeTutorUpdate()){delay=5000;break}
    try{
     const file=await ghRequest('/contents/'+resultPath(number),{allow404:true,token});
-    if(!file)continue;
-    const ids=new Set(waiting.filter(x=>x.issueNumber===number).map(x=>x.id));
-    for(const row of decodeResultFile(file))if(ids.has(row.id))matched.push({number,row})
-   }catch(e){failure=e;if(e.status===401||e.status===403||e.status===429||e.cloudNetwork)break}
+    if(file){
+     const ids=new Set(waiting.filter(x=>x.issueNumber===number).map(x=>x.id));
+     for(const row of decodeResultFile(file))if(ids.has(row.id))matched.push({number,row})
+    }
+    checked.push(number)
+   }catch(e){
+    failure=e;
+    // Leave transport/auth failures pending. Bad individual data should not
+    // starve the rest of the sweep; next safety check may see a fixed file.
+    if(e.status===401||e.status===403||e.status===429||e.cloudNetwork||(e.status>=500))break;
+    checked.push(number)
+   }
   }
   if(token!==githubToken)return;
   if(!safeTutorUpdate()){delay=5000;return}
   const results=matched.filter(({number,row})=>aiInbox.some(x=>x.id===row.id&&x.issueNumber===number)).map(x=>x.row);
   const here=new Set(tutorQueue(book).map(x=>x.id));
   const count=results.length?await applyResults(results):0;
+  if(token!==githubToken)return;
+  tutorSweep.complete(checked);
   if(count&&tutorBook()===book&&tutorQueue(book).length<here.size){
    tutorDone=book;clearTimeout(tutorDoneTimer);
    tutorDoneTimer=setTimeout(()=>{tutorDone='';paintTutor()},3500)
   }else if(manual&&!failure)toast('Waiting for translations');
   if(failure)throw failure;
-  tutorFailures=tutorRetryAt=0;
+  tutorFailures=tutorRetryAt=0;tutorBlocked=tutorRateLimited=false;
   if(tutorError===book&&!tutorQueue(book).some(x=>!hasIssue(x)))tutorError=''
  }catch(e){
   if(token!==githubToken)return;
-  tutorFailures++;
-  tutorRetryAt=Date.now()+Math.max(e.retryAfterMs||0,Math.min(900000,30000*2**Math.min(tutorFailures,5)));
+  const retry=translationFailure(e,++tutorFailures,Date.now());
+  tutorRetryAt=retry.retryAt;tutorBlocked=retry.blocked;tutorRateLimited=retry.rate;
   if(tutorQueue(book).some(hasIssue))tutorError=book;
   if(manual)toast(e.message)
- }finally{tutorChecking=false;paintTutor();scheduleTutor(delay)}
+ }finally{
+  tutorChecking=false;paintTutor();
+  scheduleTutor(delay??(tutorSweep.urgent?1000:undefined))
+ }
 }
+
 let noticeTimer;
 function dismissSendNotice(){clearTimeout(noticeTimer);$('sendNotice').hidden=true}
 function translationNotice(message){
@@ -2925,13 +2962,19 @@ async function readerTutorAction(){
  finally{tutorSending='';setGitHubBusy(false);scheduleTutor(1500)}
 }
 for(const button of tutorButtons)button.onclick=readerTutorAction;
-window.addEventListener('online',refreshTutor);
-window.addEventListener('pageshow',refreshTutor);
-document.addEventListener('visibilitychange',refreshTutor);
-tutorReady=true;refreshTutor();
+window.addEventListener('online',()=>refreshTutor(true));
+window.addEventListener('offline',cancelTutorTimer);
+window.addEventListener('pageshow',()=>refreshTutor(true));
+window.addEventListener('pagehide',cancelTutorTimer);
+document.addEventListener('visibilitychange',()=>refreshTutor(!document.hidden));
+tutorReady=true;refreshTutor(true);
 // Article notifications are best-effort hints, not an instruction to run the assistant.
 let articleRefreshLast=0,articleRefreshRetryAt=0,articleRefreshFailures=0,articleRefreshBlocked='',articleRefreshHint=true,articleRefreshRunning=false;
-function requestArticleRefresh(){articleRefreshHint=true}
+let articleHintTimer=null;
+function requestArticleRefresh(){
+ articleRefreshHint=true;
+ if(articleHintTimer===null)articleHintTimer=setTimeout(()=>{articleHintTimer=null;void maybeRefreshArticles()},800)
+}
 function articleRefreshVisible(){return !$('articleScreen').hidden?!articleActive&&$('articleChoices').hidden&&$('articleForm').hidden&&$('originalReaderForm').hidden:$('libraryScreen').hidden===false&&$('flowView').hidden&&$('aiScreen').hidden&&$('reviewScreen').hidden&&$('vocabScreen').hidden&&$('helpScreen').hidden}
 async function maybeRefreshArticles(){
  if(!cloudAuto||!githubToken||navigator.onLine===false||document.hidden||articleRefreshRunning||articleChanging||originalBusy||tutorChecking||!safeTutorUpdate()||!articleRefreshVisible()||articleEditingIssue)return;

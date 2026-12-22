@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import worker from "../src/index.mjs";
-import { verifySignature, MAX_BODY } from "../src/webhook.mjs";
+import { verifySignature, MAX_BODY, pushScopes } from "../src/webhook.mjs";
 
 const secret = "test-only-secret-with-at-least-32-characters";
 const published = new Set();
@@ -70,3 +70,23 @@ test("GET cannot invoke webhook", async () => {
 });
 
 test("missing hub fails safely", () => expectStatus(req(push, { env: { GITHUB_WEBHOOK_SECRET: secret } }), 503, { error: "hub_unavailable" }));
+
+test("scoped hints contain no path, issue ID, or commit data", async () => {
+  let sent;
+  const env2 = {...env, READING_EVENT_HUB:{ idFromName:x=>x,get:()=>({
+    publish:async(digest,scopes)=>{sent={digest,scopes};return "accepted"}
+  }) }};
+  const paths = ["03-Resources/English/reading-tutor/issue-12.json",
+    "03-Resources/English/articles/index.json",
+    "03-Resources/English/articles/synthetic.json",
+    "01-Projects/My-Reading-Space/cloud-state-v1.json", "README.md"];
+  const payload={...push,commits:[{added:paths,modified:[],removed:[]}]};
+  await expectStatus(req(payload,{env:env2}),200,{status:"accepted"});
+  assert.deepEqual(sent.scopes,["metadata","translations","articles"]);
+  assert.match(sent.digest,/^[a-f0-9]{64}$/);
+  assert.ok(!JSON.stringify(sent).includes("issue-12"));
+  assert.deepEqual(pushScopes({...push,commits:[{added:[],modified:paths.slice(0,1),removed:[]}]}),["translations"]);
+  assert.deepEqual(pushScopes({...push,commits:[{added:[],modified:["03-Resources/English/README.md"],removed:[]}]}),[]);
+  assert.equal(pushScopes({...payload,size:2}),null);
+  assert.equal(pushScopes({...payload,commits:[{added:paths,modified:null,removed:[]}]}),null);
+});

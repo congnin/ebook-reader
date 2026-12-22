@@ -38,15 +38,20 @@ async function publish(payload,delivery="12345678-1234-1234-1234-123456789abc"){
 }
 try {
   const health=await (await fetch(base+"/health")).json();
-  assert.equal(health.phase,"6.3");assert.equal(health.realtime,true);
+  assert.equal(health.phase,"6.6");assert.equal(health.realtime,true);
   assert.equal((await fetch(base+"/session",{method:"POST",headers:{Origin:origin}})).status,401);
   const a=await connect(), b=await connect();
   assert.deepEqual(await next(a),{type:"ready",v:1});
   assert.deepEqual(await next(b),{type:"ready",v:1});
   assert.equal(await publish(push),"accepted");
-  for(const c of [a,b])assert.deepEqual(await next(c),{type:"invalidate",v:1});
+  for(const c of [a,b])assert.deepEqual(await next(c),{type:"invalidate",v:1,scopes:["metadata"]});
   assert.equal(await publish(push,"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),"duplicate");
   assert.equal(await publish({...push,commits:[{added:[],modified:["README.md"],removed:[]}]}),"ignored");
+  const result={...push,after:"b".repeat(40),commits:[{added:["03-Resources/English/reading-tutor/issue-42.json"],modified:[],removed:[]}]};
+  assert.equal(await publish(result),"accepted");
+  for(const c of [a,b])assert.deepEqual(await next(c),{type:"invalidate",v:1,scopes:["translations"]});
+  assert.equal(await publish({...result,size:2}),"accepted");
+  for(const c of [a,b])assert.deepEqual(await next(c),{type:"invalidate",v:1});
   await new Promise(r=>setTimeout(r,300));
   assert.equal(a.queue.length,0);assert.equal(b.queue.length,0);
   console.log("Local Workers integration: signed webhook → durable dedup → two authenticated WebSockets passed");

@@ -21,20 +21,26 @@ export class DigestWindow {
 export function closeQuietly(ws, code, reason) {
   try { ws.close(code, reason); } catch {}
 }
-export function activeSockets(sockets, now = Date.now()) {
+export function activeSockets(sockets, now = Date.now(), epoch) {
   const active = [];
   for (const ws of sockets) {
-    let expires;
-    try { expires = ws.deserializeAttachment()?.expires; } catch {}
-    if (!Number.isFinite(expires) || expires <= now) closeQuietly(ws, 1008, "session expired");
+    let attachment;
+    try { attachment = ws.deserializeAttachment(); } catch {}
+    if (!Number.isFinite(attachment?.expires) || attachment.expires <= now) closeQuietly(ws, 1008, "session expired");
+    else if (epoch !== undefined && (!epoch || attachment.epoch !== epoch)) closeQuietly(ws, 1008, "session revoked");
     else active.push(ws);
   }
   return active;
 }
-export function broadcast(sockets, now = Date.now()) {
+export function broadcast(sockets, now = Date.now(), scopes, epoch) {
+  // Unknown or malformed internal scope falls back to the legacy generic hint.
+  const allowed = ["metadata", "translations", "articles"];
+  const safe = Array.isArray(scopes) && scopes.length > 0 && scopes.every(x => allowed.includes(x))
+    ? allowed.filter(x => scopes.includes(x)) : null;
+  const message = JSON.stringify({ type: "invalidate", v: 1, ...(safe ? { scopes: safe } : {}) });
   let sent = 0;
-  for (const ws of activeSockets(sockets, now)) {
-    try { ws.send('{"type":"invalidate","v":1}'); sent++; }
+  for (const ws of activeSockets(sockets, now, epoch)) {
+    try { ws.send(message); sent++; }
     catch { closeQuietly(ws, 1011, "send failed"); }
   }
   return sent;

@@ -1,6 +1,6 @@
 # Reading Space backend
 
-Phase 6.3 — SQLite Durable Object and authenticated hibernatable WebSocket event hub. The frontend is unchanged; no AI requests or reading data storage.
+Phase 6.6 — scoped, authenticated hibernatable WebSocket invalidations for metadata, translation results and articles. No AI requests or reading data storage.
 
 ## Deployment
 
@@ -30,7 +30,7 @@ Future realtime providers must remain replaceable, with polling fallback.
    Just the push event; Active. Save. Check Recent Deliveries for a signed ping
    returning 200 {"status":"pong"}. Do not paste delivery payloads into public logs.
 4. Subsequent signed push on main returns accepted for relevant or uncertain changes,
-   or ignored for known unrelated changes. Relevant signed pushes publish generic invalidation hints; identical signed bodies are deduplicated within the latest 512 distinct deliveries.
+   or ignored for known unrelated changes. Relevant signed pushes publish coarse invalidation hints; identical signed bodies are deduplicated within the latest 512 distinct deliveries.
 5. Missing secret returns 503, missing/invalid signature 401; bodies are bounded
    to 256 KiB. Large deliveries may be rejected (413); existing polling catches up.
    GitHub does not guarantee automatic redelivery, so realtime must retain polling.
@@ -49,9 +49,13 @@ returns a signed 60-second ticket. Open /ws using subprotocols
 reading-space.v1 and ticket.<ticket>. The Worker verifies Origin and ticket and
 forwards no credential to the Durable Object. Max 8 active sessions, 6-hour
 lease checked on connect, message or broadcast; short tickets can be reused
-until expiry. Rotation blocks new authentication with the old secret; existing
-sockets can receive generic invalidations until lease expiry/disconnect.
+until expiry. Rotation blocks new authentication with the old secret. Old-generation and legacy sockets are revoked at the next operation under the current deployed configuration (event, heartbeat, or connection check).
 Only ready/invalidate messages and ping/pong are supported. Client cannot publish.
+An invalidate may include a fixed allowlisted scopes array (metadata, translations,
+articles); complete pushes with only unrelated paths are ignored. Uncertain,
+forced or truncated pushes send a generic hint. No paths, issue IDs, commit
+details or secret material are in messages. Older readers accept generic
+invalidations as before; newer readers accept older generic server events.
 Use a catch-up pull on ready/reconnect and keep polling fallback. No data is
 sent over WebSocket. Dedup is bounded, not permanent anti-replay; older replays
 may cause an extra pull, never a write or AI call. Events are best effort.
@@ -60,4 +64,4 @@ No recurring tasks, alarms, or AI API calls.
 
 CI includes pure Node/SQLite tests and a local Workers runtime integration with
 two synthetic WebSocket clients. Actual Cloudflare network and Android/Mac
-browser tests remain separate. Phase 6.4 will integrate the optional provider.
+browser tests remain separate. Existing polling and manual sync remain authoritative; no new variables or migrations are required.

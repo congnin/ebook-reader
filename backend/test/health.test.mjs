@@ -10,7 +10,7 @@ test("health reports service and phase without private information", async () =>
     const res = await request(path);
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), {
-      service: "reading-space-api", status: "ok", phase: "6.3", realtime: false,
+      service: "reading-space-api", status: "ok", phase: "6.6", realtime: false,
     });
     assert.equal(res.headers.get("cache-control"), "no-store");
   }

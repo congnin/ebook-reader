@@ -38,27 +38,37 @@ async function readBoundedBody(request) {
   return bytes;
 }
 
-function relevantPath(path) {
-  return path === CLOUD_FILE || path.startsWith(ENGLISH_DIR);
+// Only coarse invalidation categories leave the Worker. No IDs, filenames,
+// paths, commit metadata, payload or user data are forwarded.
+const SCOPES = ["metadata", "translations", "articles"];
+function scopeForPath(path) {
+  if (path === CLOUD_FILE) return "metadata";
+  if (/^03-Resources\/English\/reading-tutor\/issue-[1-9]\d*\.json$/.test(path)) return "translations";
+  if (path.startsWith(ENGLISH_DIR + "articles/") && path.endsWith(".json")) return "articles";
+  return null;
 }
 
-// A complete, ordinary push can be filtered. Unknown/truncated/forced pushes
-// are conservatively accepted as invalidation hints rather than missed updates.
-export function classifyPush(payload) {
-  if (payload.ref !== BRANCH || payload.deleted === true) return "ignored";
+// [] = known unrelated, null = uncertain (catch up all), array = precise hint.
+// Never assume a partial, forced or malformed push has no relevant changes.
+export function pushScopes(payload) {
+  if (payload.ref !== BRANCH || payload.deleted === true) return [];
   const commits = payload.commits;
   if (payload.forced === true || payload.created === true ||
       !Array.isArray(commits) || commits.length === 0 ||
       !Number.isSafeInteger(payload.size) || payload.size !== commits.length ||
-      commits.length >= 2048) return "accepted";
+      commits.length >= 2048) return null;
+  const found = new Set();
   for (const commit of commits) {
     for (const field of ["added", "modified", "removed"]) {
       const paths = commit?.[field];
-      if (!Array.isArray(paths) || paths.some(p => typeof p !== "string")) return "accepted";
-      if (paths.some(relevantPath)) return "accepted";
+      if (!Array.isArray(paths) || paths.some(p => typeof p !== "string")) return null;
+      for (const path of paths) { const scope = scopeForPath(path); if (scope) found.add(scope); }
     }
   }
-  return "ignored";
+  return SCOPES.filter(scope => found.has(scope));
+}
+export function classifyPush(payload) {
+  return pushScopes(payload)?.length === 0 ? "ignored" : "accepted";
 }
 
 export async function handleWebhook(request, env, respond) {
@@ -91,14 +101,15 @@ export async function handleWebhook(request, env, respond) {
   if (typeof payload.ref !== "string" || typeof payload.after !== "string" ||
       !/^[0-9a-f]{40}$/i.test(payload.after))
     return respond({ error: "invalid_push" }, 400);
-  if (classifyPush(payload) === "ignored") return respond({ status: "ignored" });
+  const scopes = pushScopes(payload);
+  if (scopes?.length === 0) return respond({ status: "ignored" });
   try {
     const hub = hubStub(env);
     if (!hub) return respond({ error: "hub_unavailable" }, 503);
     // The delivery ID header is not signed. Deduplicate the authenticated body.
     const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
       b => b.toString(16).padStart(2, "0")).join("");
-    const status = await hub.publish(digest);
+    const status = await hub.publish(digest, scopes);
     if (status !== "accepted" && status !== "duplicate") throw new Error("invalid hub response");
     return respond({ status });
   } catch { return respond({ error: "hub_unavailable" }, 503); }

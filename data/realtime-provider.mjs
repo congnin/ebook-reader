@@ -4,6 +4,13 @@ export const EVENT_PROTOCOL = "reading-space.v1";
 export const READER_SECRET_KEY = "reader-event-secret-session-v1";
 export const READER_LOCAL_KEY = "reader-event-secret-local-v1";
 export const validReaderSecret = s => typeof s === "string" && /^[A-Za-z0-9_-]{32,128}$/.test(s);
+export const EVENT_SCOPES = Object.freeze(["metadata", "translations", "articles"]);
+// A legacy/generic hint, unknown future scope or malformed scope triggers a
+// conservative catch-up. An authenticated event never supplies actual data.
+export function eventScopes(scopes) {
+  return Array.isArray(scopes) && scopes.length > 0 && scopes.every(x => EVENT_SCOPES.includes(x))
+    ? EVENT_SCOPES.filter(x => scopes.includes(x)) : [...EVENT_SCOPES];
+}
 export function pollInterval(ready) { return ready ? 300000 : 90000; }
 export function reconnectDelay(failures, random = Math.random) {
   return Math.min(300000, Math.round(Math.min(300000, 2000 * 2 ** Math.min(10, Math.max(0, failures-1))) * (1 + Math.max(0, Math.min(1, random())) * .2)));
@@ -128,7 +135,7 @@ export class RealtimeProvider {
         if(msg.type==="ready"&&this.state==="connecting"&&ws.protocol===EVENT_PROTOCOL){
           this.clearTimer(this.deadline);this.deadline=null;this.failures=0;this.status("ready");
           this.onHint("catchup");this.heartbeat(gen);
-        }else if(msg.type==="invalidate"&&this.ready)this.onHint("invalidate");
+        }else if(msg.type==="invalidate"&&this.ready)this.onHint("invalidate",eventScopes(msg.scopes));
       };
     }catch{this.fail(gen);}
   }

@@ -9,7 +9,7 @@ function fake(status=200){
   fetcher:async(url,options)=>{requests.push({url,options});return {status,ok:status===200,json:async()=>({ticket})}},
   socket:(url,protocols)=>{const s={url,protocols,protocol:EVENT_PROTOCOL,sent:[],send(m){this.sent.push(m)},close(){this.closed=true}};sockets.push(s);return s},
   setTimer:(fn,ms)=>{timers.set(++id,{fn,ms});return id},clearTimer:id=>timers.delete(id),random:()=>0,
-  onStatus:s=>states.push(s),onHint:s=>hints.push(s)
+  onStatus:s=>states.push(s),onHint:(s,scopes)=>hints.push([s,scopes])
  });
  const tick=async()=>{for(let i=0;i<8;i++)await Promise.resolve()};
  const fire=ms=>{const row=[...timers].find(([,v])=>v.ms===ms);assert.ok(row,"missing timer "+ms);timers.delete(row[0]);row[1].fn()};
@@ -21,8 +21,8 @@ test("fallback and bounded backoff",()=>{assert.equal(pollInterval(false),90000)
 test("session credential only stored in session adapter",()=>{const m=new Map(),s={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};assert.equal(readReaderSecret(s),"");assert.ok(saveReaderSecret(s,secret));assert.equal(readReaderSecret(s),secret);saveReaderSecret(s,"");assert.equal(m.size,0)});
 test("opt-in; no credentials or socket when inactive",async()=>{const f=fake();f.p.configure({secret,active:false});await f.tick();assert.equal(f.requests.length,0);assert.equal(f.p.state,"off")});
 test("fixed endpoint, credential only in bearer, ticket only in subprotocol",async()=>{const f=fake(),ws=await f.start();assert.equal(f.requests[0].url,EVENT_ORIGIN+"/session");assert.equal(f.requests[0].options.headers.Authorization,"Bearer "+secret);assert.equal(f.requests[0].options.redirect,"error");assert.equal(ws.url,"wss://reading-space-api.congnc2406.workers.dev/ws");assert.deepEqual(ws.protocols,[EVENT_PROTOCOL,"ticket."+ticket]);assert.ok(!f.p.ready)});
-test("ready requires handshake; catch up once; only generic valid hints",async()=>{const f=fake(),ws=await f.start();f.message(ws,"invalidate");assert.equal(f.hints.length,0);f.message(ws,"ready");f.message(ws,"ready");f.message(ws,"invalidate");ws.onmessage({data:'{"type":"invalidate","v":2}'});assert.deepEqual(f.hints,["catchup","invalidate"]);assert.ok(f.p.ready)});
-test("heartbeat detects silent socket and reconnects",async()=>{const f=fake(),ws=await f.start();f.message(ws,"ready");f.fire(45000);assert.deepEqual(ws.sent,["ping"]);ws.onmessage({data:"pong"});f.fire(45000);f.fire(15000);assert.equal(f.p.state,"fallback");assert.ok(ws.closed);f.fire(2000);await f.tick();assert.equal(f.sockets.length,2);f.message(f.sockets[1],"ready");assert.deepEqual(f.hints,["catchup","catchup"])});
+test("ready requires handshake; catch up once; only generic valid hints",async()=>{const f=fake(),ws=await f.start();f.message(ws,"invalidate");assert.equal(f.hints.length,0);f.message(ws,"ready");f.message(ws,"ready");f.message(ws,"invalidate");ws.onmessage({data:'{"type":"invalidate","v":2}'});assert.deepEqual(f.hints,[["catchup",undefined],["invalidate",["metadata","translations","articles"]]]);assert.ok(f.p.ready)});
+test("heartbeat detects silent socket and reconnects",async()=>{const f=fake(),ws=await f.start();f.message(ws,"ready");f.fire(45000);assert.deepEqual(ws.sent,["ping"]);ws.onmessage({data:"pong"});f.fire(45000);f.fire(15000);assert.equal(f.p.state,"fallback");assert.ok(ws.closed);f.fire(2000);await f.tick();assert.equal(f.sockets.length,2);f.message(f.sockets[1],"ready");assert.deepEqual(f.hints,[["catchup",undefined],["catchup",undefined]])});
 test("auth failures stop automatic attempts until explicit retry",async()=>{const f=fake(401);await f.start();assert.equal(f.p.state,"auth");assert.equal(f.timers.size,0);f.p.configure({secret,active:true});assert.equal(f.requests.length,1);f.p.configure({secret,active:true,retry:true});await f.tick();assert.equal(f.requests.length,2)});
 test("503 uses polling while reconnect backs off",async()=>{const f=fake(503);await f.start();assert.equal(f.p.state,"fallback");f.fire(2000);await f.tick();assert.equal(f.requests.length,2);assert.ok([...f.timers.values()].some(v=>v.ms===4000))});
 test("disable cancels fetch/socket/timers and stale callbacks",async()=>{const f=fake(),ws=await f.start();const late=ws.onmessage;f.p.configure({secret,active:false});late({data:'{"type":"ready","v":1}'});assert.equal(f.p.state,"off");assert.ok(ws.closed);assert.equal(f.timers.size,0);assert.equal(f.hints.length,0)});
@@ -75,4 +75,15 @@ test("authorization failure stays blocked across hide/show until retry or replac
  f.p.configure({secret,active:false});f.p.configure({secret,active:true});await f.tick();
  assert.equal(f.p.state,"auth");assert.equal(f.requests.length,1);
  f.p.configure({secret:secret+"new",active:true});await f.tick();assert.equal(f.requests.length,2);
+});
+
+test("scope routes only allowlisted categories and generic fallback stays compatible",async()=>{
+ const f=fake(),ws=await f.start();f.message(ws,"ready");
+ for(const scopes of [["translations"],["articles","metadata","articles"],["private/path"],[]]){
+  ws.onmessage({data:JSON.stringify({type:"invalidate",v:1,scopes})});
+ }
+ assert.deepEqual(f.hints,[
+  ["catchup",undefined],["invalidate",["translations"]],["invalidate",["metadata","articles"]],
+  ["invalidate",["metadata","translations","articles"]],["invalidate",["metadata","translations","articles"]]
+ ]);
 });

@@ -50,7 +50,7 @@ jobs:
         run: |
           for attempt in $(seq 1 15); do
             if curl --fail --silent --show-error --max-time 10 -H 'Cache-Control: no-cache' "https://reading-space-api.congnc2406.workers.dev/health?check=$GITHUB_RUN_ID-$attempt" -o "$RUNNER_TEMP/reading-health.json" &&
-               node -e 'try { const h=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); if(h.service!=="reading-space-api" || h.status!=="ok" || h.phase!=="6.3") process.exit(1); } catch { process.exit(1); }' "$RUNNER_TEMP/reading-health.json"; then
+               node -e 'try { const h=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); if(h.service!=="reading-space-api" || h.status!=="ok" || h.phase!=="6.6") process.exit(1); } catch { process.exit(1); }' "$RUNNER_TEMP/reading-health.json"; then
               echo "Worker health verified"
               exit 0
             fi

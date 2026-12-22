@@ -1,4 +1,4 @@
-// Phase 6.3: authenticated ingress and optional realtime event hub.
+// Phase 6.6: authenticated ingress and optional realtime event hub.
 import { handleWebhook } from "./webhook.mjs";
 import { handleRealtime, validSecret } from "./realtime-auth.mjs";
 const SERVICE = "reading-space-api";
@@ -19,6 +19,6 @@ export default {
     if (path !== "/" && path !== "/health") return respond({ error: "not_found" }, 404);
     if (request.method !== "GET" && request.method !== "HEAD")
       return respond({ error: "method_not_allowed" }, 405, { Allow: "GET, HEAD" });
-    return respond({ service: SERVICE, status: "ok", phase: "6.3", realtime: !!(env?.READING_EVENT_HUB && validSecret(env?.READER_EVENT_SECRET) && env.READER_EVENT_SECRET !== env.GITHUB_WEBHOOK_SECRET) });
+    return respond({ service: SERVICE, status: "ok", phase: "6.6", realtime: !!(env?.READING_EVENT_HUB && validSecret(env?.READER_EVENT_SECRET) && env.READER_EVENT_SECRET !== env.GITHUB_WEBHOOK_SECRET) });
   },
 };

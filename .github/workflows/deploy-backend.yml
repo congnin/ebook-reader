@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: '22'
       - name: Test backend
-        run: node --test backend/test/health.test.mjs
+        run: node --test backend/test/*.test.mjs
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v4
         with:
@@ -33,4 +33,8 @@ jobs:
       - name: Verify deployed health endpoint
         run: |
           curl --fail --silent --show-error --retry 5 --retry-delay 3 --max-time 15 https://reading-space-api.congnc2406.workers.dev/health -o "$RUNNER_TEMP/reading-health.json"
-          node -e 'const h=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); if(h.service!=="reading-space-api" || h.status!=="ok" || h.phase!=="6.1") throw Error("Unexpected deployed health response"); console.log("Worker health verified")' "$RUNNER_TEMP/reading-health.json"
+          node -e 'const h=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); if(h.service!=="reading-space-api" || h.status!=="ok" || h.phase!=="6.2") throw Error("Unexpected deployed health response"); console.log("Worker health verified")' "$RUNNER_TEMP/reading-health.json"
+      - name: Verify unsigned webhook is rejected
+        run: |
+          code=$(curl --silent --show-error --max-time 15 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{}' https://reading-space-api.congnc2406.workers.dev/webhook/github)
+          case "$code" in 401|503) echo "Webhook fails closed ($code)" ;; *) echo "Unexpected webhook status: $code"; exit 1 ;; esac

@@ -87,3 +87,19 @@ test("scope routes only allowlisted categories and generic fallback stays compat
   ["invalidate",["metadata","translations","articles"]],["invalidate",["metadata","translations","articles"]]
  ]);
 });
+
+test("default timer adapters invoke host functions with the host receiver",async()=>{
+ const set=globalThis.setTimeout,clear=globalThis.clearTimeout,ids=new Map();let next=0;
+ try{
+  // Browser timer functions are receiver-sensitive; Node's are not.
+  globalThis.setTimeout=function(fn,ms){assert.equal(this,globalThis);ids.set(++next,{fn,ms});return next};
+  globalThis.clearTimeout=function(id){assert.equal(this,globalThis);ids.delete(id)};
+  const p=new RealtimeProvider({fetcher:async()=>({status:503,ok:false})});
+  p.configure({secret,active:true});
+  for(let i=0;i<8;i++)await Promise.resolve();
+  assert.equal(p.state,"fallback");
+  assert.equal(ids.size,1);
+  p.configure({secret,active:false});
+  assert.equal(ids.size,0);
+ }finally{globalThis.setTimeout=set;globalThis.clearTimeout=clear}
+});

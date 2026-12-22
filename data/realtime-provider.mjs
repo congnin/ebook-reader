@@ -62,7 +62,7 @@ export class SyncHint {
 }
 export class RealtimeProvider {
   constructor({fetcher = (...args)=>fetch(...args), socket = (url,protocols)=>new WebSocket(url,protocols),
-    setTimer = setTimeout, clearTimer = clearTimeout, random = Math.random,
+    setTimer = (...args)=>globalThis.setTimeout(...args), clearTimer = (...args)=>globalThis.clearTimeout(...args), random = Math.random,
     onStatus = ()=>{}, onHint = ()=>{}} = {}) {
     Object.assign(this,{fetcher,socket,setTimer,clearTimer,random,onStatus,onHint});
     this.state="off";this.secret="";this.generation=0;this.failures=0;

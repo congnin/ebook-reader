@@ -159,7 +159,7 @@ async function device(name,mobile){
   }
  },{token,secret});
  const page=await context.newPage();page.setDefaultTimeout(15000);
- page.on('pageerror',e=>{errors.push(name+': '+e.message);console.log('page error',name,e.message)});
+ page.on('pageerror',e=>{errors.push(name+': '+e.message);console.log('page error',name,e.stack||e.message)});
  page.on('requestfailed',r=>{const url=new URL(r.url());if(url.origin===origin)console.log(name,'local request failed',url.pathname,r.failure()?.errorText)});
  await page.goto(origin+'/pdf.html');
  await page.waitForSelector('#libraryScreen:not([hidden])');

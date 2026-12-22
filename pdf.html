@@ -225,8 +225,8 @@ header .brand{min-width:0}body.reader-active[data-toolbar="full"] header .brand{
 <div class="syncCard"><p id="realtimeStatus" role="status" aria-live="polite">Polling</p>
 <p class="aiSmall">Receive change notifications from the event server while this reader is visible. GitHub remains the source of truth. Polling continues as a fallback. This does not run AI.</p>
 <label for="realtimeSecret">Reader event secret</label><input id="realtimeSecret" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" placeholder="Enter the separate reader secret" style="box-sizing:border-box;width:100%;margin:6px 0;padding:8px">
-<div class="syncRow"><button id="realtimeEnable" type="button">Enable / retry</button><button id="realtimeDisable" type="button">Turn off realtime</button></div>
-<p class="aiSmall">Use READER_EVENT_SECRET from the event server, not your GitHub token or webhook secret. Saved only for this browser tab session (not included in backup). Auto sync and GitHub connection are required.</p>
+<label class="aiSmall" style="display:block;margin:4px 0 10px"><input id="realtimeRemember" type="checkbox" checked> Remember on this device (personal devices only)</label><div class="syncRow"><button id="realtimeEnable" type="button">Enable / retry</button><button id="realtimeDisable" type="button">Turn off realtime</button></div>
+<p class="aiSmall">Use READER_EVENT_SECRET from the event server, not your GitHub token or webhook secret. When Remember is checked, the secret is stored in this browser profile and reused on reopening. Uncheck for session only. Enter a new secret to replace the saved one. Turn off realtime removes the saved credential. Not included in backup. Auto sync and GitHub connection are required. Browser storage is not encrypted; use Remember only on a trusted personal device.</p>
 <p id="realtimeNotice" class="aiSmall" role="status" aria-live="polite"></p></div></details>
 <h3 id="syncCenterConflictTitle">Note conflicts</h3><p class="aiSmall">Compare the current note with its saved alternative. Your choice becomes a new revision; both original versions stay in the backup. Sync again to share the decision.</p><div id="syncCenterConflicts"></div>
 <details><summary>Resolved conflict backups</summary><div id="syncCenterArchive"></div></details>
@@ -252,7 +252,7 @@ import { ActiveMetadataRepository } from './data/active-metadata.mjs?v=2';
 import { createCloudReader, syncCloudSnapshot } from './data/cloud-sync.mjs?v=3';
 import { conflictOverview, resolveNoteConflict, pendingCloudCount } from './data/cloud-conflicts.mjs?v=1';
 import { readSyncRuntime, saveSyncRuntime, retryDecision, syncGate, retryHint } from './data/cloud-runtime.mjs?v=2';
-import { RealtimeProvider, SyncHint, pollInterval, validReaderSecret, readReaderSecret, saveReaderSecret } from './data/realtime-provider.mjs?v=1';
+import { RealtimeProvider, SyncHint, pollInterval, validReaderSecret, loadReaderCredential, storeReaderCredential, forgetReaderCredential, READER_LOCAL_KEY } from './data/realtime-provider.mjs?v=2';
 import { capturePageAnchor, anchorScrollTop, readValidScrollAnchor, resumeScrollPage, viewportReadingLine, preserveViewportPosition } from './data/scroll-anchor.mjs?v=2';
 import { beginPdfPan, stepPdfPan, movePdfViewport } from './data/pdf-pan.mjs?v=1';
 import {contentWindow,pageText,originalRects,matchingRange} from './data/mobile-reading.mjs?v=1';
@@ -1779,7 +1779,7 @@ document.addEventListener('pointerdown',e=>{for(const m of $('vocabList').queryS
 
 // Cloud metadata replication. Record-level merge, deletion tombstones and optimistic GitHub SHA writes.
 var cloudReady=false;
-var realtimeProvider=null,realtimeHint=null,realtimeSecret='',realtimeWasReady=false;
+var realtimeProvider=null,realtimeHint=null,realtimeSecret='',realtimeWasReady=false,realtimeStorageMode='none';
 const CLOUD_PATH='01-Projects/My-Reading-Space/cloud-state-v1.json';
 const cloudReader=createCloudReader(etag=>ghRequest('/contents/'+CLOUD_PATH,{allow404:true,conditional:true,etag}),decodeCloud);
 const CLOUD_DEVICE='reader-cloud-device-v1',CLOUD_AUTO='reader-cloud-auto-v1';
@@ -1790,7 +1790,7 @@ cloudLast=cloudRuntime.lastSuccess;
 try{cloudDevice=localStorage.getItem(CLOUD_DEVICE)||cloudDevice;localStorage.setItem(CLOUD_DEVICE,cloudDevice);cloudAuto=localStorage.getItem(CLOUD_AUTO)==='1';}catch(e){console.warn('Cloud local metadata unavailable',e)}
 function realtimeActive(){return !!(cloudReady&&cloudAuto&&githubToken&&realtimeSecret&&!metadataSuspended&&!document.hidden&&navigator.onLine!==false)}
 function refreshRealtime(retry=false){if(!realtimeProvider)return;realtimeProvider.configure({secret:realtimeSecret,active:realtimeActive(),retry});paintRealtime()}
-function paintRealtime(){if(!realtimeProvider)return;const state=realtimeProvider.state;const label=state==='ready'?'● Realtime connected · periodic safety check':state==='connecting'?'Connecting · polling available':state==='auth'?'Authorization failed · polling fallback':state==='fallback'?'Reconnecting · polling fallback':realtimeSecret?'Realtime saved · waiting for auto sync / network / visible reader':'○ Realtime off · standard polling';$('realtimeStatus').textContent=label;$('realtimeDisable').disabled=!realtimeSecret;}
+function paintRealtime(){if(!realtimeProvider)return;const state=realtimeProvider.state;const label=state==='ready'?'● Realtime connected · periodic safety check':state==='connecting'?'Connecting · polling available':state==='auth'?'Authorization failed · enter a new secret or retry · polling fallback':state==='fallback'?'Reconnecting · polling fallback':realtimeSecret?'Realtime saved · waiting for auto sync / network / visible reader':'○ Realtime off · standard polling';$('realtimeStatus').textContent=label;$('realtimeDisable').disabled=!realtimeSecret;}
 function queueRealtimeHint(){if(!realtimeActive()||!realtimeHint)return;realtimeHint.mark();if(!cloudRunning&&!cloudTimer)scheduleCloud(800)}
 function cloudStatus(msg,state=''){ $('cloudStatus').textContent='Cloud: '+msg;$('cloudBtn').dataset.state=state;$('cloudBtn').textContent=cloudRunning?'☁ Syncing…':'☁ Cloud Sync';$('cloudBtn').disabled=cloudRunning;refreshSyncCenter()}
 function persistCloudRuntime(){runtimeSaved=saveSyncRuntime(localStorage,cloudRuntime)}
@@ -2876,7 +2876,9 @@ document.addEventListener('visibilitychange',refreshTutor);
 tutorReady=true;refreshTutor();
 // Optional transport: no credential is required for the existing polling sync.
 realtimeHint=new SyncHint();
-try{realtimeSecret=readReaderSecret(sessionStorage)}catch{}
+try{const saved=loadReaderCredential(localStorage,sessionStorage);realtimeSecret=saved.secret;realtimeStorageMode=saved.mode}catch{}
+$('realtimeRemember').checked=realtimeStorageMode!=='session';
+if(realtimeSecret)$('realtimeNotice').textContent=realtimeStorageMode==='local'?'Credential remembered in this browser.':'Credential saved for this tab session.';
 realtimeProvider=new RealtimeProvider({
  onStatus(state){
   if(state==='ready')realtimeWasReady=true;
@@ -2889,15 +2891,32 @@ $('realtimeEnable').onclick=()=>{
  const input=$('realtimeSecret'),value=input.value.trim();
  if(value&&!validReaderSecret(value)){$('realtimeNotice').textContent='Use 32–128 letters, digits, underscores or hyphens.';return}
  if(!value&&!realtimeSecret){$('realtimeNotice').textContent='Enter the separate reader event secret first.';return}
- if(value){realtimeSecret=value;input.value='';let saved=false;try{saved=saveReaderSecret(sessionStorage,value)}catch{}$('realtimeNotice').textContent=saved?'Saved for this tab session.':'Saved in memory only; browser storage unavailable.'}
- else $('realtimeNotice').textContent='Retrying connection if auto sync is available.';
+ const remember=$('realtimeRemember').checked,desired=remember?'local':'session';
+ if(value||realtimeStorageMode!==desired){
+  realtimeSecret=value||realtimeSecret;input.value='';
+  let saved={ok:false,mode:'memory'};try{saved=storeReaderCredential(localStorage,sessionStorage,realtimeSecret,remember)}catch{}
+  realtimeStorageMode=saved.mode;
+  $('realtimeRemember').checked=saved.mode==='local';
+  $('realtimeNotice').textContent=saved.ok?(saved.mode==='local'?'Remembered on this device. No need to enter again on reopening.':'Saved for this tab session.'):saved.mode==='session'?'Could not remember on this device. Saved for this session instead.':'Browser storage could not be updated. Using memory for now; an older saved credential may remain. Clear the reader credential or browser site data if needed (back up learning data first).';
+ }else $('realtimeNotice').textContent='Retrying connection if auto sync is available.';
  refreshRealtime(true)
 };
 $('realtimeDisable').onclick=()=>{
- realtimeSecret='';$('realtimeSecret').value='';try{saveReaderSecret(sessionStorage,'')}catch{}
- realtimeHint.clear();refreshRealtime();$('realtimeNotice').textContent='Realtime disabled. GitHub polling remains available.';
+ realtimeSecret='';realtimeStorageMode='none';$('realtimeSecret').value='';$('realtimeRemember').checked=true;
+ let cleared=false;try{cleared=forgetReaderCredential(localStorage,sessionStorage)}catch{}
+ realtimeHint.clear();refreshRealtime();$('realtimeNotice').textContent=cleared?'Realtime disabled. Saved credential removed. GitHub polling remains available.':'Realtime disabled for this tab, but browser storage could not be cleared. A saved credential may remain; rotate the reader secret if necessary. GitHub polling remains available.';
  if(cloudAuto&&githubToken&&!cloudRunning&&!cloudTimer&&!document.hidden)scheduleCloud(800)
 };
+// Keep remembered credentials consistent across tabs. Session-only tabs stay independent.
+window.addEventListener('storage',e=>{
+ if(e.key!==READER_LOCAL_KEY&&e.key!==null)return;
+ if(realtimeStorageMode==='session'||realtimeStorageMode==='memory')return;
+ let saved={secret:'',mode:'none'};try{saved=loadReaderCredential(localStorage,sessionStorage)}catch{}
+ if(saved.secret===realtimeSecret&&saved.mode===realtimeStorageMode)return;
+ realtimeSecret=saved.secret;realtimeStorageMode=saved.mode;$('realtimeRemember').checked=saved.mode!=='session';
+ realtimeHint.clear();refreshRealtime(true);
+ $('realtimeNotice').textContent=saved.secret?'Remembered credential updated in another tab.':'Remembered credential removed in another tab. Polling available.'
+});
 window.addEventListener('pagehide',()=>realtimeProvider.configure({secret:realtimeSecret,active:false}));
 window.addEventListener('pageshow',()=>{refreshRealtime();checkCloudOnResume()});
 refreshRealtime();

@@ -2,6 +2,7 @@
 export const EVENT_ORIGIN = "https://reading-space-api.congnc2406.workers.dev";
 export const EVENT_PROTOCOL = "reading-space.v1";
 export const READER_SECRET_KEY = "reader-event-secret-session-v1";
+export const READER_LOCAL_KEY = "reader-event-secret-local-v1";
 export const validReaderSecret = s => typeof s === "string" && /^[A-Za-z0-9_-]{32,128}$/.test(s);
 export function pollInterval(ready) { return ready ? 300000 : 90000; }
 export function reconnectDelay(failures, random = Math.random) {
@@ -13,6 +14,37 @@ export function readReaderSecret(storage) {
 export function saveReaderSecret(storage, secret) {
   try { if (validReaderSecret(secret)) storage.setItem(READER_SECRET_KEY,secret);
     else storage.removeItem(READER_SECRET_KEY); return true; } catch { return false; }
+}
+// Credentials are separate from learning metadata and never included in a backup.
+// A tab-specific choice wins over the remembered browser-profile credential.
+export function loadReaderCredential(local, session) {
+  const tab = readReaderSecret(session);
+  if (tab) return {secret:tab, mode:"session"};
+  try {
+    const stored=local.getItem(READER_LOCAL_KEY);
+    if(validReaderSecret(stored))return {secret:stored,mode:"local"};
+  } catch {}
+  return {secret:"",mode:"none"};
+}
+export function storeReaderCredential(local, session, secret, remember) {
+  if(!validReaderSecret(secret))return {ok:false,mode:"memory"};
+  // Remove the previous credential first, including the other storage mode.
+  // Report failures explicitly: a stale credential could remain on disk.
+  const cleared=forgetReaderCredential(local,session);
+  if(!cleared)return {ok:false,mode:"memory"};
+  if(remember){
+    try{local.setItem(READER_LOCAL_KEY,secret);
+      if(local.getItem(READER_LOCAL_KEY)===secret)return {ok:true,mode:"local"};}catch{}
+  }
+  if(saveReaderSecret(session,secret))return {ok:!remember,mode:"session"};
+  return {ok:false,mode:"memory"};
+}
+export function forgetReaderCredential(local, session) {
+  let ok=true;
+  for(const [store,k] of [[local,READER_LOCAL_KEY],[session,READER_SECRET_KEY]]){
+    try{store.removeItem(k);if(store.getItem(k)!==null)ok=false;}catch{ok=false;}
+  }
+  return ok;
 }
 // Hint latch: a notification received during a pull must survive that pull.
 export class SyncHint {
@@ -27,7 +59,7 @@ export class RealtimeProvider {
     onStatus = ()=>{}, onHint = ()=>{}} = {}) {
     Object.assign(this,{fetcher,socket,setTimer,clearTimer,random,onStatus,onHint});
     this.state="off";this.secret="";this.generation=0;this.failures=0;
-    this.enabled=false;this.timer=null;this.deadline=null;this.ws=null;this.abort=null;
+    this.enabled=false;this.authBlocked=false;this.timer=null;this.deadline=null;this.ws=null;this.abort=null;
   }
   get ready(){return this.state==="ready";}
   status(value){if(this.state!==value){this.state=value;this.onStatus(value);}}
@@ -40,6 +72,7 @@ export class RealtimeProvider {
   }
   configure({secret="",active=false,retry=false}={}){
     const changed=secret!==this.secret;
+    if(changed||retry)this.authBlocked=false;
     this.secret=validReaderSecret(secret)?secret:"";
     const enabled=!!active&&!!this.secret;
     if(!enabled){
@@ -47,12 +80,14 @@ export class RealtimeProvider {
       this.enabled=false;this.failures=0;this.status("off");return;
     }
     if(!changed&&!retry&&this.enabled)return;
-    this.enabled=true;this.failures=0;this.clearResources();void this.connect();
+    this.enabled=true;this.failures=0;this.clearResources();
+    if(this.authBlocked){this.status("auth");return;}
+    void this.connect();
   }
   fail(gen,blocked=false){
     if(gen!==this.generation||!this.enabled)return;
     this.clearResources();
-    if(blocked){this.status("auth");return;}
+    if(blocked){this.authBlocked=true;this.status("auth");return;}
     this.status("fallback");
     const delay=reconnectDelay(++this.failures,this.random),current=this.generation;
     this.timer=this.setTimer(()=>{this.timer=null;if(current===this.generation&&this.enabled)void this.connect();},delay);

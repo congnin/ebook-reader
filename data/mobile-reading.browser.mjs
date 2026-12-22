@@ -5,14 +5,21 @@ import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const require=createRequire(import.meta.url)
 const {chromium}=require('playwright-core')
-function fixture(){
- const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 6 /Kids [3 0 R 4 0 R 5 0 R 6 0 R 7 0 R 8 0 R] >>']
+function fixture(withContents=true){
+ const objects=[withContents?'<< /Type /Catalog /Pages 2 0 R /Outlines 16 0 R /Dests << /SectionTwo [4 0 R /Fit] >> >>':'<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 6 /Kids [3 0 R 4 0 R 5 0 R 6 0 R 7 0 R 8 0 R] >>']
  for(let i=0;i<6;i++)objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 1100] /Resources << /Font << /F1 9 0 R >> >> /Contents '+(10+i)+' 0 R >>')
  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
  for(let i=0;i<6;i++){
   const stream=i===4?'0 0 0 rg 80 80 440 890 re f':i>=2?' ':Array.from({length:36},(_,j)=>'BT /F1 16 Tf 110 '+(1040-j*26)+' Td (Reading sample '+i+' line '+j+' with words and phrases.) Tj ET').join('\n')
   objects.push('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream')
  }
+ if(withContents)objects.push(
+  '<< /Type /Outlines /First 17 0 R /Last 20 0 R /Count 4 >>',
+  '<< /Title (Chapter One) /Parent 16 0 R /Dest [3 0 R /Fit] /First 18 0 R /Last 18 0 R /Count 1 /Next 19 0 R >>',
+  '<< /Title (Section Two) /Parent 17 0 R /Dest /SectionTwo >>',
+  '<< /Title (Chapter Three) /Parent 16 0 R /Dest [7 0 R /Fit] /Prev 17 0 R /Next 20 0 R >>',
+  '<< /Title (External link) /Parent 16 0 R /Prev 19 0 R /A << /S /URI /URI (https://example.com) >> >>'
+ )
  let pdf='%PDF-1.4\n',xref='0000000000 65535 f \n'
  objects.forEach((obj,i)=>{xref+=String(pdf.length).padStart(10,'0')+' 00000 n \n';pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'})
  return Buffer.from(pdf+'xref\n0 '+(objects.length+1)+'\n'+xref+'trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF')
@@ -55,9 +62,38 @@ try{
    await page.waitForSelector('#flowView',{state:'hidden'})
    assert.equal(await page.getAttribute('body','data-toolbar'),toolbar)
    assert.ok(Math.abs(await page.evaluate(()=>scrollY)-before.y)<2)
+   await page.tap('#navLabel')
+   await page.waitForSelector('#bookContentsList button[data-page="1"]')
+   assert.equal(await page.locator('#bookContentsList button').count(),3)
+   assert.equal(await page.innerText('#readingTitleLabel'),'Contents')
+   assert.equal(await page.locator('#bookContentsList button[aria-current="location"]').getAttribute('data-page'),'1')
+   await page.click('#readingTitleClose')
+   assert.ok(Math.abs(await page.evaluate(()=>scrollY)-before.y)<2)
    await page.tap('#toolbarToggle')
   }
-  console.log(mode,'Reader shortcut: sticky, hidden, full, compact passed')
+  console.log(mode,'Reader shortcut and contents: sticky, hidden, full, compact passed')
+  // Internal and named destinations, nested chapter, Reader Mode jump and numeric jump.
+  await page.click('#compactReadingTitle')
+  await page.waitForSelector('#bookContentsList button[data-page="2"]')
+  assert.match(await page.innerText('#bookContentsList button[data-page="2"]'),/Section Two/)
+  assert.equal(await page.locator('#bookContentsList button[data-page="2"]').evaluate(e=>e.style.getPropertyValue('--chapter-indent')),'13px')
+  await page.click('#bookContentsList button[data-page="2"]')
+  await page.waitForFunction(()=>document.querySelector('#navLabel').textContent==='2 / 6')
+  await page.click('#readerShortcut')
+  await page.waitForFunction(()=>!document.querySelector('#flowView').hidden&&document.querySelector('#flowCount').textContent==='2 / 6')
+  await page.click('#flowReadingTitle')
+  await page.click('#bookContentsList button[data-page="5"]')
+  await page.waitForFunction(()=>!document.querySelector('#flowView').hidden&&document.querySelector('#flowCount').textContent==='5 / 6')
+  await page.click('#flowCount')
+  await page.fill('#bookContentsPage','1')
+  await page.locator('#bookContentsForm button').click()
+  await page.waitForFunction(()=>!document.querySelector('#flowView').hidden&&document.querySelector('#flowCount').textContent==='1 / 6')
+  await page.click('#flowExit')
+  await page.waitForFunction(()=>document.querySelector('#flowView').hidden&&document.querySelector('#navLabel').textContent==='1 / 6')
+  await page.waitForSelector(root+' .textLayer span')
+  if(mode==='scroll')await page.locator(root).evaluate(el=>window.scrollTo(0,0))
+  await page.waitForTimeout(350)
+  console.log(mode,'contents: nested named destination, Reader Mode and numeric jumps passed')
   await page.click('#compactSettings')
   await page.click('#contentFit')
   await page.waitForFunction(()=>document.querySelector('main').classList.contains('pdf-touch-pan'))
@@ -282,6 +318,27 @@ try{
   console.log(mode,'inline translation, pending, auto-sync, mixed queue and PDF toolbar passed')
   await page.close()
  }
+ // A scan/no-outline PDF must still offer numeric navigation, without fabricated chapters.
+ const plain=await browser.newPage({viewport:{width:1100,height:780}});
+ await plain.route('https://cdnjs.cloudflare.com/**',async route=>{
+  const file=route.request().url().split('/').pop();
+  if(!['pdf.min.mjs','pdf.worker.min.mjs'].includes(file))return route.abort();
+  await route.fulfill({body:await readFile(require.resolve('pdfjs-dist/build/'+file)),contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}})
+ });
+ await plain.addInitScript(()=>localStorage.setItem('pdf-reader-mode-v1','page'));
+ await plain.goto('http://127.0.0.1:'+server.address().port+'/pdf.html');
+ await plain.waitForSelector('#libraryScreen:not([hidden])');
+ await plain.setInputFiles('#file',{name:'plain.pdf',mimeType:'application/pdf',buffer:fixture(false)});
+ await plain.waitForSelector('#page .textLayer span');
+ await plain.click('#navLabel');
+ await plain.waitForFunction(()=>document.querySelector('#bookContentsStatus').textContent.includes('no embedded contents'));
+ assert.equal(await plain.locator('#bookContentsList button').count(),0);
+ await plain.fill('#bookContentsPage','2');
+ await plain.locator('#bookContentsForm button').click();
+ await plain.waitForFunction(()=>document.querySelector('#navLabel').textContent==='2 / 6');
+ assert.ok(!await plain.isVisible('#readingTitleDialog'));
+ console.log('desktop: no embedded contents, numeric navigation passed');
+ await plain.close();
  // Article workflow: mocked request, persistent next step, refresh and read.
  const articlePage=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});
  articlePage.setDefaultTimeout(12000);

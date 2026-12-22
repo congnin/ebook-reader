@@ -782,7 +782,7 @@ const TOKEN_LOCAL_KEY='reading-github-token-local-v1',TOKEN_SESSION_KEY='reading
 try{githubToken=localStorage.getItem(TOKEN_LOCAL_KEY)||sessionStorage.getItem(TOKEN_SESSION_KEY)||'';$('rememberToken').checked=!!localStorage.getItem(TOKEN_LOCAL_KEY)||!githubToken}catch{}
 function connectionUI(){if(tutorReady)refreshTutor();const connected=!!githubToken;$('connectionState').textContent=connected?(githubVerified?'● Connected · second-brain':'● Token saved · verification pending'):'○ GitHub not connected';$('connectionState').dataset.connected=String(connected);$('connectionBtn').textContent=connected?'⚙ Connection':'⚙ Connect GitHub';$('disconnectGitHub').disabled=!connected}
 function showConnection(){ $('connectionPanel').hidden=false;$('connectionPanel').scrollIntoView({block:'nearest'});}
-function setGitHubBusy(value){githubBusy=value;if(tutorReady)paintTutor();for(const id of ['articleSync','articleFullSync','articleSend','articleConnect','articleCancelEdit'])$(id).disabled=value;syncInboxButtons();for(const id of ['openSync','manualSend','manualSync','connectGitHub','disconnectGitHub'])$(id).disabled=value||(id==='disconnectGitHub'&&!githubToken)}
+function setGitHubBusy(value){githubBusy=value;if(tutorReady)paintTutor();for(const id of ['articleSync','articleRefreshNext','articleFullSync','articleSend','articleConnect','articleCancelEdit'])$(id).disabled=value;syncInboxButtons();for(const id of ['openSync','manualSend','manualSync','connectGitHub','disconnectGitHub'])$(id).disabled=value||(id==='disconnectGitHub'&&!githubToken)}
 async function ghRequest(endpoint,{method='GET',body,allow404=false,token=githubToken,conditional=false,etag=null}={}){
  if(!token)throw Error('Connect GitHub first.');
  let response;try{response=await fetch('https://api.github.com/repos/'+AI_REPO+endpoint,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(conditional&&etag?{'If-None-Match':etag}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?AbortSignal.timeout(25000):undefined});}catch(e){const error=Error('Network request failed or timed out.');error.cloudNetwork=true;throw error}
@@ -2279,7 +2279,7 @@ async function refreshArticlePending(){const root=$('articlePendingList'),found=
 async function syncArticles(full=false,automatic=false){if(articleChanging||originalBusy||githubBusy)return false;
  if(!githubToken){if(!automatic)articleConnect();return false}
  const credential=githubToken;setGitHubBusy(true);articleStatus('Checking for new readings…');
- try{await loadArticleCache();await ensureGitHub();const indexFile=await ghRequest(articleEndpoint(ARTICLE_ROOT+'/index.json'),{allow404:true});if(!indexFile)throw Error('Article index not found in second-brain');const index=validateArticleIndex(articleJSON(indexFile));
+ try{await loadArticleCache();if(!articleCacheLoaded)throw Error('Existing article cache could not be read.');await ensureGitHub();const indexFile=await ghRequest(articleEndpoint(ARTICLE_ROOT+'/index.json'),{allow404:true});if(!indexFile)throw Error('Article index not found in second-brain');const index=validateArticleIndex(articleJSON(indexFile));
   let revisions=null;try{const tree=await ghRequest('/git/trees/main?recursive=1');if(!tree.truncated&&Array.isArray(tree.tree))revisions=new Map(tree.tree.filter(x=>x.type==='blob').map(x=>[x.path,x.sha]))}catch{}if(revisions?.get(ARTICLE_ROOT+'/index.json')&&revisions.get(ARTICLE_ROOT+'/index.json')!==indexFile.sha)throw Error('Catalog changed during sync; retry');
   const old=new Map(articleRows.map(a=>[a.id,a])),next=[],meta=Object.create(null),now=Date.now();let added=0,updated=0,unchanged=0,retained=0;
   for(const entry of index){if(removedBook(articleBook(entry.id))){old.delete(entry.id);continue}const previous=old.get(entry.id),prior=articleSyncMeta[entry.id],sha=revisions?.get(entry.path);let a;
@@ -2628,6 +2628,7 @@ function navBackAction(){
   if($('articleNoteActions').open)return ()=>{$('articleNoteActions').open=false};
   if(!articleActive&&navVisible('originalReaderForm'))return ()=>{$('originalReaderForm').hidden=true};
   if(!articleActive&&navVisible('articleForm'))return ()=>{$('articleForm').hidden=true};
+  if(!articleActive&&navVisible('articleChoices'))return ()=>{$('articleChoices').hidden=true};
   return ()=>$('articleBack').click();
  }
  if(navVisible('flowView'))return closeFlow;
@@ -2640,7 +2641,7 @@ function navBackAction(){
 function navLayers(){
  const a=[];
  if(!navVisible('libraryScreen')&&doc)a.push('pdf');
- if(navVisible('articleScreen')){a.push('articles');if(articleActive)a.push('article');if(navVisible('articleForm')&&!articleActive)a.push('articleForm');if(navVisible('originalReaderForm')&&!articleActive)a.push('originalReaderForm');if(navVisible('articleSettings'))a.push('articleSettings')}
+ if(navVisible('articleScreen')){a.push('articles');if(articleActive)a.push('article');if(navVisible('articleForm')&&!articleActive)a.push('articleForm');if(navVisible('articleChoices')&&!articleActive)a.push('articleChoices');if(navVisible('originalReaderForm')&&!articleActive)a.push('originalReaderForm');if(navVisible('articleSettings'))a.push('articleSettings')}
  if(navVisible('aiScreen')){a.push('inbox');if(navVisible('connectionPanel'))a.push('connection');if(navVisible('syncPanel'))a.push('sync')}
  if(navVisible('vocabScreen'))a.push('vocabulary');
  if(navVisible('reviewScreen')){a.push('review');if(navVisible('reviewSession'))a.push('session');else if(navVisible('adaptivePanel'))a.push('adaptive')}
@@ -2672,7 +2673,7 @@ window.addEventListener('popstate',()=>{
  navSchedule()
 });
 const navObserver=new MutationObserver(navSchedule);
-for(const id of ['flowView','libraryScreen','helpScreen','reviewScreen','reviewSession','adaptivePanel','vocabScreen','aiScreen','connectionPanel','syncPanel','articleScreen','articleSettings','articleForm','originalReaderForm','readerSettings','compactMenu','panel','articleZoom','smartRecallDialog','readingTitleDialog','dataBackupDialog','syncCenter'])navObserver.observe($(id),{attributes:true,attributeFilter:['hidden','open','style','class']});
+for(const id of ['flowView','libraryScreen','helpScreen','reviewScreen','reviewSession','adaptivePanel','vocabScreen','aiScreen','connectionPanel','syncPanel','articleScreen','articleSettings','articleForm','articleChoices','originalReaderForm','readerSettings','compactMenu','panel','articleZoom','smartRecallDialog','readingTitleDialog','dataBackupDialog','syncCenter'])navObserver.observe($(id),{attributes:true,attributeFilter:['hidden','open','style','class']});
 document.addEventListener('click',navSchedule,true);
 
 /* Phase 3: local metadata backup. Read-only inspection and explicit empty-store restore. */
@@ -2907,7 +2908,7 @@ tutorReady=true;refreshTutor();
 // Article notifications are best-effort hints, not an instruction to run the assistant.
 let articleRefreshLast=0,articleRefreshRetryAt=0,articleRefreshFailures=0,articleRefreshBlocked='',articleRefreshHint=true,articleRefreshRunning=false;
 function requestArticleRefresh(){articleRefreshHint=true}
-function articleRefreshVisible(){return !$('articleScreen').hidden?!articleActive&&$('articleForm').hidden&&$('originalReaderForm').hidden:$('libraryScreen').hidden===false&&$('flowView').hidden&&$('aiScreen').hidden&&$('reviewScreen').hidden&&$('vocabScreen').hidden&&$('helpScreen').hidden}
+function articleRefreshVisible(){return !$('articleScreen').hidden?!articleActive&&$('articleChoices').hidden&&$('articleForm').hidden&&$('originalReaderForm').hidden:$('libraryScreen').hidden===false&&$('flowView').hidden&&$('aiScreen').hidden&&$('reviewScreen').hidden&&$('vocabScreen').hidden&&$('helpScreen').hidden}
 async function maybeRefreshArticles(){
  if(!cloudAuto||!githubToken||navigator.onLine===false||document.hidden||articleRefreshRunning||articleChanging||originalBusy||tutorChecking||!safeTutorUpdate()||!articleRefreshVisible()||articleEditingIssue)return;
  if(articleRefreshBlocked===githubToken||Date.now()<articleRefreshRetryAt)return;

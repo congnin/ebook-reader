@@ -282,6 +282,53 @@ try{
   console.log(mode,'inline translation, pending, auto-sync, mixed queue and PDF toolbar passed')
   await page.close()
  }
+ // Article workflow: mocked request, persistent next step, refresh and read.
+ const articlePage=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});
+ articlePage.setDefaultTimeout(12000);
+ await articlePage.route('https://cdnjs.cloudflare.com/**',async route=>{
+  const file=route.request().url().split('/').pop();
+  if(!['pdf.min.mjs','pdf.worker.min.mjs'].includes(file))return route.abort();
+  await route.fulfill({body:await readFile(require.resolve('pdfjs-dist/build/'+file)),contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}})
+ });
+ let mockIssue=null,prepared=false;const articleRoot='03-Resources/English/articles';
+ const jsonFile=(value,sha)=>({encoding:'base64',sha,content:Buffer.from(JSON.stringify(value)).toString('base64')});
+ await articlePage.route('https://api.github.com/**',async route=>{
+  const req=route.request(),url=new URL(req.url()),path=url.pathname.replace('/repos/congnin/second-brain','');
+  const reply=(json,status=200)=>route.fulfill({status,json,headers:{'Access-Control-Allow-Origin':'*'}});
+  if(!path)return reply({full_name:'congnin/second-brain',private:true});
+  if(path==='/contents')return reply([]);
+  if(path==='/issues'&&req.method()==='POST'){mockIssue={...req.postDataJSON(),number:99,state:'open',labels:[]};return reply(mockIssue,201)}
+  if(path==='/issues')return reply(mockIssue&&(!prepared||url.searchParams.get('state')==='all')?[mockIssue]:[]);
+  const id=mockIssue?JSON.parse(mockIssue.body.slice(mockIssue.body.indexOf('\n\n')+2)).id:'test-article';
+  const a={id,schema_version:1,category:'other',kind:'original',title:{en:'A new reading'},source:{language:'en',name:'Demo'},created_at:'2026-12-22',blocks:[{type:'paragraph',id:'one',en:'A prepared article is ready.'}]};
+  const articlePath=articleRoot+'/other/'+id+'/article.json';
+  if(path==='/contents/'+articleRoot+'/index.json')return reply(jsonFile({schema_version:1,articles:prepared?[{id,category:a.category,kind:a.kind,title:a.title,created_at:a.created_at,path:articlePath}]:[]},'idx'));
+  if(path==='/git/trees/main')return reply({truncated:false,tree:[{type:'blob',path:articleRoot+'/index.json',sha:'idx'},...(prepared?[{type:'blob',path:articlePath,sha:'article'}]:[])]});
+  if(path==='/contents/'+articlePath&&prepared)return reply(jsonFile(a,'article'));
+  return reply({},404);
+ });
+ await articlePage.addInitScript(()=>{sessionStorage.setItem('reading-github-token-session-v1','mock-article-reader');localStorage.setItem('reader-cloud-auto-v1','0')});
+ await articlePage.goto('http://127.0.0.1:'+server.address().port+'/pdf.html');
+ await articlePage.click('#libraryArticles');
+ assert.equal(await articlePage.innerText('#articleSync'),'↻ Refresh');
+ assert.equal(await articlePage.isVisible('#articleFullSync'),false);
+ await articlePage.click('#articleImportToggle');
+ await articlePage.click('[data-article-choice="topic"]');
+ await articlePage.fill('#articleInput','A new reading');
+ await articlePage.click('#articleSend');
+ await articlePage.waitForFunction(()=>document.querySelector('#articleNextTitle').textContent.includes('Waiting for preparation')||document.querySelector('#articleNextTitle').textContent.includes('Request sent'));
+ assert.ok(mockIssue);assert.equal(await articlePage.isVisible('#articleForm'),false);
+ assert.equal(await articlePage.isVisible('#articlePrompt'),false);
+ await articlePage.evaluate(()=>Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async text=>{window.articleCopied=text}}));
+ await articlePage.click('#articleCopyNext');
+ assert.match(await articlePage.evaluate(()=>window.articleCopied),/\[Article Tutor\]/);
+ prepared=true;await articlePage.click('#articleSync');
+ await articlePage.waitForSelector('#articleList .articleCard');
+ assert.equal(await articlePage.innerText('#articleReadyTitle'),'Ready to read (1)');
+ await articlePage.click('#articleList .articleCard');
+ await articlePage.waitForSelector('#articleReader:not([hidden])');
+ assert.match(await articlePage.innerText('#articleBody'),/A prepared article is ready/);
+ await articlePage.close();console.log('Articles UX: request, next step, copy, refresh and read passed');
  // Original Reader: no GitHub/AI request, unchanged text, offline reload and safe HTML extraction.
  const originalPage=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});
  originalPage.setDefaultTimeout(12000);

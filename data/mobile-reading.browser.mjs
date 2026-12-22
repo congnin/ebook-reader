@@ -325,6 +325,10 @@ try{
  prepared=true;await articlePage.click('#articleSync');
  await articlePage.waitForSelector('#articleList .articleCard');
  assert.equal(await articlePage.innerText('#articleReadyTitle'),'Ready to read (1)');
+ assert.equal(await articlePage.locator('#articleList .feedCover img').count(),1);
+ assert.match(await articlePage.innerText('#articleList .feedSummary'),/A prepared article is ready/);
+ assert.match(await articlePage.innerText('#articleList .feedDate'),/22 Dec 2026/);
+ await articlePage.selectOption('#articleReadFilter','finished');assert.equal(await articlePage.locator('#articleList .articleCard').count(),0);await articlePage.selectOption('#articleReadFilter','');
  await articlePage.click('#articleList .articleCard');
  await articlePage.waitForSelector('#articleReader:not([hidden])');
  assert.match(await articlePage.innerText('#articleBody'),/A prepared article is ready/);

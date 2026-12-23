@@ -339,6 +339,56 @@ try{
  assert.ok(!await plain.isVisible('#readingTitleDialog'));
  console.log('desktop: no embedded contents, numeric navigation passed');
  await plain.close();
+ // Learning is a separate library; validated content, safe Markdown, explicit progress, cached re-open.
+ const learnPage=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});
+ await learnPage.route('https://cdnjs.cloudflare.com/**',async route=>{
+  const file=route.request().url().split('/').pop();
+  if(!['pdf.min.mjs','pdf.worker.min.mjs'].includes(file))return route.abort();
+  await route.fulfill({body:await readFile(require.resolve('pdfjs-dist/build/'+file)),contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}})
+ });
+ const rootLearn='03-Resources/Learning',onePath=rootLearn+'/demo/01.md',twoPath=rootLearn+'/demo/02.md',imagePath=rootLearn+'/demo/figure.svg';
+ const aLesson={id:'demo-one',title:'First lesson',path:onePath,sha:'1'.repeat(40)},bLesson={id:'demo-two',title:'Second lesson',path:twoPath,sha:'2'.repeat(40)};
+ const course={id:'demo',title:'Demo Course',category:'Technology',description:'Practice examples.',lessons:[aLesson,bLesson]};
+ const fixtureCatalog={schema_version:1,courses:[course]},reads=[];let external=0;
+ const learnText='# First lesson\n\n**Concept** from an example.\n\n![Diagram](figure.svg)\n\n![External](https://example.com/pixel.png)\n\n| A | B |\n|---|---|\n| One | Two |\n\n```mermaid\nflowchart LR\n A[Input] --> B[Output]\n```\n\n<details><summary>Answer</summary>\n\nCorrect answer.\n\n</details>\n\n<script>window.__lessonExecuted=true</script>';
+ await learnPage.route('https://example.com/**',route=>{external++;return route.abort()});
+ await learnPage.route('https://api.github.com/**',async route=>{
+  const path=new URL(route.request().url()).pathname.replace('/repos/congnin/second-brain/contents/','');
+  const reply=(s,sha)=>route.fulfill({json:{encoding:'base64',content:Buffer.from(s).toString('base64'),sha},headers:{'Access-Control-Allow-Origin':'*','ETag':'"learning-test"'}});
+  reads.push(path);
+  if(path===rootLearn+'/index.json')return reply(JSON.stringify(fixtureCatalog),'a'.repeat(40));
+  if(path===onePath)return reply(learnText,aLesson.sha);
+  if(path===twoPath)return reply('# Second lesson\n\nAnother example.',bLesson.sha);
+  if(path===imagePath)return reply('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80"><rect width="160" height="80" fill="blue"/></svg>','b'.repeat(40));
+  return route.fulfill({status:404,json:{},headers:{'Access-Control-Allow-Origin':'*'}});
+ });
+ await learnPage.goto('http://127.0.0.1:'+server.address().port+'/pdf.html');
+ await learnPage.waitForSelector('#libraryScreen:not([hidden])');
+ await learnPage.evaluate(()=>sessionStorage.setItem('reading-github-token-session-v1','mock-learning'));
+ await learnPage.reload();await learnPage.waitForSelector('#libraryScreen:not([hidden])');
+ await learnPage.click('#libraryLearning');await learnPage.waitForSelector('#learningCourses .learningCard');
+ assert.equal(await learnPage.locator('#learningCourses .learningCard').count(),1);
+ await learnPage.click('#learningCourses .learningCard');await learnPage.waitForSelector('#learningLessons .learningLessonRow');
+ await learnPage.locator('#learningLessons .learningLessonRow').first().click();await learnPage.waitForSelector('#learningLessonBody strong');
+ await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody img')?.naturalWidth>0);
+ assert.equal(await learnPage.locator('#learningLessonBody table').count(),1);
+ assert.equal(await learnPage.locator('#learningLessonBody .learningDiagram').count(),1);
+ await learnPage.click('#learningLessonBody summary');assert.ok(await learnPage.isVisible('#learningLessonBody details p'));
+ assert.ok(!await learnPage.evaluate(()=>window.__lessonExecuted));assert.equal(external,0);
+ await learnPage.click('#learningComplete');assert.match(await learnPage.innerText('#learningComplete'),/Completed/);
+ await learnPage.click('#learningBack');await learnPage.waitForSelector('#learningLessons .learningResume');
+ assert.match(await learnPage.innerText('#learningLessons .learningResume'),/Second lesson/);
+ await learnPage.click('#learningLessons .learningResume');await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody').textContent.includes('Another example'));
+ await learnPage.click('#learningBack');await learnPage.click('#learningBack');await learnPage.click('#learningBack');
+ await learnPage.waitForSelector('#learningScreen',{state:'hidden'});
+ assert.ok(await learnPage.isVisible('#libraryScreen'));assert.ok(!(await learnPage.innerText('#libraryList')).includes('Demo Course'));
+ const previousReads=reads.length;
+ await learnPage.evaluate(()=>sessionStorage.removeItem('reading-github-token-session-v1'));await learnPage.reload();await learnPage.waitForSelector('#libraryScreen:not([hidden])');
+ await learnPage.click('#libraryLearning');await learnPage.waitForSelector('#learningCourses .learningResume');
+ await learnPage.click('#learningCourses .learningResume');await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody').textContent.includes('Another example'));
+ assert.match(await learnPage.innerText('#learningLessonStatus'),/offline/);assert.equal(reads.length,previousReads);
+ console.log('Learning: separate course catalog, Markdown/table/diagram/image, inert HTML, explicit completion, continue and offline cache passed');
+ await learnPage.close();
  // Article workflow: mocked request, persistent next step, refresh and read.
  const articlePage=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});
  articlePage.setDefaultTimeout(12000);

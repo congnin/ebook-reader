@@ -4,7 +4,7 @@ export const EVENT_PROTOCOL = "reading-space.v1";
 export const READER_SECRET_KEY = "reader-event-secret-session-v1";
 export const READER_LOCAL_KEY = "reader-event-secret-local-v1";
 export const validReaderSecret = s => typeof s === "string" && /^[A-Za-z0-9_-]{32,128}$/.test(s);
-export const EVENT_SCOPES = Object.freeze(["metadata", "translations", "articles"]);
+export const EVENT_SCOPES = Object.freeze(["metadata", "translations", "articles", "learning"]);
 // A legacy/generic hint, unknown future scope or malformed scope triggers a
 // conservative catch-up. An authenticated event never supplies actual data.
 export function eventScopes(scopes) {

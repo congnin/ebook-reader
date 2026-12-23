@@ -50,6 +50,9 @@ try {
   const result={...push,after:"b".repeat(40),commits:[{added:["03-Resources/English/reading-tutor/issue-42.json"],modified:[],removed:[]}]};
   assert.equal(await publish(result),"accepted");
   for(const c of [a,b])assert.deepEqual(await next(c),{type:"invalidate",v:1,scopes:["translations"]});
+  const learning={...push,after:"c".repeat(40),commits:[{added:["03-Resources/Learning/index.json"],modified:[],removed:[]}]};
+  assert.equal(await publish(learning),"accepted");
+  for(const c of [a,b])assert.deepEqual(await next(c),{type:"invalidate",v:1,scopes:["learning"]});
   assert.equal(await publish({...result,size:2}),"accepted");
   for(const c of [a,b])assert.deepEqual(await next(c),{type:"invalidate",v:1});
   await new Promise(r=>setTimeout(r,300));

@@ -79,10 +79,11 @@ test("scoped hints contain no path, issue ID, or commit data", async () => {
   const paths = ["03-Resources/English/reading-tutor/issue-12.json",
     "03-Resources/English/articles/index.json",
     "03-Resources/English/articles/synthetic.json",
+    "03-Resources/Learning/index.json",
     "01-Projects/My-Reading-Space/cloud-state-v1.json", "README.md"];
   const payload={...push,commits:[{added:paths,modified:[],removed:[]}]};
   await expectStatus(req(payload,{env:env2}),200,{status:"accepted"});
-  assert.deepEqual(sent.scopes,["metadata","translations","articles"]);
+  assert.deepEqual(sent.scopes,["metadata","translations","articles","learning"]);
   assert.match(sent.digest,/^[a-f0-9]{64}$/);
   assert.ok(!JSON.stringify(sent).includes("issue-12"));
   assert.deepEqual(pushScopes({...push,commits:[{added:[],modified:paths.slice(0,1),removed:[]}]}),["translations"]);
@@ -90,3 +91,5 @@ test("scoped hints contain no path, issue ID, or commit data", async () => {
   assert.equal(pushScopes({...payload,size:2}),null);
   assert.equal(pushScopes({...payload,commits:[{added:paths,modified:null,removed:[]}]}),null);
 });
+
+test("learning hint only for published catalog",()=>{assert.deepEqual(pushScopes({...push,commits:[{added:["03-Resources/Learning/index.json"],modified:[],removed:[]}]}),["learning"]);assert.deepEqual(pushScopes({...push,commits:[{added:["03-Resources/Learning/course/lesson.md"],modified:[],removed:[]}]}),[])});

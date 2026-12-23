@@ -34,7 +34,7 @@ export function activeSockets(sockets, now = Date.now(), epoch) {
 }
 export function broadcast(sockets, now = Date.now(), scopes, epoch) {
   // Unknown or malformed internal scope falls back to the legacy generic hint.
-  const allowed = ["metadata", "translations", "articles"];
+  const allowed = ["metadata", "translations", "articles", "learning"];
   const safe = Array.isArray(scopes) && scopes.length > 0 && scopes.every(x => allowed.includes(x))
     ? allowed.filter(x => scopes.includes(x)) : null;
   const message = JSON.stringify({ type: "invalidate", v: 1, ...(safe ? { scopes: safe } : {}) });

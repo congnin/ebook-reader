@@ -40,9 +40,10 @@ async function readBoundedBody(request) {
 
 // Only coarse invalidation categories leave the Worker. No IDs, filenames,
 // paths, commit metadata, payload or user data are forwarded.
-const SCOPES = ["metadata", "translations", "articles"];
+const SCOPES = ["metadata", "translations", "articles", "learning"];
 function scopeForPath(path) {
   if (path === CLOUD_FILE) return "metadata";
+  if (path === "03-Resources/Learning/index.json") return "learning";
   if (/^03-Resources\/English\/reading-tutor\/issue-[1-9]\d*\.json$/.test(path)) return "translations";
   if (path.startsWith(ENGLISH_DIR + "articles/") && path.endsWith(".json")) return "articles";
   return null;

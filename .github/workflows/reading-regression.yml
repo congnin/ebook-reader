@@ -35,6 +35,7 @@ jobs:
           node-version: '22'
       - run: npm install --prefix "$RUNNER_TEMP/reader-test" --ignore-scripts --omit=optional --no-audit --no-fund playwright-core@1.51.1 pdfjs-dist@4.10.38
       - run: NODE_PATH="$RUNNER_TEMP/reader-test/node_modules" node data/mobile-reading.browser.mjs
+      - run: NODE_PATH="$RUNNER_TEMP/reader-test/node_modules" node data/explanation-focus.browser.cjs
 
   realtime-devices:
     runs-on: ubuntu-latest

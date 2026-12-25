@@ -1,4 +1,5 @@
-import { plain, safeKey, validateCloud, emptyCloud, writeStorageBatch, resolveNoteKey, isArticleBook, validArticleNoteAnchor, hasBilingual, equalCloud } from './core.mjs?v=1';
+import {focusRequest} from './explanation-focus.mjs?v=1';
+import { plain, safeKey, validateCloud, emptyCloud, writeStorageBatch, resolveNoteKey, isArticleBook, validArticleNoteAnchor, hasBilingual, equalCloud } from './core.mjs?v=2';
 
 export const METADATA_KEYS=Object.freeze({notes:'pdf-notes-v1',inbox:'reading-ai-inbox-v1',history:'pdf-reading-history-v1',cloud:'reader-cloud-replica-v1'});
 // Keep legacy keys and JSON shapes. A future IndexedDB adapter will replace this boundary.
@@ -56,9 +57,9 @@ export function stageQueue(notes,inbox,item,newId,now){
  const duplicate=inbox.some(x=>x.book===item.book&&(article?x.noteKey===key:x.page===item.page&&(x.noteKey?x.noteKey===key:x.phrase===item.phrase&&x.context===item.context)));
  if(article&&(duplicate||hasBilingual(prior)))return unchanged;
  let nextNotes=notes,nextInbox=inbox,request=null,mark=prior;
- if(!duplicate){request={id:newId(),book:item.book,noteKey:key,phrase:item.phrase,context:item.context,...(article?{anchor:item.anchor,articleTitle:item.articleTitle}:{page:item.page}),createdAt:now};nextInbox=[...inbox,request]}
+ if(!duplicate){request={id:newId(),book:item.book,noteKey:key,phrase:item.phrase,context:item.context,...(focusRequest(item.focus)?{focus:item.focus}:{}),...(article?{anchor:item.anchor,articleTitle:item.articleTitle}:{page:item.page}),createdAt:now};nextInbox=[...inbox,request]}
  if(article||(!prior?.meaning&&item.rects?.length)){
-  mark={...prior,phrase:item.phrase,context:item.context,...(article?{anchor:item.anchor,articleTitle:item.articleTitle,rects:[]}:{page:item.page,rects:item.rects}),meaning:prior?.meaning||'',pending:true,createdAt:prior?.createdAt||prior?.updatedAt||now,updatedAt:now};
+  mark={...prior,...(!prior&&item.focus==='translation'?{translationOnly:true}:{}),phrase:item.phrase,context:item.context,...(article?{anchor:item.anchor,articleTitle:item.articleTitle,rects:[]}:{page:item.page,rects:item.rects}),meaning:prior?.meaning||'',pending:true,createdAt:prior?.createdAt||prior?.updatedAt||now,updatedAt:now};
   nextNotes={...notes,[item.book]:{...all,[key]:mark}}
  }
  return {notes:nextNotes,inbox:nextInbox,added:!duplicate,changed:nextNotes!==notes||nextInbox!==inbox,request,mark,key}
@@ -72,11 +73,11 @@ export function stageQuickUndo(notes,inbox,book,key,mark,request){
 export function stageInboxIds(inbox,newId){let changed=false;const next=inbox.map(item=>{if(item.id)return item;changed=true;return {...item,id:newId()}});return changed?next:inbox}
 export function stageIssueNumbers(inbox,assignments){let changed=false;const next=inbox.map(item=>{const number=assignments.get(item.id);if(!Number.isInteger(number)||number<1||number===item.issueNumber)return item;changed=true;return {...item,issueNumber:number}});return changed?next:inbox}
 
-export function stageRegenerate(notes,inbox,book,key,newId,now){
+export function stageRegenerate(notes,inbox,book,key,newId,now,focus){
  const all=notes[book],n=all?.[key];
  if(!hasBilingual(n))throw Error('Open a translated note first.');
  if(inbox.some(x=>x.book===book&&resolveNoteKey(x,all)===key))return {inbox,added:false};
- const request={id:newId(),book,noteKey:key,phrase:n.phrase,context:n.context||'',regenerate:true,createdAt:now,
+ const request={id:newId(),book,noteKey:key,phrase:n.phrase,context:n.context||'',regenerate:true,createdAt:now,...(focusRequest(focus)?{focus}:{}),
   ...(isArticleBook(book)?{anchor:n.anchor,articleTitle:n.articleTitle}:{page:n.page})};
  return {inbox:[...inbox,request],added:true}
 }

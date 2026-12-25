@@ -1,3 +1,4 @@
+import './explanation-focus.test.mjs';
 import './article-dedupe.test.mjs';
 import './smart-vocabulary.test.mjs';
 import './regenerate.test.mjs';

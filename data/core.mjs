@@ -1,3 +1,4 @@
+import {validFocus,saveFocusedResult} from './explanation-focus.mjs?v=1';
 // Data contracts and pure transformations. No DOM, app state, GitHub requests or schema migration.
 function resolveNoteKey(item,all={}){
  if(isArticleBook(item.book))return item.noteKey||articleNoteKey(item.anchor,item.phrase);
@@ -91,12 +92,13 @@ function validArticleNoteAnchor(a){return !!a&&typeof a.blockId==='string'&&/^[a
 function articleNoteKey(a,phrase){return JSON.stringify([a.blockId,a.language,a.start,a.end,phrase])}
 
 function stageResults(currentNotes,aiInbox,results){const notes={...currentNotes},copied=new Set(),applied=new Set();for(const result of results){if(!validResult(result))continue;const bilingual=hasBilingual(result);const item=aiInbox.find(x=>x.id===result.id);if(!item||applied.has(item.id))continue;
+ if(validFocus(item.focus)&&(!bilingual||(item.focus==='translation'&&(typeof result.vi.context!=='string'||!result.vi.context.trim()))))continue;
  if(item.regenerate){
   const previous=notes[item.book]?.[item.noteKey];
   if(!previous||previous.phrase!==item.phrase||!bilingual||
    ![result.en.meaning,result.vi.meaning].every(x=>typeof x==='string'&&x.trim()))continue
  }
- if(!copied.has(item.book)){notes[item.book]={...notes[item.book]};copied.add(item.book)}const all=notes[item.book];const key=resolveNoteKey(item,all);const prev=all[key];all[key]={...prev,phrase:item.phrase,context:item.regenerate?prev.context:item.context,...(isArticleBook(item.book)?{anchor:item.anchor,articleTitle:item.articleTitle}:{page:item.page}),rects:prev?.rects||[],meaning:bilingual?result.en.meaning.trim():result.meaning.trim(),...(bilingual?{en:result.en,vi:result.vi,ipa:typeof result.ipa==='string'?result.ipa:(item.regenerate?prev.ipa||'':''),legacyLanguage:null,personalNote:prev?.personalNote||(!prev?.legacyLanguage&&!hasBilingual(prev)?prev?.meaning||'':'')} :{legacyLanguage:'vi'}),pending:false,createdAt:prev?.createdAt||item.createdAt||prev?.updatedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};applied.add(item.id)}return {notes,inbox:aiInbox.filter(x=>!applied.has(x.id)),count:applied.size}}
+ if(!copied.has(item.book)){notes[item.book]={...notes[item.book]};copied.add(item.book)}const all=notes[item.book];const key=resolveNoteKey(item,all);const prev=all[key];if(item.regenerate&&validFocus(item.focus)){all[key]={...saveFocusedResult(prev,item.focus,result),updatedAt:new Date().toISOString()};applied.add(item.id);continue}all[key]={...prev,phrase:item.phrase,context:item.regenerate?prev.context:item.context,...(isArticleBook(item.book)?{anchor:item.anchor,articleTitle:item.articleTitle}:{page:item.page}),rects:prev?.rects||[],meaning:bilingual?result.en.meaning.trim():result.meaning.trim(),...(bilingual?{en:result.en,vi:result.vi,ipa:typeof result.ipa==='string'?result.ipa:(item.regenerate?prev.ipa||'':''),legacyLanguage:null,personalNote:prev?.personalNote||(!prev?.legacyLanguage&&!hasBilingual(prev)?prev?.meaning||'':'')} :{legacyLanguage:'vi'}),pending:false,createdAt:prev?.createdAt||item.createdAt||prev?.updatedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};if(bilingual&&validFocus(item.focus))all[key]=saveFocusedResult(all[key],item.focus,result);applied.add(item.id)}return {notes,inbox:aiInbox.filter(x=>!applied.has(x.id)),count:applied.size}}
 
 function writeStorageBatch(storage,writes){
  const previous=writes.map(([k])=>[k,storage.getItem(k)]);

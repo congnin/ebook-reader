@@ -1,3 +1,4 @@
+import {LESSON_FOCUS,lessonImprovePrompt,relatedMeanings} from './explanation-focus.mjs?v=1';
 import {LEARNING_INDEX,validateLearningCatalog,decodeContent,decodeText,resumeLesson,readLearningProgress,writeLearningProgress} from './learning-core.mjs?v=1';
 import {renderLearningMarkdown} from './learning-markdown.mjs?v=1';
 const $=id=>document.getElementById(id);
@@ -9,13 +10,14 @@ async function cached(key,value){
  const db=await database();
  return new Promise((ok,no)=>{const tx=db.transaction('cache',value===undefined?'readonly':'readwrite'),s=tx.objectStore('cache'),req=value===undefined?s.get(key):s.put(value,key);tx.oncomplete=()=>{db.close();ok(req.result)};tx.onabort=tx.onerror=()=>{db.close();no(tx.error||Error('Learning cache failed'))}})
 }
-export function createLearning({request,getToken,autoAllowed,isRealtime,onConnect,canRefresh,toast}){
+export function createLearning({request,getToken,autoAllowed,isRealtime,onConnect,canRefresh,toast,getNotes=()=>({})}){
  const screen=$('learningScreen'),home=$('learningHome'),courseView=$('learningCourse'),reader=$('learningReader');
+ let improveSelection='';
  let catalog={courses:[]},etag=null,indexSha=null,loaded=false,loading=null,busy=false,hint=true,last=0,retryAt=0,failures=0,blocked='',generation=0,view='home',course=null,lesson=null,progress=readLearningProgress(localStorage),scrollTimer=null,urls=[],loadingLesson=false,lessonReady=false;
  const status=msg=>{$('learningStatus').textContent=msg};
  const visible=()=>!screen.hidden;
  function release(){for(const url of urls)URL.revokeObjectURL(url);urls=[];generation++}
- function setView(next){release();view=next;home.hidden=next!=='home';courseView.hidden=next!=='course';reader.hidden=next!=='lesson';$('learningTitle').textContent=next==='home'?'Learning':next==='course'?course?.title||'Course':course?.title||'Lesson';$('learningRefresh').hidden=next==='lesson';$('learningStatus').hidden=next==='lesson';$('learningSaveInstructions').hidden=next!=='home';screen.scrollTop=0}
+ function setView(next){release();$('learningImprove').hidden=true;$('learningImprovePanel').hidden=true;improveSelection='';view=next;home.hidden=next!=='home';courseView.hidden=next!=='course';reader.hidden=next!=='lesson';$('learningTitle').textContent=next==='home'?'Learning':next==='course'?course?.title||'Course':course?.title||'Lesson';$('learningRefresh').hidden=next==='lesson';$('learningStatus').hidden=next==='lesson';$('learningSaveInstructions').hidden=next!=='home';screen.scrollTop=0}
  async function loadCache(){if(loaded)return;if(loading)return loading;loading=(async()=>{try{const old=await cached('catalog');if(old?.catalog){catalog=validateLearningCatalog(old.catalog);indexSha=old.sha||null;etag=old.etag||null}}catch{status('Saved learning catalog could not be loaded. Refresh to retry.')}finally{loaded=true;loading=null}})();return loading}
  function saveProgress(patch={}){
   if(view!=='lesson'||!lesson||loadingLesson||!lessonReady)return;
@@ -100,13 +102,18 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
    // Remove duplicate H1 converted to H2 when source title matches catalog.
    const first=body.firstElementChild?.firstElementChild;if(first?.tagName==='H2'&&first.textContent.trim()===l.title.trim())first.remove();
    $('learningLessonStatus').textContent=old?'Saved older version · refresh when connected.':cacheWarning?'Loaded for this session only.':offline?'Saved offline lesson':'';
-   loadingLesson=false;lessonReady=true;
+   loadingLesson=false;lessonReady=true;$('learningImprove').hidden=false;
    const prior=readLearningProgress(localStorage)[l.id];screen.scrollTop=prior?.scroll||0;saveProgress();paintLessonButtons()
   }catch(e){if(g===generation&&view==='lesson'){$('learningLessonStatus').textContent=e.message;loadingLesson=false;add(body,'p','This lesson has not been downloaded on this device.');button(body,'Retry',()=>void openLesson(c,l))}}
  }
  function paintLessonButtons(){
   const done=progress[lesson.id]?.completed===true;$('learningComplete').textContent=done?'✓ Completed · undo':'Mark complete';$('learningComplete').disabled=false;$('learningNext').disabled=course.lessons.findIndex(x=>x.id===lesson.id)>=course.lessons.length-1
  }
+ for(const [key,label] of Object.entries(LESSON_FOCUS))$('learningImproveFocus').add(new Option(label,key));
+ function captureSelection(){const sel=window.getSelection();if(sel&&!sel.isCollapsed&&$('learningLessonBody').contains(sel.anchorNode)&&$('learningLessonBody').contains(sel.focusNode))improveSelection=sel.toString().trim().slice(0,2000)}
+ $('learningImproveToggle').addEventListener('pointerdown',captureSelection);
+ $('learningImproveToggle').onclick=()=>{captureSelection();const panel=$('learningImprovePanel');panel.hidden=!panel.hidden;const scope=$('learningImproveScope');scope.replaceChildren();add(scope,'span',improveSelection?'Selected: '+improveSelection:'Whole lesson. Select a passage first for a narrower question.');if(improveSelection){const refs=relatedMeanings(getNotes(),improveSelection,'','');for(const r of refs)add(scope,'p','Saved meaning: '+r.n.vi.meaning)}};
+ $('learningImproveCopy').onclick=async()=>{if(!lessonReady||!lesson)return;const prompt=lessonImprovePrompt(lesson,$('learningImproveFocus').value,improveSelection);try{await navigator.clipboard.writeText(prompt);toast('Instructions copied · send manually when ready')}catch{window.prompt('Copy instructions',prompt)}};
  $('learningComplete').onclick=()=>{if(!lesson||loadingLesson)return;saveProgress({completed:!progress[lesson.id]?.completed});paintLessonButtons()};
  $('learningNext').onclick=()=>{const i=course?.lessons.findIndex(x=>x.id===lesson?.id);if(i>=0&&i+1<course.lessons.length){saveProgress();void openLesson(course,course.lessons[i+1])}};
  $('learningBack').onclick=back;$('learningRefresh').onclick=()=>void refresh(true);$('learningCategory').onchange=()=>{release();renderHome()};

@@ -7,7 +7,7 @@ const page=await browser.newPage({viewport:{width:390,height:780},isMobile:true,
 await page.route('https://cdnjs.cloudflare.com/**',async r=>{const f=r.request().url().split('/').pop();if(!['pdf.min.mjs','pdf.worker.min.mjs'].includes(f))return r.abort();await r.fulfill({body:fs.readFileSync(require.resolve('pdfjs-dist/build/'+f)),contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}})});
 await page.route('https://api.github.com/**',r=>r.abort());
 await page.goto('http://127.0.0.1:'+server.address().port+'/pdf.html');await page.waitForSelector('#libraryScreen:not([hidden])');
-await page.click('#libraryArticles');await page.click('#articleImportToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),true);
+await page.click('#libraryArticles');await page.click('#articleImportToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),false);await page.click('#originalReaderToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),true);
 await page.click('#originalDemo');await page.click('#originalSave');await page.waitForSelector('#articleReader:not([hidden])');await page.getByRole('button',{name:'Translate paragraph'}).first().click();
 await page.waitForFunction(()=>window.__testReader.inbox().length===1);const row=await page.evaluate(()=>window.__testReader.inbox()[0]);assert.equal(row.focus,'translation');
 await page.evaluate(id=>window.__testReader.applyResults([{id,en:{meaning:'A lesson'},vi:{meaning:'Bài học',context:'Bản dịch thử nghiệm.'}}]),row.id);
@@ -18,6 +18,21 @@ const next=await page.evaluate(()=>window.__testReader.inbox()[0]);assert.equal(
 await page.evaluate(x=>window.__testReader.openArticleNote(x),item);await page.click('#queueAI');await page.selectOption('#improveFocus','vietnamese');assert.equal(await page.locator('#improveApply').innerText(),'View saved explanation');await page.click('#improveApply');assert.equal(await page.locator('#notePreview').innerText(),'Bản nghĩa mới');assert.equal(await page.evaluate(()=>window.__testReader.inbox().length),0);
 await page.click('#improveOriginal');assert.equal(await page.locator('#notePreview').innerText(),'Bài học');assert.deepEqual(errors,[]);
 const rss=await page.evaluate(async()=>{const {parseNewsFeed}=await import('/data/news-feed.mjs');return parseNewsFeed('<rss><channel><item><title>Example</title><link>https://example.org/article</link><pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate></item><item><title>Bad</title><link>javascript:alert(1)</link></item></channel></rss>','https://example.org/rss')});assert.equal(rss.length,1);
-console.log('Mobile Chromium: original default, paragraph queue/import/display, focused variant save/reuse, original unchanged, RSS safety passed.');
+await page.click('#close');await page.click('#articleBack');
+assert.equal(await page.locator('#articleChoices').isVisible(),false);
+let loads=0,apiPosts=0;
+await page.route('https://api.github.com/**',r=>{if(r.request().method()==='POST')apiPosts++;return r.abort()});
+const passage='This is an intentionally original and sufficiently long fixture paragraph for testing preserved English text in the reading interface.';
+await page.route('https://example.org/permitted',r=>{loads++;return r.fulfill({contentType:'text/html',headers:{'Access-Control-Allow-Origin':'*'},body:'<meta property="og:title" content="Original fixture"><meta name="author" content="Example author"><meta property="article:published_time" content="2026-12-26"><article><p>'+passage+'</p><figure><img src="https://example.org/preview.png"><figcaption>Source caption</figcaption></figure></article>'})});
+await page.route('https://example.org/preview.png',r=>r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=','base64')}));
+await page.route('https://example.org/blocked',r=>r.fulfill({status:403,headers:{'Access-Control-Allow-Origin':'*'},body:'Forbidden'}));
+await page.route('https://example.org/paywall',r=>r.fulfill({contentType:'text/html',headers:{'Access-Control-Allow-Origin':'*'},body:'<meta property="og:title" content="Restricted fixture"><script type="application/ld+json">{"isAccessibleForFree":false}</script><article><p>'+passage+'</p></article>'}));
+page.on('dialog',d=>d.accept());
+const read=async url=>{await page.fill('#articleQuickURL',url);await page.click('#articleQuickRead')};
+await read('https://example.org/permitted');await page.waitForSelector('#articleReader:not([hidden])');assert.equal(await page.locator('#articleBody .articleParagraph').innerText(),passage);assert.equal(await page.locator('#articleBody figure').count(),1);assert.equal(loads,1);
+await page.click('#articleBack');await read('https://example.org/permitted');await page.waitForSelector('#articleReader:not([hidden])');assert.equal(loads,1);await page.click('#articleBack');
+for(const url of ['https://example.org/blocked','https://example.org/paywall']){await read(url);await page.waitForSelector('#articleQuickFallback:not([hidden])');assert.equal(await page.locator('#articleQuickSource').getAttribute('href'),url);assert.equal(await page.locator('#articleReader').isVisible(),false)}
+assert.equal(apiPosts,0);assert.deepEqual(errors,[]);
+console.log('Mobile Chromium: original default, paragraph queue/import/display, focused variant save/reuse, original unchanged, RSS safety, quick import, duplicate prevention, blocked and paywall fallback passed.');
 }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

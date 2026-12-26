@@ -14,6 +14,8 @@ export function originalURL(raw,base){
 export function extractOriginalHTML(html,url,doc=document){
  if(typeof html!=='string'||html.length>3000000)throw Error('Page is too large to import.');
  const template=doc.createElement('template');template.innerHTML=html;const root=template.content;
+ // Fail closed for sources explicitly declaring restricted access. Do not strip a paywall.
+ if([...root.querySelectorAll('script[type="application/ld+json"]')].some(el=>/"isAccessibleForFree"\s*:\s*(?:false|"false")/i.test(el.textContent))||root.querySelector('[data-paywall],.paywall-content,.paywall-overlay'))throw Error('This page declares restricted access. Open the official website instead.');
  const meta=(name)=>root.querySelector('meta[property="'+name+'"],meta[name="'+name+'"]')?.getAttribute('content')||'';
  const lang=meta('og:locale')||root.querySelector('article[lang],[itemprop="articleBody"][lang]')?.getAttribute('lang');
  if(lang&&!/^en(?:[-_]|$)/i.test(lang))throw Error('This source declares a non-English language. Use Translation Inbox instead.');

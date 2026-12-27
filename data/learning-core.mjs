@@ -62,3 +62,25 @@ export function writeLearningProgress(storage,id,patch){
  if(!idOk(id))throw Error('Invalid lesson ID');
  const latest=readLearningProgress(storage);latest[id]={visitedAt:Date.now(),scroll:0,completed:false,...latest[id],...patch};storage.setItem('reader-learning-progress-v1',JSON.stringify(latest));return latest
 }
+
+/** Accept only the revision declared by a validated catalog. Refresh once on mismatch. */
+export async function resolveLessonRevision({lesson,fetchLesson,fetchCatalog}){
+ let file=await fetchLesson(lesson.path);
+ if(file.sha===lesson.sha)return {lesson,file,update:null};
+ const response=await fetchCatalog();
+ const index=response.file;
+ if(!shaOk(index?.sha))throw Error('Invalid catalog revision');
+ const catalog=validateLearningCatalog(JSON.parse(decodeText(index)));
+ const course=catalog.courses.find(c=>c.lessons.some(l=>l.id===lesson.id));
+ const fresh=course?.lessons.find(l=>l.id===lesson.id);
+ if(!fresh||fresh.path!==lesson.path)throw Error('Lesson moved or removed. Return to Learning and refresh.');
+ if(file.sha!==fresh.sha)file=await fetchLesson(fresh.path);
+ if(file.sha!==fresh.sha)throw Error('Lesson is being updated. Please retry.');
+ return {lesson:fresh,file,update:{catalog,course,sha:index.sha,etag:response.etag||null}};
+}
+/** Identify real top-level section headings in rendered Markdown; legacy lessons stay unchanged. */
+export function learningSectionRanges(children){
+ const quick=children.findIndex(n=>n.tagName==='H3'&&/^Quick Review(?:\s|$)/i.test(n.textContent.trim()));
+ const full=children.findIndex((n,i)=>i>quick&&n.tagName==='H3'&&/^Deep Learning(?:\s|$)/i.test(n.textContent.trim()));
+ return quick>=0&&full>quick?{quick,full}:null;
+}

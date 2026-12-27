@@ -216,6 +216,10 @@ header .brand{min-width:0}body.reader-active[data-toolbar="full"] header .brand{
 .learningDiagram{display:grid;gap:6px;padding:8px;background:#fff;border:1px solid #d9e3eb;border-radius:10px}.learningEdge{display:grid;grid-template-columns:minmax(0,1fr) minmax(30px,auto) minmax(0,1fr);align-items:center;gap:6px;text-align:center;font-size:13px}.learningEdge span{background:#e3edf5;border-radius:8px;padding:8px;overflow-wrap:anywhere}.learningEdge small{max-width:95px;overflow-wrap:anywhere;color:#176c58}
 .learningEnd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:18px 0}.learningEnd button:first-child{background:#176c58;color:white}.learningEnd a{font-size:13px;margin-left:auto}
 #learningInstructionsText{width:100%;min-height:110px}
+.learningMode{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 12px;margin:0 0 14px;background:#f6f9fc;border-bottom:1px solid #d9e3eb;position:sticky;top:63px;z-index:1}
+.learningMode button{flex:1 1 130px;white-space:normal;line-height:1.25;border:1px solid #c7d4e0;background:white;color:#20334b;border-radius:9px;padding:9px}
+.learningMode button[aria-pressed=true]{background:#244967;color:white;border-color:#244967}.learningMode small{flex-basis:100%;padding:0 3px}
+#learningLessonBody [hidden]{display:none!important}
 body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #learningScreen .learningTop{background:#182127;color:#ebe8df}body[data-reader-theme="dark"] .learningCard,body[data-reader-theme="dark"] .learningLessonRow{background:#24343e;color:#ebe8df}body[data-reader-theme="dark"] .learningMuted,body[data-reader-theme="dark"] .learningDescription{color:#b4c5cf}
 @media(max-width:480px){#learningScreen{padding-inline:12px}.learningGrid{grid-template-columns:1fr}.learningCard{flex-direction:row}.learningCover{width:108px;height:auto;min-height:112px;flex:none}.learningCardInfo{padding:11px}.learningTop h2{font-size:16px}.learningTop button{font-size:13px;padding-inline:9px}}
 #articleCatalog .articleQuickForm{display:flex;gap:8px;align-items:center;margin:14px 0 8px}#articleCatalog .articleQuickForm input{min-width:0;flex:1;padding:12px;border:1px solid #cad6df;border-radius:11px;font:inherit;background:white;color:#20334b}#articleCatalog .articleQuickForm button{flex:none;min-height:44px;padding:9px 13px;border-radius:11px}#articleCatalog .quickNewsRow{display:flex;text-align:left;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px;margin:6px 0;background:white;border:1px solid #dce4ed;border-radius:12px;color:#20334b}#articleCatalog .quickNewsRow strong{display:block;overflow-wrap:anywhere}#articleCatalog .quickNewsRow small{display:block;color:#526478;margin-top:5px}
@@ -319,7 +323,7 @@ import { publication, comparePublication, dateGroup, dateLabel, preview, thumbna
 import { capturePageAnchor, anchorScrollTop, readValidScrollAnchor, resumeScrollPage, viewportReadingLine, preserveViewportPosition } from './data/scroll-anchor.mjs?v=2';
 import { beginPdfPan, stepPdfPan, movePdfViewport } from './data/pdf-pan.mjs?v=1';
 import {readPdfContents,currentContentsIndex} from './data/pdf-contents.mjs?v=1';
-import {createLearning} from './data/learning-ui.mjs?v=2';
+import {createLearning} from './data/learning-ui.mjs?v=3';
 import {VOCAB_FOCUS,savedFocus,relatedMeanings} from './data/explanation-focus.mjs?v=1';
 import {DICTIONARY_KEY,parseDictionary,dictionaryMeaning} from './data/offline-dictionary.mjs?v=1';
 import {parseNewsFeed} from './data/news-feed.mjs?v=1';

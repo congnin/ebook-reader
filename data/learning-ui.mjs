@@ -1,5 +1,5 @@
 import {LESSON_FOCUS,lessonImprovePrompt,relatedMeanings} from './explanation-focus.mjs?v=1';
-import {LEARNING_INDEX,validateLearningCatalog,decodeContent,decodeText,resumeLesson,readLearningProgress,writeLearningProgress} from './learning-core.mjs?v=1';
+import {LEARNING_INDEX,validateLearningCatalog,decodeContent,decodeText,resumeLesson,readLearningProgress,writeLearningProgress,resolveLessonRevision,learningSectionRanges} from './learning-core.mjs?v=2';
 import {renderLearningMarkdown} from './learning-markdown.mjs?v=1';
 const $=id=>document.getElementById(id);
 const add=(p,tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;p.append(e);return e};
@@ -12,7 +12,7 @@ async function cached(key,value){
 }
 export function createLearning({request,getToken,autoAllowed,isRealtime,onConnect,canRefresh,toast,getNotes=()=>({})}){
  const screen=$('learningScreen'),home=$('learningHome'),courseView=$('learningCourse'),reader=$('learningReader');
- let improveSelection='';
+ let improveSelection='',readingMode='full',fullScroll=0;
  let catalog={courses:[]},etag=null,indexSha=null,loaded=false,loading=null,busy=false,hint=true,last=0,retryAt=0,failures=0,blocked='',generation=0,view='home',course=null,lesson=null,progress=readLearningProgress(localStorage),scrollTimer=null,urls=[],loadingLesson=false,lessonReady=false;
  const status=msg=>{$('learningStatus').textContent=msg};
  const visible=()=>!screen.hidden;
@@ -21,7 +21,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
  async function loadCache(){if(loaded)return;if(loading)return loading;loading=(async()=>{try{const old=await cached('catalog');if(old?.catalog){catalog=validateLearningCatalog(old.catalog);indexSha=old.sha||null;etag=old.etag||null}}catch{status('Saved learning catalog could not be loaded. Refresh to retry.')}finally{loaded=true;loading=null}})();return loading}
  function saveProgress(patch={}){
   if(view!=='lesson'||!lesson||loadingLesson||!lessonReady)return;
-  try{progress=writeLearningProgress(localStorage,lesson.id,{visitedAt:Date.now(),scroll:screen.scrollTop,...patch})}
+  try{progress=writeLearningProgress(localStorage,lesson.id,{visitedAt:Date.now(),scroll:readingMode==='quick'?fullScroll:screen.scrollTop,...patch})}
   catch{toast('Learning progress could not be saved on this device')}
  }
  function image(node,path,rev,expected=null){
@@ -87,14 +87,17 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   finally{busy=false;$('learningRefresh').disabled=false}
  }
  async function openLesson(c,l){
-  course=c;lesson=l;setView('lesson');const g=generation,token=getToken();loadingLesson=true;lessonReady=false;
+  course=c;lesson=l;readingMode='full';fullScroll=0;setView('lesson');const g=generation,token=getToken();loadingLesson=true;lessonReady=false;
   const body=$('learningLessonBody');body.replaceChildren();$('learningLessonTitle').textContent=l.title;$('learningComplete').disabled=true;$('learningNext').disabled=true;$('learningLessonStatus').textContent='Loading lesson…';$('learningSource').href='https://github.com/congnin/second-brain/blob/main/'+l.path;
   let text=null,old=false,offline=false,cacheWarning=false;
   try{
    let saved=await cached('lesson:'+l.id).catch(()=>null);
    if(saved?.path===l.path&&saved.sha===l.sha&&typeof saved.markdown==='string'){text=saved.markdown;offline=!token||navigator.onLine===false}
    else{
-    try{if(!token||navigator.onLine===false)throw Error('Connect to download this lesson');const file=await request(ep(l.path),{token});if(file.sha!==l.sha)throw Error('Lesson changed. Refresh the catalog.');text=decodeText(file);if(token!==getToken())throw Error('Connection changed');try{await cached('lesson:'+l.id,{path:l.path,sha:l.sha,markdown:text})}catch{cacheWarning=true}}
+    try{if(!token||navigator.onLine===false)throw Error('Connect to download this lesson');const result=await resolveLessonRevision({lesson:l,fetchLesson:path=>request(ep(path),{token}),fetchCatalog:()=>request(ep(LEARNING_INDEX),{token,conditional:true})});
+     if(token!==getToken()||g!==generation)return;
+     if(result.update){catalog=result.update.catalog;course=c=result.update.course;lesson=l=result.lesson;indexSha=result.update.sha;etag=result.update.etag;$('learningLessonTitle').textContent=l.title;$('learningTitle').textContent=c.title;try{await cached('catalog',{catalog,sha:indexSha,etag})}catch{cacheWarning=true}}
+     text=decodeText(result.file);if(token!==getToken()||g!==generation)return;try{await cached('lesson:'+l.id,{path:l.path,sha:l.sha,markdown:text})}catch{cacheWarning=true}}
     catch(e){if(saved?.path===l.path&&typeof saved.markdown==='string'){text=saved.markdown;old=true}else throw e}
    }
    if(g!==generation||!visible()||view!=='lesson')return;
@@ -103,8 +106,28 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
    const first=body.firstElementChild?.firstElementChild;if(first?.tagName==='H2'&&first.textContent.trim()===l.title.trim())first.remove();
    $('learningLessonStatus').textContent=old?'Saved older version · refresh when connected.':cacheWarning?'Loaded for this session only.':offline?'Saved offline lesson':'';
    loadingLesson=false;lessonReady=true;$('learningImprove').hidden=false;
-   const prior=readLearningProgress(localStorage)[l.id];screen.scrollTop=prior?.scroll||0;saveProgress();paintLessonButtons()
-  }catch(e){if(g===generation&&view==='lesson'){$('learningLessonStatus').textContent=e.message;loadingLesson=false;add(body,'p','This lesson has not been downloaded on this device.');button(body,'Retry',()=>void openLesson(c,l))}}
+   const prior=readLearningProgress(localStorage)[l.id];fullScroll=prior?.scroll||0;
+   const ranges=learningSectionRanges(Array.from(body.firstElementChild?.children||[]));
+   if(ranges){
+    const root=body.firstElementChild,nodes=Array.from(root.children);
+    const controls=document.createElement('div');controls.className='learningMode';controls.setAttribute('role','group');controls.setAttribute('aria-label','Lesson reading mode');
+    const quick=button(controls,'Quick Review · Ôn nhanh',()=>showMode('quick'));
+    const full=button(controls,'Full Lesson · Nội dung đầy đủ',()=>showMode('full'));
+    const description=add(controls,'small','','learningMuted');
+    body.prepend(controls);
+    function showMode(mode,initial=false){
+     if(!initial&&readingMode===mode)return;
+     if(!initial&&readingMode==='full')fullScroll=screen.scrollTop;
+     readingMode=mode;improveSelection='';$('learningImprovePanel').hidden=true;
+     for(const [i,node] of nodes.entries())node.hidden=i>=ranges.quick&&(mode==='quick'?i>=ranges.full:i<ranges.full);
+     quick.setAttribute('aria-pressed',String(mode==='quick'));full.setAttribute('aria-pressed',String(mode==='full'));
+     description.textContent=mode==='quick'?'Ôn nhanh: hình ảnh và kiến thức cốt lõi.':'Đọc trọn câu chuyện, ví dụ, sai lầm và bài tập.';
+     screen.scrollTop=mode==='quick'?0:fullScroll;saveProgress();
+    }
+    showMode(fullScroll>0?'full':'quick',true);
+   }else{screen.scrollTop=fullScroll;saveProgress()}
+   paintLessonButtons()
+  }catch(e){if(g===generation&&view==='lesson'){$('learningLessonStatus').textContent=e.message;loadingLesson=false;body.replaceChildren();add(body,'p','Could not open this lesson. Retry will check the saved revision, or return to the course and refresh.');button(body,'Retry',()=>void openLesson(c,l))}}
  }
  function paintLessonButtons(){
   const done=progress[lesson.id]?.completed===true;$('learningComplete').textContent=done?'✓ Completed · undo':'Mark complete';$('learningComplete').disabled=false;$('learningNext').disabled=course.lessons.findIndex(x=>x.id===lesson.id)>=course.lessons.length-1
@@ -117,7 +140,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
  $('learningComplete').onclick=()=>{if(!lesson||loadingLesson)return;saveProgress({completed:!progress[lesson.id]?.completed});paintLessonButtons()};
  $('learningNext').onclick=()=>{const i=course?.lessons.findIndex(x=>x.id===lesson?.id);if(i>=0&&i+1<course.lessons.length){saveProgress();void openLesson(course,course.lessons[i+1])}};
  $('learningBack').onclick=back;$('learningRefresh').onclick=()=>void refresh(true);$('learningCategory').onchange=()=>{release();renderHome()};
- $('learningSaveInstructions').onclick=async()=>{const prompt='Save the lesson we just studied to my private second-brain. Read AGENTS.md and 03-Resources/Learning/README.md on the default branch. Reuse existing course and lesson IDs when applicable. Save a concise visual-first Markdown lesson, preserve other files, update the catalog index with the exact lesson blob SHA, verify the saved lesson and catalog. Do not change review scores or schedules.';try{await navigator.clipboard.writeText(prompt);toast('Instructions copied')}catch{$('learningInstructionsText').hidden=false;$('learningInstructionsText').value=prompt;$('learningInstructionsText').select()}};
+ $('learningSaveInstructions').onclick=async()=>{const prompt='Save the lesson we just studied to my private second-brain. Read AGENTS.md and 03-Resources/Learning/README.md on the default branch. Reuse existing course and lesson IDs when applicable. Save a visual-first Markdown lesson with Quick Review, Deep Learning, common mistakes, practice and observed learning history, preserve other files, update the catalog index with the exact lesson blob SHA, verify the saved lesson and catalog. Do not change review scores or schedules.';try{await navigator.clipboard.writeText(prompt);toast('Instructions copied')}catch{$('learningInstructionsText').hidden=false;$('learningInstructionsText').value=prompt;$('learningInstructionsText').select()}};
  screen.addEventListener('scroll',()=>{if(view!=='lesson'||loadingLesson)return;clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{scrollTimer=null;saveProgress()},250)},{passive:true});
  window.addEventListener('pagehide',()=>saveProgress());window.addEventListener('online',()=>{hint=true;void refresh(false)});document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress();else{hint=true;void refresh(false)}});
  setInterval(()=>void refresh(false),15000);

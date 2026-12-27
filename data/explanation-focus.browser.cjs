@@ -1,6 +1,6 @@
 const {chromium}=require('playwright-core');const fs=require('fs');const http=require('http');const assert=require('assert/strict');
 (async()=>{
-const server=http.createServer((req,res)=>{const p=req.url.split('?')[0];if(!/^\/(pdf\.html|data\/[\w.-]+\.mjs)$/.test(p)){res.writeHead(404).end();return}try{let s=fs.readFileSync('.'+p,'utf8');if(p==='/pdf.html'){const at=s.lastIndexOf('</script>');s=s.slice(0,at)+'\nwindow.__testReader={inbox:()=>aiInbox,notes:()=>notes,applyResults,openArticleNote};\n'+s.slice(at)}res.setHeader('Content-Type',p.endsWith('.html')?'text/html':'text/javascript');res.end(s)}catch{res.writeHead(404).end()}});
+const server=http.createServer((req,res)=>{const p=req.url.split('?')[0];if(!/^\/(pdf\.html|data\/[\w.-]+\.mjs)$/.test(p)){res.writeHead(404).end();return}try{let s=fs.readFileSync('.'+p,'utf8');if(p==='/pdf.html'){const at=s.lastIndexOf('</script>');s=s.slice(0,at)+'\nwindow.__testReader={inbox:()=>aiInbox,notes:()=>notes,articlePdfReady:()=>!openingBook&&Object.values(readingHistory).some(h=>h.articlePdfDate),applyResults,openArticleNote};\n'+s.slice(at)}res.setHeader('Content-Type',p.endsWith('.html')?'text/html':'text/javascript');res.end(s)}catch{res.writeHead(404).end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 try{
 const page=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});
@@ -33,6 +33,13 @@ await read('https://example.org/permitted');await page.waitForSelector('#article
 await page.click('#articleBack');await read('https://example.org/permitted');await page.waitForSelector('#articleReader:not([hidden])');assert.equal(loads,1);await page.click('#articleBack');
 for(const url of ['https://example.org/blocked','https://example.org/paywall']){await read(url);await page.waitForSelector('#articleQuickFallback:not([hidden])');assert.equal(await page.locator('#articleQuickSource').getAttribute('href'),url);assert.equal(await page.locator('#articleReader').isVisible(),false)}
 assert.equal(apiPosts,0);assert.deepEqual(errors,[]);
+// Article PDF uses the exact same reader and remains in the Article shelf.
+const content='BT /F1 16 Tf 50 700 Td (An original PDF article for testing.) Tj ET';
+const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 1 /Kids [3 0 R] >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream'];
+let pdf='%PDF-1.4\n',xref='0000000000 65535 f \n';objs.forEach((obj,i)=>{xref+=String(pdf.length).padStart(10,'0')+' 00000 n \n';pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'});const offset=pdf.length;pdf+='xref\n0 6\n'+xref+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+offset+'\n%%EOF';
+const picker=page.waitForEvent('filechooser');await page.click('#articlePdfImport');await (await picker).setFiles({name:'Article fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from(pdf)});
+await page.waitForSelector('#page .textLayer span');await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Saved'));
+await page.waitForFunction(()=>window.__testReader.articlePdfReady());await page.click(await page.locator('#compactLibrary').isVisible()?'#compactLibrary':'#libraryBtn');await page.waitForSelector('#libraryScreen:not([hidden])');await page.click('#libraryArticles');await page.waitForSelector('#articlePdfList button');assert.match(await page.locator('#articlePdfList button').first().innerText(),/Article fixture/);
 console.log('Mobile Chromium: original default, paragraph queue/import/display, focused variant save/reuse, original unchanged, RSS safety, quick import, duplicate prevention, blocked and paywall fallback passed.');
 }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

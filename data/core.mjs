@@ -41,7 +41,7 @@ function validateCloud(data){
   if(p[0]==='note'&&((typeof v.phrase!=='string'||!v.phrase.length)||!Number.isInteger(v.page)||v.page<1||!Array.isArray(v.rects)||!v.rects.every(q=>plain(q)&&['x','y','w','h'].every(k=>Number.isFinite(q[k])))||!(p[2]===v.page+':'+v.phrase||p[2].startsWith(v.page+':'+v.phrase+'@'))))throw Error('Invalid note record');
   if(p[0]==='inbox'&&isArticleBook(v.book)){if(v.id!==p[1]||!validArticleNoteAnchor(v.anchor)||!safeKey(v.phrase)||v.phrase.length!==v.anchor.end-v.anchor.start||v.noteKey!==articleNoteKey(v.anchor,v.phrase)||typeof v.articleTitle!=='string')throw Error('Invalid article inbox record');continue}
   if(p[0]==='inbox'&&(v.id!==p[1]||!safeKey(v.book)||typeof v.phrase!=='string'||!v.phrase.length||!Number.isInteger(v.page)||v.page<1))throw Error('Invalid inbox record');
-  if(p[0]==='progress'&&((v.trashAt!==undefined&&(!Number.isSafeInteger(v.trashAt)||v.trashAt<1||typeof v.trashed!=='boolean'))||(v.trashed!==undefined&&!v.trashAt)||(v.renamedAt!==undefined&&!Number.isFinite(v.renamedAt))||(v.sha256!==undefined&&!/^[a-f0-9]{64}$/.test(v.sha256))||!Number.isInteger(v.page)||v.page<1||!Number.isInteger(v.total)||v.total<v.page||typeof v.name!=='string'||!Number.isFinite(v.progressAt)))throw Error('Invalid reading position');
+  if(p[0]==='progress'&&((v.trashAt!==undefined&&(!Number.isSafeInteger(v.trashAt)||v.trashAt<1||typeof v.trashed!=='boolean'))||(v.trashed!==undefined&&!v.trashAt)||(v.renamedAt!==undefined&&!Number.isFinite(v.renamedAt))||(v.sha256!==undefined&&!/^[a-f0-9]{64}$/.test(v.sha256))||(v.articlePdfDate!==undefined&&!/^\d{4}-\d{2}-\d{2}$/.test(v.articlePdfDate))||(v.cloudPdfAt!==undefined&&(!Number.isSafeInteger(v.cloudPdfAt)||v.cloudPdfAt<1||typeof v.cloudPdf!=='boolean'))||!Number.isInteger(v.page)||v.page<1||!Number.isInteger(v.total)||v.total<v.page||typeof v.name!=='string'||!Number.isFinite(v.progressAt)))throw Error('Invalid reading position');
  }
  return data
 }
@@ -64,6 +64,8 @@ function mergeCloudRecords(a,b,newRevision){
    const visibility=tx===ty?(x.rev>y.rev?x:y):(tx>ty?x:y);
    if(visibility.value.trashAt){value.trashAt=visibility.value.trashAt;value.trashed=visibility.value.trashed}
    if(aHash||bHash)value.sha256=aHash||bHash;
+   const articleDate=x.value.articlePdfDate||y.value.articlePdfDate;if(articleDate)value.articlePdfDate=articleDate;
+   const pdfMeta=(x.value.cloudPdfAt||0)>(y.value.cloudPdfAt||0)?x.value:y.value;if(pdfMeta.cloudPdfAt){value.cloudPdfAt=pdfMeta.cloudPdfAt;value.cloudPdf=pdfMeta.cloudPdf}
    if(label.renamedAt){value.name=label.name;value.renamedAt=label.renamedAt}
    if(!equalCloud(value,chosen.value)){
     records[key]={...chosen,value,rev:newRevision(),ancestors:[...new Set([x.rev,y.rev,...chosen.ancestors])].slice(0,24)};continue

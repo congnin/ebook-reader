@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import worker from "./index.mjs";
 import { PROTOCOL, LEASE_MS, readerEpoch } from "./realtime-auth.mjs";
 import { DigestWindow, MAX_CLIENTS, activeSockets, broadcast, closeQuietly } from "./event-hub-core.mjs";
+import {PdfStorage} from "./pdf-storage.mjs";
 export default worker;
 export class ReadingEventHub extends DurableObject {
   constructor(ctx, env) {
@@ -9,6 +10,7 @@ export class ReadingEventHub extends DurableObject {
     this.ctx = ctx;
     this.bindings = env;
     this.window = new DigestWindow(ctx.storage);
+    this.pdfs = new PdfStorage(ctx.storage,env.READER_PDFS);
   }
   async #epoch() {
     const secret = this.bindings.READER_EVENT_SECRET;
@@ -21,6 +23,7 @@ export class ReadingEventHub extends DurableObject {
     return "accepted";
   }
   async fetch(request) {
+    if(new URL(request.url).pathname.startsWith("/pdf/"))return this.pdfs.handle(request);
     if (new URL(request.url).pathname !== "/connect" ||
         request.headers.get("upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 404 });
     const epoch = await this.#epoch();

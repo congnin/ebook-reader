@@ -1,6 +1,7 @@
 // Phase 6.6: authenticated ingress and optional realtime event hub.
 import { handleWebhook } from "./webhook.mjs";
 import { handleRealtime, validSecret } from "./realtime-auth.mjs";
+import { pdfIngress } from "./pdf-storage.mjs";
 const SERVICE = "reading-space-api";
 export default {
   async fetch(request, env) {
@@ -14,6 +15,7 @@ export default {
       new Response(request.method === "HEAD" ? null : JSON.stringify(body), {
         status, headers: { ...headers, ...extra },
       });
+    if (path.startsWith("/pdf/")) return pdfIngress(request,env);
     if (path === "/session" || path === "/ws") return handleRealtime(request, env, respond);
     if (path === "/webhook/github") return handleWebhook(request, env, respond);
     if (path !== "/" && path !== "/health") return respond({ error: "not_found" }, 404);

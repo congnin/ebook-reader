@@ -38,6 +38,11 @@ jobs:
             cat "$RUNNER_TEMP/reader-worker.log"
             exit 1
           fi
+      - name: Configure optional private PDF bucket
+        env:
+          PDF_BUCKET: ${{ vars.READER_PDF_BUCKET }}
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const name=process.env.PDF_BUCKET;if(!name)return;if(!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(name))throw Error("Invalid bucket name");const p="backend/wrangler.jsonc",c=JSON.parse(fs.readFileSync(p,"utf8"));c.r2_buckets=[{binding:"READER_PDFS",bucket_name:name}];fs.writeFileSync(p,JSON.stringify(c,null,2));'
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v4
         with:

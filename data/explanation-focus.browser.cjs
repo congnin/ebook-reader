@@ -47,6 +47,28 @@ for(let i=0;i<2;i++){
 assert.deepEqual(requests,['reader','discovery']);
 assert.equal(await mobile.evaluate(()=>window.__testReader.inbox().length),0);
 await mobile.reload();await mobile.waitForSelector('.articleNoteMark');
+// Simulate browser chrome obscuring the top of the layout viewport.
+const toolbarCheck=await mobile.evaluate(()=>{
+ const root=document.querySelector('#articleScreen'),mode=root.dataset.toolbar,v=window.visualViewport;
+ const top=id=>document.getElementById(id).getBoundingClientRect().top;
+ const result=[];
+ try{
+  root.scrollTop=0;
+  Object.defineProperty(v,'offsetTop',{configurable:true,value:36});
+  v.dispatchEvent(new Event('scroll'));
+  for(const key of ['sticky','full','compact','hide']){
+   root.dataset.toolbar=key;
+   result.push(top('articleToolbarToggle')>=36);
+   if(key!=='hide')result.push(top('articleReadingTitle')>=36,top('articleBack')>=36);
+   else result.push(!document.querySelector('.articleTop').getClientRects().length)
+  }
+  delete v.offsetTop;v.dispatchEvent(new Event('resize'));
+  result.push(top('articleToolbarToggle')<36)
+ }finally{delete v.offsetTop;root.dataset.toolbar=mode;v.dispatchEvent(new Event('resize'))}
+ return result
+});
+assert.ok(toolbarCheck.every(Boolean),JSON.stringify(toolbarCheck));
+console.log('Mobile article toolbar viewport inset passed');
 await mobile.click('#articleBack');
 if(!await mobile.isVisible('#quickPaste'))await mobile.click('#libraryArticles');
 await mobile.click('#quickPaste');

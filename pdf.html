@@ -237,7 +237,7 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
 #articleCatalog .articleQuickForm input{font-size:16px}
 #articleCatalog #quickPaste{background:#e1f2ee;color:#125e50;font-weight:650;border:0;min-height:44px}
 @media(max-width:600px){#panel{max-height:72dvh}#panel footer.noteActions{position:sticky;bottom:0;background:white;padding:8px 0;margin-top:6px}#articleScreen .articleRead{padding:16px;border:0}#articleBody .articleParagraph{margin:16px 0}}
-</style></head><body><header><div id="compactBar"><button id="compactLibrary" type="button" aria-label="Open Library">← <span>Library</span></button><strong id="compactLibraryTitle">My Reading Space</strong><button id="compactReadingTitle" class="readingTitle" type="button" hidden aria-label="Current book title"></button><button id="compactPage" class="pdfCompact" type="button" aria-label="Jump to page">0 / 0</button><button id="compactQuick" class="pdfCompact" type="button" aria-label="Quick Add" aria-pressed="false">⚡</button><button id="compactSettings" class="pdfCompact" type="button" aria-label="Reading settings">Aa</button><details id="compactMenu"><summary aria-label="More actions">⋮</summary><div class="compactPopup"><button data-proxy="compactPage" id="compactJumpMenu" class="pdfCompact">Jump to page</button><button data-proxy="vocabBtn">📚 My Vocabulary</button><button data-proxy="articlesBtn">📰 Articles</button><button data-proxy="inbox" id="compactInbox">Translation Inbox</button><button data-proxy="cloudBtn">☁ Cloud Sync</button><button data-proxy="openSyncCenter">Sync Center</button><button data-proxy="file">＋ Open PDF</button><button data-proxy="helpBtn">? Help</button></div></details></div><div class="brand"><button id="libraryBtn" type="button" aria-label="Open recent books">☰ Library</button><strong id="fullLibraryTitle">📖 My Reading Space</strong><button id="fullReadingTitle" class="readingTitle" type="button" hidden aria-label="Current book title"></button></div><button id="vocabBtn" type="button" title="Vocabulary by book, chapter and page">📚 Vocabulary</button><button id="articlesBtn" type="button" title="Article Inbox and English reading library">📰 Articles</button><button id="cloudBtn" type="button" title="Sync reading data with private Second Brain">☁ Cloud Sync</button><button id="helpBtn" aria-label="Reader guide">? Help</button><label class="file">＋ Open PDF<input id="file" type="file" accept=".pdf,application/pdf"></label><div class="controls"><button id="prev" aria-label="Previous page">‹</button><span id="counter">0 / 0</span><button id="next" aria-label="Next page">›</button><button id="minus" aria-label="Zoom out">−</button><button id="fitWidth" title="Fit page to screen width" aria-pressed="true">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="toggleHighlights" aria-pressed="true">Highlight on</button><button id="quickMode" aria-pressed="false" title="Tap a word to save it">⚡ Quick Add off</button><button id="modeBtn" type="button" title="Switch reading mode">▣ Page</button><button id="settingsBtn" aria-label="Reading settings">⚙</button><button id="inbox">Translation Inbox (0)</button></div><span id="cloudStatus" role="status" aria-live="polite">Cloud: not synced</span><span id="status">Your books stay on this device</span></header><button id="toolbarToggle" type="button" aria-label="Change toolbar display" title="Change toolbar mode" hidden>Pinned</button><aside id="readerSettings" hidden aria-label="Reading settings"><strong>Reading settings</strong><label>Auto cloud sync <input id="autoCloud" type="checkbox"></label><button id="openSyncCenter" type="button">☁ Sync Center</button> <button id="cloudBackup" type="button">Backup &amp; Restore</button><p class="aiSmall">Cloud Sync saves notes, highlights, Translation Inbox and reading progress. PDF files, token and device settings stay local.</p><label>Quick Add <input id="quickModeSetting" type="checkbox"></label><label>Show highlights <input id="highlightSetting" type="checkbox"></label><label>Recall saved vocabulary <input id="pdfSmartRecall" type="checkbox"></label><label>Toolbar display <select id="toolbarDisplaySetting" aria-label="Toolbar display"><option value="full">Full</option><option value="compact">Compact · Scroll away</option><option value="sticky">Compact · Sticky</option><option value="hide">Immersive</option></select></label><p class="aiSmall">The floating toolbar button stays visible even when hidden.</p><label>Reading mode <select id="readingModeSetting" aria-label="Reading mode"><option value="scroll">↕ Continuous Scroll</option><option value="page">▣ Page Mode</option></select></label><label>Swipe to turn pages (Page Mode) <input id="swipeSetting" type="checkbox"></label><div id="mobileReading"><button id="contentFit">Fit Content</button><button id="openFlow">Reader Mode</button></div><label>Page zoom <span><button id="settingsZoomOut" type="button">−</button> <button id="settingsZoomIn" type="button">＋</button></span></label><label>Theme <select id="readerTheme"><option value="light">Light</option><option value="dark">Dark surroundings</option></select></label><button id="resetWidth">Fit screen width</button> <button id="closeSettings">Done</button><p style="font-size:12px;color:#64748b;margin-bottom:0">Settings are saved on this device.</p></aside><section id="libraryScreen" hidden aria-label="My library"><div class="libraryHead"><div><h2>My Library</h2><p>Books and short English reads</p></div><button id="backToReading">Continue reading →</button></div><div id="libraryTabs" class="libraryTabs" aria-label="Library filter"><button data-library-filter="all" type="button" aria-pressed="true">All</button><button data-library-filter="books" type="button" aria-pressed="false">Books</button><button data-library-filter="articles" type="button" aria-pressed="false">Articles</button><button data-library-filter="pinned" type="button" aria-pressed="false">Pinned</button></div><button id="shelfResume" hidden></button><div class="libraryActions"><label class="libraryOpen" for="file">＋ Open PDF</label><button id="libraryArticles" class="libraryOpen" type="button">＋ Articles</button><button id="libraryLearning" class="libraryOpen" type="button">🎓 Learning</button><button id="libraryReview" class="libraryOpen" type="button">Review &amp; Read</button><button id="librarySyncCenter" class="libraryOpen" type="button">☁ Sync Center</button><button id="libraryBackup" class="libraryOpen" type="button">Backup &amp; Restore</button></div><div class="shelfTools" id="shelfSortTools"><label for="librarySort">Sort by</label><select id="librarySort"><option value="recent">Recent</option><option value="newest">Newest</option><option value="title">Title A–Z</option><option value="progress">Progress</option><option value="custom">Custom</option></select></div><section id="libraryBooksSection" hidden><h3>📚 Books</h3><div id="libraryList" aria-live="polite"></div></section><section id="libraryArticlesSection"><div class="libraryArticleHead"><h3>📰 Articles</h3><select id="libraryNewsSort" aria-label="Sort articles"><option value="published">Newest published</option><option value="oldest">Oldest published</option><option value="title">Title A–Z</option><option value="recent">Recently read</option><option value="custom">Shelf order</option></select><select id="libraryArticleCategory" aria-label="Article category"><option value="">All categories</option><option value="technology">Technology</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select></div><div class="articleActions"><select id="libraryArticleState" aria-label="Reading status"><option value="">All reading states</option><option value="new">New / unread</option><option value="reading">Reading</option><option value="finished">Finished</option><option value="updated">Updated</option></select><span id="libraryArticleSummary" role="status"></span></div><div id="libraryArticleList" aria-live="polite"></div></section><div id="libraryTrash"></div><p class="libraryFoot">Cloud Sync restores PDF metadata. Sync Articles downloads reading content. PDFs stay on this device; article position and display settings are local.</p></section><section id="vocabScreen" hidden aria-label="Vocabulary by reading source and location">
+#richBox{border:1px solid #9aabba;border-radius:12px;min-width:0;overflow:hidden}#richBox:focus-within{border-color:#3975a7}#richTools{display:none;overflow-x:auto;gap:3px;padding:5px;background:#edf3f8}#richBox:focus-within #richTools{display:flex}#richTools button{flex:none;min-width:38px;min-height:39px;background:white;color:#244160;padding:5px;border:0;border-radius:6px}#richTools button[aria-pressed=true]{background:#244160;color:white}#originalText{padding:12px;outline:none;min-height:180px;max-height:52dvh;overflow:auto;overflow-wrap:anywhere;font:17px/1.55 Georgia,serif;user-select:text;-webkit-user-select:text}#originalText p{margin:0 0 .75em}#originalText img[data-photo]{display:block;max-width:100%;max-height:38dvh;margin:10px auto;object-fit:contain}#originalText img.ProseMirror-selectednode{outline:3px solid #468abe}#originalText p:only-child:has(>br:only-child):before{content:"Paste an article here…";color:#8393a4;float:left;height:0;pointer-events:none}#originalText blockquote,.richQuote{border-left:3px solid #97afc3;padding-left:1em}.richItem:before{content:attr(data-bullet);margin-right:.5em}.articleSelectable a{color:inherit;text-decoration:underline}#originalText ul{list-style:disc}#originalText ol{list-style:decimal}#originalText img.ProseMirror-separator{display:inline!important;width:0!important;margin:0!important}#originalText h1,#originalText h2{line-height:1.2}#originalText [data-photo]{border-radius:6px}#originalText a{color:#2873b9}#originalText p,#originalText li{overflow-wrap:anywhere}</style></head><body><header><div id="compactBar"><button id="compactLibrary" type="button" aria-label="Open Library">← <span>Library</span></button><strong id="compactLibraryTitle">My Reading Space</strong><button id="compactReadingTitle" class="readingTitle" type="button" hidden aria-label="Current book title"></button><button id="compactPage" class="pdfCompact" type="button" aria-label="Jump to page">0 / 0</button><button id="compactQuick" class="pdfCompact" type="button" aria-label="Quick Add" aria-pressed="false">⚡</button><button id="compactSettings" class="pdfCompact" type="button" aria-label="Reading settings">Aa</button><details id="compactMenu"><summary aria-label="More actions">⋮</summary><div class="compactPopup"><button data-proxy="compactPage" id="compactJumpMenu" class="pdfCompact">Jump to page</button><button data-proxy="vocabBtn">📚 My Vocabulary</button><button data-proxy="articlesBtn">📰 Articles</button><button data-proxy="inbox" id="compactInbox">Translation Inbox</button><button data-proxy="cloudBtn">☁ Cloud Sync</button><button data-proxy="openSyncCenter">Sync Center</button><button data-proxy="file">＋ Open PDF</button><button data-proxy="helpBtn">? Help</button></div></details></div><div class="brand"><button id="libraryBtn" type="button" aria-label="Open recent books">☰ Library</button><strong id="fullLibraryTitle">📖 My Reading Space</strong><button id="fullReadingTitle" class="readingTitle" type="button" hidden aria-label="Current book title"></button></div><button id="vocabBtn" type="button" title="Vocabulary by book, chapter and page">📚 Vocabulary</button><button id="articlesBtn" type="button" title="Article Inbox and English reading library">📰 Articles</button><button id="cloudBtn" type="button" title="Sync reading data with private Second Brain">☁ Cloud Sync</button><button id="helpBtn" aria-label="Reader guide">? Help</button><label class="file">＋ Open PDF<input id="file" type="file" accept=".pdf,application/pdf"></label><div class="controls"><button id="prev" aria-label="Previous page">‹</button><span id="counter">0 / 0</span><button id="next" aria-label="Next page">›</button><button id="minus" aria-label="Zoom out">−</button><button id="fitWidth" title="Fit page to screen width" aria-pressed="true">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="toggleHighlights" aria-pressed="true">Highlight on</button><button id="quickMode" aria-pressed="false" title="Tap a word to save it">⚡ Quick Add off</button><button id="modeBtn" type="button" title="Switch reading mode">▣ Page</button><button id="settingsBtn" aria-label="Reading settings">⚙</button><button id="inbox">Translation Inbox (0)</button></div><span id="cloudStatus" role="status" aria-live="polite">Cloud: not synced</span><span id="status">Your books stay on this device</span></header><button id="toolbarToggle" type="button" aria-label="Change toolbar display" title="Change toolbar mode" hidden>Pinned</button><aside id="readerSettings" hidden aria-label="Reading settings"><strong>Reading settings</strong><label>Auto cloud sync <input id="autoCloud" type="checkbox"></label><button id="openSyncCenter" type="button">☁ Sync Center</button> <button id="cloudBackup" type="button">Backup &amp; Restore</button><p class="aiSmall">Cloud Sync saves notes, highlights, Translation Inbox and reading progress. PDF files, token and device settings stay local.</p><label>Quick Add <input id="quickModeSetting" type="checkbox"></label><label>Show highlights <input id="highlightSetting" type="checkbox"></label><label>Recall saved vocabulary <input id="pdfSmartRecall" type="checkbox"></label><label>Toolbar display <select id="toolbarDisplaySetting" aria-label="Toolbar display"><option value="full">Full</option><option value="compact">Compact · Scroll away</option><option value="sticky">Compact · Sticky</option><option value="hide">Immersive</option></select></label><p class="aiSmall">The floating toolbar button stays visible even when hidden.</p><label>Reading mode <select id="readingModeSetting" aria-label="Reading mode"><option value="scroll">↕ Continuous Scroll</option><option value="page">▣ Page Mode</option></select></label><label>Swipe to turn pages (Page Mode) <input id="swipeSetting" type="checkbox"></label><div id="mobileReading"><button id="contentFit">Fit Content</button><button id="openFlow">Reader Mode</button></div><label>Page zoom <span><button id="settingsZoomOut" type="button">−</button> <button id="settingsZoomIn" type="button">＋</button></span></label><label>Theme <select id="readerTheme"><option value="light">Light</option><option value="dark">Dark surroundings</option></select></label><button id="resetWidth">Fit screen width</button> <button id="closeSettings">Done</button><p style="font-size:12px;color:#64748b;margin-bottom:0">Settings are saved on this device.</p></aside><section id="libraryScreen" hidden aria-label="My library"><div class="libraryHead"><div><h2>My Library</h2><p>Books and short English reads</p></div><button id="backToReading">Continue reading →</button></div><div id="libraryTabs" class="libraryTabs" aria-label="Library filter"><button data-library-filter="all" type="button" aria-pressed="true">All</button><button data-library-filter="books" type="button" aria-pressed="false">Books</button><button data-library-filter="articles" type="button" aria-pressed="false">Articles</button><button data-library-filter="pinned" type="button" aria-pressed="false">Pinned</button></div><button id="shelfResume" hidden></button><div class="libraryActions"><label class="libraryOpen" for="file">＋ Open PDF</label><button id="libraryArticles" class="libraryOpen" type="button">＋ Articles</button><button id="libraryLearning" class="libraryOpen" type="button">🎓 Learning</button><button id="libraryReview" class="libraryOpen" type="button">Review &amp; Read</button><button id="librarySyncCenter" class="libraryOpen" type="button">☁ Sync Center</button><button id="libraryBackup" class="libraryOpen" type="button">Backup &amp; Restore</button></div><div class="shelfTools" id="shelfSortTools"><label for="librarySort">Sort by</label><select id="librarySort"><option value="recent">Recent</option><option value="newest">Newest</option><option value="title">Title A–Z</option><option value="progress">Progress</option><option value="custom">Custom</option></select></div><section id="libraryBooksSection" hidden><h3>📚 Books</h3><div id="libraryList" aria-live="polite"></div></section><section id="libraryArticlesSection"><div class="libraryArticleHead"><h3>📰 Articles</h3><select id="libraryNewsSort" aria-label="Sort articles"><option value="published">Newest published</option><option value="oldest">Oldest published</option><option value="title">Title A–Z</option><option value="recent">Recently read</option><option value="custom">Shelf order</option></select><select id="libraryArticleCategory" aria-label="Article category"><option value="">All categories</option><option value="technology">Technology</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select></div><div class="articleActions"><select id="libraryArticleState" aria-label="Reading status"><option value="">All reading states</option><option value="new">New / unread</option><option value="reading">Reading</option><option value="finished">Finished</option><option value="updated">Updated</option></select><span id="libraryArticleSummary" role="status"></span></div><div id="libraryArticleList" aria-live="polite"></div></section><div id="libraryTrash"></div><p class="libraryFoot">Cloud Sync restores PDF metadata. Sync Articles downloads reading content. PDFs stay on this device; article position and display settings are local.</p></section><section id="vocabScreen" hidden aria-label="Vocabulary by reading source and location">
  <div class="vocabWrap">
   <div class="vocabHead"><div><h2>📚 My Vocabulary</h2><p>Your English expressions across books and articles</p></div><button id="closeVocab" type="button">← Back</button></div>
   <div class="vocabSearchRow"><input id="vocabSearch" type="search" placeholder="Search expressions or context" aria-label="Search vocabulary" autocomplete="off"></div>
@@ -265,13 +265,19 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
 <div id="articleNextStep" class="articleSteps" hidden><strong id="articleNextTitle">Your next step</strong><p id="articleNextText" class="articleIntro">Add an article or refresh your library.</p><div class="articleActions" id="articleNextActions" hidden><button id="articleCopyNext" class="articlePrimary" type="button">Copy instructions</button><button id="articleRefreshNext" type="button">↻ Refresh</button></div><p id="articleCopyStatus" class="articleStatus" role="status" aria-live="polite"></p></div>
 <details id="articleAdvanced" hidden><summary>Settings &amp; advanced</summary><div class="articleActions"><button id="articleFullSync" type="button">Full refresh (re-download)</button><button id="articleConnect" type="button">Connection settings</button></div><p class="articleIntro">Use full refresh only to repair an incomplete download. Your saved notes and local originals are kept.</p></details>
 <div id="articleStatus" class="articleStatus" role="status" aria-live="polite"></div><details class="newsSourceCard" id="newsSourcesPanel" hidden><summary>My News Sources</summary><div id="newsSourceList"></div><div class="articleActions"><button id="newsSourceAdd" type="button">＋ Add source</button></div><p class="articleIntro">Open sources directly, load a public RSS/Atom feed, or explicitly prepare an adapted reading.</p><div id="newsSourceStatus" role="status" class="articleStatus"></div></details><div id="directNewsList" hidden></div>
-<form id="originalReaderForm" class="articleForm" hidden><strong>Original Reader</strong><p class="articleStatus">Read permitted English text unchanged. Load a public page only when its terms or license permit copying the reading text. For ordinary news, open the source and paste an excerpt you are allowed to save. No proxy or paywall bypass. Text stays on this device; notes follow your normal sync settings.</p>
+<form id="originalReaderForm" class="articleForm" hidden><strong>Original Reader</strong><p class="articleStatus">Read permitted English text unchanged. Load a public page only when its terms or license permit copying the reading text. For ordinary news, open the source and paste an excerpt you are allowed to save. No proxy or paywall bypass. Pasting previews linked images from their source. Text stays on this device unless you select sync.</p>
 <label for="originalURL">Source URL (optional for your own text)</label><input id="originalURL" type="url" placeholder="https://…">
 <div class="articleActions"><button type="button" id="originalOpenSource">Open source ↗</button><button type="button" id="originalLoad">Load permitted URL</button><button type="button" id="originalDemo">Try demo</button></div>
 <label for="originalTitle">Title</label><input id="originalTitle" maxlength="500" required placeholder="Article title">
 <label for="originalAuthor">Author / credit (if known)</label><input id="originalAuthor" maxlength="500">
 <label for="originalCategory">Category</label><select id="originalCategory"><option value="other">Other</option><option value="technology">Technology</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option></select>
-<label for="originalText">Original English text · paste with images</label><textarea id="originalText" rows="8" maxlength="200000" required placeholder="Paste permitted English text here. Separate paragraphs with blank lines."></textarea><div class="articleStatus" id="pasteSummary" role="status"></div>
+<label for="originalText">Article content</label>
+<div id="richBox">
+<div id="richTools" role="toolbar" aria-label="Formatting"></div>
+<div id="originalHost"></div></div>
+<input hidden id="addPhoto" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple>
+<div class="articleStatus" id="pasteSummary" role="status"></div>
+<label style="display:flex;gap:8px"><input type="checkbox" id="shareOriginal" style="width:auto;flex:none"> Sync text and original image links to my private library. Image files stay on this device.</label>
 <label style="display:flex;align-items:flex-start;gap:8px"><input id="originalPermission" type="checkbox" style="width:auto;min-width:auto;flex:none;margin-top:3px"> I may save this English text and its images for personal reading. Linked images will be requested from their source. For Load URL, I have permission to import the page's full reading text.</label>
 <div class="articleActions"><button type="submit" id="originalSave">Save &amp; read original</button><button type="button" id="originalCancel">Close</button></div><div id="originalStatus" class="articleStatus" role="status" aria-live="polite"></div></form>
 <form id="articleForm" class="articleForm" hidden><strong>Prepare a reading</strong><p class="articleStatus">Choose the source and send a request. The next step will show how to prepare it.</p>
@@ -2227,14 +2233,14 @@ function feedCard(row,a){
  articleAdd(info,'strong','feedTitle',a.title.en);
  const description=preview(a);if(description)articleAdd(info,'span','feedSummary',description);
  const words=a.blocks.filter(b=>b.type==='paragraph'&&b.role!=='provenance').map(b=>b.en).join(' ').trim().split(/\s+/).length;
- articleAdd(info,'span','feedMeta',(a.local_original?'Local only · ':'')+a.source.name+' · '+dateLabel(a)+' · '+Math.max(1,Math.ceil(words/150))+' min');
+ articleAdd(info,'span','feedMeta',(a.local_original&&!a.sharedOriginal?'Local only · ':'')+a.source.name+' · '+dateLabel(a)+' · '+Math.max(1,Math.ceil(words/150))+' min');
 }
 
 
 // Article visibility shares the cloud revision and deletion rules for library items.
 // Local originals keep their visibility inside the local article cache only.
 function articleVisibility(a){
- if(a.local_original)return articleSyncMeta[a.id]?.trashed?'trash':'active';
+ if(a.local_original&&!a.sharedOriginal)return articleSyncMeta[a.id]?.trashed?'trash':'active';
  const v=cloudState.records[idKey('progress',articleBook(a.id))]?.value;
  return v===null?'deleted':v?.trashed?'trash':'active'
 }
@@ -2264,7 +2270,7 @@ function renderLibraryTrash(){
  for(const a of items){
   const row=articleAdd(bin,'div','shelfItem articleBin');
   const info=articleAdd(row,'div','bookInfo');articleAdd(info,'span','bookTitle',a.title.en);
-  articleAdd(info,'span','bookMeta',a.local_original?'Article · This device only':'Article · Synced library');
+  articleAdd(info,'span','bookMeta',a.local_original&&!a.sharedOriginal?'Article · This device only':'Article · Synced library');
   for(const [label,state] of [['Restore','active'],['Delete permanently','deleted']]){
    const b=articleAdd(row,'button','shelfNotes',label);b.type='button';b.onclick=()=>void changeArticleVisibility(a,state)
   }
@@ -2275,10 +2281,10 @@ async function changeArticleVisibility(a,state,undo=false){
  try{
   if(articleChanging||githubBusy||cloudRunning||originalBusy)throw Error('Sync or save in progress. Try again shortly.');
   if(!articleRows.includes(a)||articleVisibility(a)!==(state==='trash'?'active':'trash'))throw Error('Library changed. Check Trash.');
-  if(state==='deleted'&&!confirm('Permanently remove “'+a.title.en+'” '+(a.local_original?'from this device? This is the only local copy.':'from your synced library? The source file stays in the repository.')+' You cannot undo this. Notes and review history will stay.'))return;
+  if(state==='deleted'&&!confirm('Permanently remove “'+a.title.en+'” '+(a.local_original&&!a.sharedOriginal?'from this device? This is the only local copy.':'from your synced library? The source file stays in the repository.')+' You cannot undo this. Notes and review history will stay.'))return;
   articleChanging=true;
   try{
-   if(a.local_original){
+   if(a.local_original&&!a.sharedOriginal){
     const next=state==='deleted'?articleRows.filter(x=>x!==a):articleRows;
     const meta=Object.assign(Object.create(null),articleSyncMeta);
     if(state==='deleted')delete meta[a.id];else meta[a.id]={...meta[a.id],trashed:state==='trash'};
@@ -2371,7 +2377,7 @@ function renderArticleReader(){
  articleAdd(root,'div','articleBadge',ARTICLE_CATEGORIES[a.category]+' · '+(a.local_original?'Original Reader':a.practice?'Adaptive reading':a.kind));
  articleAdd(root,'h1','',articleLanguage(a.title));if(a.source.url)articleLink(root,a.source.url,'Official source ↗','articleSource');if(articleMode==='both'&&articleText(a.title.vi))articleAdd(root,'p','articleTranslation',a.title.vi);
  if(articleMode!=='vi')articleAdd(root,'p','lookupHint','Tap a word for its meaning. Hold to select a phrase.');
- const info=articleAdd(root,'details','articleInfo');articleAdd(info,'summary','','Article Info');const meta=articleAdd(info,'p','articleMeta',a.source.name+(a.source.published_at?' · '+a.source.published_at:'')+(a.kind==='summary'?' · Summary (not full article)':a.kind==='adaptation'?' · English study adaptation (not full translation)':a.kind==='original'?(a.local_original?' · Original text (local only)':' · Original practice reading'):' · Translation'));
+ const info=articleAdd(root,'details','articleInfo');articleAdd(info,'summary','','Article Info');const meta=articleAdd(info,'p','articleMeta',a.source.name+(a.source.published_at?' · '+a.source.published_at:'')+(a.kind==='summary'?' · Summary (not full article)':a.kind==='adaptation'?' · English study adaptation (not full translation)':a.kind==='original'?(a.local_original&&!a.sharedOriginal?' · Original text (local only)':' · Original practice reading'):' · Translation'));
  if(a.source.author)articleAdd(info,'p','','Author / credit: '+a.source.author);
  if(a.source.url){meta.append(document.createTextNode(' · '));articleLink(meta,a.source.url,'Read source ↗','articleSource')}
  if(a.source.requested_url&&a.source.requested_url!==a.source.url){const p=articleAdd(info,'p','','Requested source was not used directly. ');articleLink(p,a.source.requested_url,'Requested URL ↗','articleSource')}
@@ -2379,7 +2385,14 @@ function renderArticleReader(){
  if(a.local_original&&imageCount){const saved=a.blocks.filter(b=>b.type==='image'&&raster(b.image.localBlob)).length;articleAdd(info,'p','',saved+' / '+imageCount+' images saved on this device.')}
  if(a.editorial?.note)articleAdd(info,'p','',a.editorial.note);
  if(Array.isArray(a.sources))for(const src of a.sources){if(src?.url&&src.url!==a.source.url){const p=articleAdd(info,'p','');articleLink(p,src.url,src.name||'Additional source','articleSource')}}
- for(const b of a.blocks){if(['paragraph','heading','code'].includes(b.type)){const group=articleAdd(b.role==='provenance'?info:root,'section','articleTextBlock');group.dataset.blockId=b.id;if(b.type==='code'){const pre=articleAdd(group,'pre','articleCode');articleSelectable(pre,'code','',b.en,b.id,'en')}else{const lang=articleMode==='vi'&&articleText(b.vi)?'vi':'en';articleSelectable(group,b.type==='heading'?'h2':'p',b.type==='heading'?'articleHeading':'articleParagraph',articleLanguage(b),b.id,lang);if(articleMode==='both'&&articleText(b.vi))articleSelectable(group,'p','articleTranslation',b.vi,b.id,'vi');
+ for(const b of a.blocks){if(['paragraph','heading','code'].includes(b.type)){const group=articleAdd(b.role==='provenance'?info:root,'section','articleTextBlock');group.dataset.blockId=b.id;if(b.type==='code'){const pre=articleAdd(group,'pre','articleCode');articleSelectable(pre,'code','',b.en,b.id,'en')}else{const lang=articleMode==='vi'&&articleText(b.vi)?'vi':'en';const richLine=articleSelectable(group,b.type==='heading'?'h2':'p',b.type==='heading'?'articleHeading':'articleParagraph',articleLanguage(b),b.id,lang);
+ if(a.local_original&&lang==='en'){
+  richLine.richBlock=b;
+  if(b.bullet){richLine.classList.add('richItem');richLine.dataset.bullet=b.bullet}
+  if(b.quote)richLine.classList.add('richQuote');
+  if(b.level===1)richLine.style.fontSize='1.65em'
+ }
+ if(articleMode==='both'&&articleText(b.vi))articleSelectable(group,'p','articleTranslation',b.vi,b.id,'vi');
  if(a.local_original&&b.type==='paragraph'&&!articleText(b.vi)&&articleText(b.en)&&b.en.length<=2000){
  const phrase=b.en.trim(),start=b.en.indexOf(phrase),anchor={blockId:b.id,language:'en',start,end:start+phrase.length},book=articleBook(a.id),key=articleNoteKey(anchor,phrase),n=notes[book]?.[key],saved=savedFocus(n,'translation');
  const pending=aiInbox.some(x=>x.book===book&&x.noteKey===key);
@@ -2399,7 +2412,7 @@ function renderArticleReader(){
  if(a.practice){const btn=articleAdd(root,'button','reviewReading','Practice these expressions');btn.type='button';btn.onclick=()=>void openReview(false,a.id)}
  drawArticleMarks()
 }
-function openArticle(a,fromLibrary=false){if(articleVisibility(a)!=='active'){toast('Article unavailable. Check Library → Trash.');return}clearTimeout(articlePositionTimer);const anchor=latestArticleAnchor(a.id,readReadingTarget());articleActive=a;setReadingTitle('articleReadingTitle',a.title.en);rememberReadingTarget({kind:'article',id:a.id,anchor});if(tutorReady)refreshTutor();articleFromLibrary=fromLibrary;articleMode=articlePrefs.language||'tap';$('articleScreen').hidden=false;$('articleScreen').classList.add('article-reading');$('articleCatalog').hidden=true;$('articleReader').hidden=false;$('articleCatalogTitle').hidden=true;$('articleReadingTools').hidden=false;$('articleToolbarToggle').hidden=false;$('articleBack').textContent=fromLibrary?'← Library':'← Articles';$('articleSettings').hidden=true;renderArticleReader();restoreArticleAnchor(anchor)}
+function openArticle(a,fromLibrary=false){if(articleVisibility(a)!=='active'){toast('Article unavailable. Check Library → Trash.');return}clearTimeout(articlePositionTimer);const anchor=latestArticleAnchor(a.id,readReadingTarget());articleActive=a;void cacheSharedPictures(a);setReadingTitle('articleReadingTitle',a.title.en);rememberReadingTarget({kind:'article',id:a.id,anchor});if(tutorReady)refreshTutor();articleFromLibrary=fromLibrary;articleMode=articlePrefs.language||'tap';$('articleScreen').hidden=false;$('articleScreen').classList.add('article-reading');$('articleCatalog').hidden=true;$('articleReader').hidden=false;$('articleCatalogTitle').hidden=true;$('articleReadingTools').hidden=false;$('articleToolbarToggle').hidden=false;$('articleBack').textContent=fromLibrary?'← Library':'← Articles';$('articleSettings').hidden=true;renderArticleReader();restoreArticleAnchor(anchor)}
 function closeArticleReader(){hideNote();hideSelectionMenu(true);$('articleNoteActions').open=false;clearTimeout(articlePositionTimer);if(!articleRestoring)updateArticleProgress();releaseArticleImages();articleActive=null;setReadingTitle('articleReadingTitle','',false);if(tutorReady)refreshTutor();articleRestoring=false;$('articleBody').replaceChildren();$('articleScreen').classList.remove('article-reading');$('articleReader').hidden=true;$('articleSettings').hidden=true;$('articleReadingTools').hidden=true;$('articleToolbarToggle').hidden=true;$('articleCatalogTitle').hidden=false;$('articleBack').textContent='← Library';$('articleCatalog').hidden=false;renderArticleCatalog();$('articleScreen').scrollTop=0}
 function syncLibraryTabs(){for(const b of $('libraryTabs').querySelectorAll('[data-library-filter]'))b.setAttribute('aria-pressed',String(b.dataset.libraryFilter===libraryFilter));for(const el of $('libraryArticlesSection').querySelectorAll('.libraryArticleHead,.articleActions'))el.hidden=libraryFilter!=='articles';renderLibraryArticles()}
 function renderLibraryArticles(){
@@ -2419,19 +2432,7 @@ async function loadArticleCache(){
 async function openArticles(){renderNewsSources();hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('articleScreen').hidden=false;articleFromLibrary=false;closeArticleReader();await loadArticleCache();if(!$('articleScreen').hidden)renderArticleCatalog();renderLibraryArticles();requestArticleRefresh()}
 let originalExtracted=null,originalBusy=false;
 
-const pasteImages=new Map(),pasteField=$('originalText');
-const photoPattern=/⟦Photo ([0-9]+)⟧/g;
-let photoNumber=0;
-function photoMarker(img){
- const id=String(++photoNumber);pasteImages.set(id,img);return '⟦Photo '+id+'⟧'
-}
-function photoCount(){
- const n=[...pasteField.value.matchAll(photoPattern)].filter(m=>pasteImages.has(m[1])).length;
- $('pasteSummary').textContent=n?n+' image'+(n===1?'':'s')+' in place · keep each photo marker where you want the image.':'';
- 
-}
-$('originalReaderForm').addEventListener('reset',()=>{pasteImages.clear();$('pasteSummary').textContent=''});
-pasteField.addEventListener('input',photoCount);
+import {Editor,StarterKit,Image as RichImage} from './data/rich-editor.mjs';
 function raster(blob){return blob instanceof Blob&&/^image\/(png|jpeg|webp|gif|avif)$/i.test(blob.type)&&blob.size>0&&blob.size<=25000000}
 function pasteSource(raw,base){
  try{
@@ -2441,77 +2442,174 @@ function pasteSource(raw,base){
   return u.href
  }catch{return null}
 }
-function readClipboardArticle(html,files){
- const template=document.createElement('template');template.innerHTML=html;
- const root=template.content;
- root.querySelectorAll('script,style,iframe,noscript,button,form,nav,footer,svg,object,[hidden],.ads,.advertisement,.social-share').forEach(n=>n.remove());
- const base=$('originalURL').value.trim()||root.querySelector('base[href]')?.getAttribute('href');
- const parts=[];let line='',missing=0,photoTotal=0;
- function flush(){if(line.trim())parts.push(line.trim());line=''}
- function insert(img,file){
-  const raw=img?.getAttribute('data-original')||img?.getAttribute('data-src')||img?.getAttribute('src')||'';
-  const figure=img?.closest('figure'),caption=figure?.querySelector('figcaption')?.textContent.trim()||img?.alt||'';
-  let url=pasteSource(raw,base),blob=null;
-  if(!url&&/^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(raw)&&raw.length<33500000){
-   try{blob=new Blob([Uint8Array.from(atob(raw.split(',')[1]),c=>c.charCodeAt(0))],{type:raw.slice(5,raw.indexOf(';'))})}catch{}
-  }
-  if(!raster(blob)&&raster(file))blob=file;
-  if(!url&&!raster(blob)){missing++;return}
-  flush();photoTotal++;
-  parts.push(photoMarker({url,caption:{en:caption.slice(0,1000)||'Article image'},credit:url?new URL(url).hostname:'Clipboard',rights:'Personal reading',...(blob?{localBlob:blob}:{})}))
- }
- function visit(n){
-  if(n.nodeType===3){line+=n.data.replace(/\s+/g,' ');return}
-  if(n.nodeType!==1)return;
-  if(n.matches('img')){insert(n,images.length===1?files[0]:null);return}
-  if(n.matches('figcaption')&&n.closest('figure')?.querySelector('img'))return;
-  const block=n.matches('article,div,p,section,h1,h2,h3,h4,h5,li,blockquote,pre,br,figure,tr');
-  if(block)flush();
-  for(const c of n.childNodes)visit(c);
-  if(block)flush()
- }
- const images=root.querySelectorAll('img');
- for(const c of root.childNodes)visit(c);
- flush();
- if(!images.length)for(const file of files)insert(null,file);
- return {value:parts.join('\n\n'),missing,photoTotal}
-}
-pasteField.addEventListener('paste',event=>{
- const data=event.clipboardData;if(!data)return;
- const html=data.getData('text/html'),files=Array.from(data.files).filter(raster);
- if(!files.length&&!/<img\b/i.test(html)){
-  $('originalPermission').checked=false;
-  originalStatus('Text only. To add an image, place the cursor between paragraphs and paste the image.');return
- }
- if(html.length>35000000){event.preventDefault();originalStatus('Paste a smaller selection.');return}
- const {value,missing,photoTotal}=readClipboardArticle(html,files);
- if(!photoTotal){originalStatus('No usable image. Paste a photo directly or enter the source URL before pasting.');return}
- event.preventDefault();
- const start=pasteField.selectionStart,end=pasteField.selectionEnd;
- const content=(start?'\n\n':'')+value+(end<pasteField.value.length?'\n\n':'');
- if(pasteField.value.length-end+start+content.length>200000){originalStatus('Paste a shorter excerpt.');return}
- pasteField.setRangeText(content,start,end,'end');originalExtracted=null;
- $('originalPermission').checked=false;photoCount();
- originalStatus(missing?missing+' unavailable image(s). Paste them separately.':'')
+const photos=new Map();
+const photoType=RichImage.configure({inline:true,allowBase64:false}).extend({
+ addAttributes(){return {...this.parent(),photoId:{default:null,parseHTML:el=>el.getAttribute('data-photo'),renderHTML:a=>({'data-photo':a.photoId,referrerpolicy:'no-referrer'})}}}
 });
-function pastedBlocks(text){
- if(!text.match(photoPattern))return originalTextBlocks(text);
- const blocks=[];let from=0;
- const add=block=>blocks.push({...block,id:'b'+(blocks.length+1)});
- function words(value){if(value.trim())originalTextBlocks(value).forEach(add)}
- for(const m of text.matchAll(photoPattern)){
-  const image=pasteImages.get(m[1]);if(!image)throw Error('Missing photo. Paste the image again or remove its marker.');
-  words(text.slice(from,m.index));add({type:'image',image:{...image}});from=m.index+m[0].length
- }
- words(text.slice(from));return blocks
+function resetPhotos(){for(const [key] of photos)if(key.startsWith('blob:'))URL.revokeObjectURL(key);photos.clear()}
+function photoNode(img){
+ const src=raster(img.localBlob)?URL.createObjectURL(img.localBlob):pasteSource(img.url);
+ if(!src)return null;
+ photos.set(src,img);
+ return {type:'image',attrs:{src,photoId:src,alt:img.caption?.en||'Article image'}}
 }
-async function keepPhotos(blocks){
+function pasteRich(html,files){
+ const t=document.createElement('template');t.innerHTML=html;
+ const root=t.content,base=$('originalURL').value.trim()||root.querySelector('base[href]')?.getAttribute('href');
+ root.querySelectorAll('script,style,iframe,noscript,button,form,nav,footer,svg,object,template,[hidden],.ads,.advertisement,.social-share').forEach(n=>n.remove());
+ const images=root.querySelectorAll('img');let missing=0;
+ function picture(el,file){
+  const raw=el?.getAttribute('data-original')||el?.getAttribute('data-src')||el?.getAttribute('src')||'';
+  let url=pasteSource(raw,base),localBlob=raster(file)?file:null;
+  if(/^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(raw)&&raw.length<33500000){
+   try{localBlob=new Blob([Uint8Array.from(atob(raw.split(',')[1]),c=>c.charCodeAt(0))],{type:raw.slice(5,raw.indexOf(';'))})}catch{}
+  }
+  const caption=el?.closest('figure')?.querySelector('figcaption')?.textContent.trim()||el?.alt||'Article image';
+  const node=photoNode({url,caption:{en:caption.slice(0,1000)},credit:url?new URL(url).hostname:'Clipboard',rights:'Personal reading',localBlob});
+  if(!node){missing++;el?.remove();return}
+  const img=root.ownerDocument.createElement('img');img.referrerPolicy='no-referrer';img.alt=caption;img.setAttribute('data-photo',node.attrs.src);img.src=node.attrs.src;
+  if(el)el.replaceWith(img);else root.append(img)
+ }
+ for(const el of images)picture(el,images.length===1?files[0]:null);
+ if(!images.length)for(const file of files)picture(null,file);
+ for(const el of root.querySelectorAll('figure:has(img) figcaption'))el.remove();
+ for(const el of [...root.querySelectorAll('*')].reverse()){
+  if(el.matches('img'))continue;
+  const href=el.matches('a')&&safeArticleURL(el.getAttribute('href'));
+  const bold=el.style?.fontWeight==='bold'||Number(el.style?.fontWeight)>=600,italic=el.style?.fontStyle==='italic';
+  for(const a of [...el.attributes])el.removeAttribute(a.name);
+  if(href)el.setAttribute('href',href);
+  if(bold)el.style.fontWeight='bold';if(italic)el.style.fontStyle='italic';
+  if(!el.matches('p,div,section,article,figure,h1,h2,h3,h4,h5,h6,li,ul,ol,blockquote,br,strong,b,i,em,span,a,pre,code,u,s'))el.replaceWith(...el.childNodes)
+ }
+ if(t.innerHTML)editor.chain().focus().insertContent(t.innerHTML).run();
+ originalStatus(missing?missing+' image(s) unavailable. Paste separately.':'')
+}
+const editor=new Editor({element:$('originalHost'),extensions:[StarterKit.configure({link:{openOnClick:false,autolink:false,linkOnPaste:false},horizontalRule:false}),photoType],
+ editorProps:{attributes:{id:'originalText',role:'textbox','aria-label':'Article content','aria-multiline':'true'},
+ handleDrop:()=>true,
+ handlePaste(view,event){
+  const d=event.clipboardData;if(!d)return false;
+  const html=d.getData('text/html'),files=Array.from(d.files).filter(raster);
+  if(html.length>35000000){originalStatus('Paste a smaller selection.');return true}
+  if(!html&&!files.length){originalStatus('Text only. Paste a photo between paragraphs to add it.');return false}
+  pasteRich(html,files);return true
+ }},
+ onUpdate(){originalExtracted=null;$('originalPermission').checked=false;updateTools()}
+});
+const controls=[];
+function updateTools(){
+ let n=0;editor.state.doc.descendants(node=>{if(node.type.name==='image')n++});
+ $('pasteSummary').textContent=n?n+' image'+(n===1?'':'s')+' · select a photo to remove it':'';
+ for(const [button,type,attrs] of controls)if(type)button.setAttribute('aria-pressed',editor.isActive(type,attrs))
+}
+editor.on('selectionUpdate',updateTools);
+for(const [label,title,action,type,attrs] of [
+ ['B','Bold',c=>c.toggleBold(),'bold'],['I','Italic',c=>c.toggleItalic(),'italic'],
+ ...[1,2].map(level=>['H'+level,'Heading '+level,c=>c.toggleHeading({level}),'heading',{level}]),
+ ['• ≡','Bullet list',c=>c.toggleBulletList(),'bulletList'],['1.','Numbered list',c=>c.toggleOrderedList(),'orderedList'],
+ ['Link','Edit link',c=>{const v=prompt('HTTPS link · clear to remove',editor.getAttributes('link').href||'');if(v==null)return;if(!v.trim())return c.extendMarkRange('link').unsetLink();const href=safeArticleURL(v.trim());if(!href){originalStatus('Enter a valid HTTPS link.');return}return editor.state.selection.empty&&!editor.isActive('link')?c.insertContent({type:'text',text:href,marks:[{type:'link',attrs:{href}}]}):c.extendMarkRange('link').setLink({href})},'link'],
+ ['+ Photo','Add photo',()=>{$('addPhoto').click()}],['Remove','Remove selected photo',c=>editor.isActive('image')?c.deleteSelection():null,'image'],
+ ['↶','Undo',c=>c.undo()],['↷','Redo',c=>c.redo()]
+]){
+ const b=document.createElement('button');b.type='button';b.title=title;b.setAttribute('aria-label',title);b.textContent=label;
+ b.onmousedown=e=>e.preventDefault();b.onclick=()=>{if(!originalBusy)action(editor.chain().focus())?.run()};
+ $('richTools').append(b);controls.push([b,type,attrs])
+}
+$('addPhoto').onchange=e=>{const files=Array.from(e.target.files).filter(raster);if(files.length)pasteRich('',files);else originalStatus('Choose an image up to 25 MB.');e.target.value=''};
+function setDraft(blocks){
+ resetPhotos();
+ const content=blocks.map(b=>b.type==='image'?{type:'paragraph',content:[photoNode(b.image)].filter(Boolean)}:{type:b.type==='heading'?'heading':'paragraph',content:b.en?[{type:'text',text:b.en}]:[]});
+ editor.commands.setContent({type:'doc',content:content.length?content:[{type:'paragraph'}]},{emitUpdate:false});
+ const {doc,plugins}=editor.state;
+ editor.view.updateState(editor.state.constructor.create({doc,plugins}));updateTools()
+}
+$('originalReaderForm').addEventListener('reset',()=>{originalExtracted=null;setDraft([])});
+Object.defineProperty($('originalText'),'value',{get:()=>editor.getText().trim(),set:v=>setDraft(v?originalTextBlocks(v):[])});
+function pastedBlocks(){
+ const blocks=[];function add(b){blocks.push({...b,id:'b'+(blocks.length+1)})}
+ function visit(node,layout={}){
+  if(['paragraph','heading','codeBlock'].includes(node.type)){
+   let en='',runs=[];
+   function flush(){if(en.trim())add({type:node.type==='heading'?'heading':'paragraph',en,runs,level:node.attrs?.level,...layout});en='';runs=[]}
+   for(const child of node.content||[]){
+    if(child.type==='image'){flush();const image=photos.get(child.attrs.photoId);if(!image)throw Error('Paste this image again.');add({type:'image',image:{...image}});continue}
+    const start=en.length;en+=child.text||'\n';
+    const marks=(child.marks||[]).map(m=>m.type==='link'?safeArticleURL(m.attrs.href):m.type).filter(Boolean);
+    if(marks.length)runs.push({start,end:en.length,marks})
+   }flush();return
+  }
+  (node.content||[]).forEach((c,i)=>visit(c,node.type==='orderedList'?{bullet:String(i+(node.attrs.start||1))+'.'}:node.type==='bulletList'?{bullet:'•'}:node.type==='blockquote'?{quote:true}:layout))
+ }
+ visit(editor.getJSON());if(editor.getText().length>200000)throw Error('Paste a shorter article.');return blocks
+}
+const privateDraftRoot='03-Resources/English/reader-originals/';
+async function publishOriginal(a){
+ await ensureGitHub();
+ const copy={...a,sharedOriginal:true,editorial:{note:'Private original · text and image links synced. Image files are cached on each device.'},blocks:a.blocks.map(b=>{
+  if(!b.image)return b;
+  const {localBlob,...image}=b.image;
+  return {...b,image}
+ })};
+ const bytes=new TextEncoder().encode(JSON.stringify(copy));
+ if(bytes.length>950000)throw Error('Article too large for sync');
+ let binary='';for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+ await ghRequest(articleEndpoint(privateDraftRoot+a.id+'.json'),{method:'PUT',body:{message:'Save private reading',content:btoa(binary)}});
+ a.sharedOriginal=true;a.editorial=copy.editorial
+}
+async function pullOriginals(revisions,old,next,meta){
+ if(!revisions)return 0;
+ let count=0;
+ for(const [path,sha] of revisions){
+  if(!path.startsWith(privateDraftRoot)||!path.endsWith('.json'))continue;
+  const id=path.slice(privateDraftRoot.length,-5);
+  if(!id.startsWith('local-original-')||!articleID(id)||removedBook(articleBook(id)))continue;
+  const previous=old.get(id);
+  if(previous){continue}
+  const a=articleJSON(await ghRequest(articleEndpoint(path)));
+  if(a.id!==id||!a.local_original||!a.sharedOriginal||a.kind!=='original'||!Object.hasOwn(ARTICLE_CATEGORIES,a.category))continue;
+  validateArticle(a,{id,category:a.category,kind:'original'});
+  if(a.blocks.some(b=>b.image&&!pasteSource(b.image.url)))continue;
+  next.push(a);meta[id]={path,sha,addedAt:Date.parse(a.created_at)||Date.now()};count++
+ }return count
+}
+async function cacheSharedPictures(a){
+ if(!a.sharedOriginal||!articlePrefs.images||!a.blocks.some(b=>b.image&&!b.image.localBlob)||a===cachingArticle)return;
+ cachingArticle=a;
+ try{await keepPhotos(a.blocks,true);if(articleRows.includes(a)&&!articleChanging&&!originalBusy&&!githubBusy)await articleCacheWrite({schema_version:1,articles:articleRows,syncMeta:articleSyncMeta})}
+ catch{toast('Some photos could not be cached.')}finally{if(cachingArticle===a)cachingArticle=null}
+}
+let cachingArticle=null;
+function restoreRich(el){
+ const b=el.richBlock;if(!b||!Array.isArray(b.runs)||!b.runs.length)return;
+ const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);
+ let pos=0,index=0;
+ for(const node of nodes){
+  const end=pos+node.length,frag=document.createDocumentFragment();
+  while(index<b.runs.length&&b.runs[index].end<=pos)index++;
+  for(let j=index;j<b.runs.length&&b.runs[j].start<end;j++){
+   const r=b.runs[j];if(r.end<=pos)continue;
+   if(r.start>pos)frag.append(b.en.slice(pos,r.start));
+   let inner=document.createTextNode(b.en.slice(Math.max(pos,r.start),Math.min(end,r.end)));
+   for(const m of r.marks){
+    const type=({bold:'strong',italic:'em',strike:'s',underline:'u',code:'code'})[m];
+    if(typeof type!=='string'&&!safeArticleURL(m))continue;
+    const wrap=document.createElement(type||'a');
+    if(!type){wrap.href=safeArticleURL(m);wrap.target='_blank';wrap.rel='noopener noreferrer'}
+    wrap.append(inner);inner=wrap
+   }
+   frag.append(inner);pos=Math.min(end,r.end)
+  }
+  if(pos<end)frag.append(b.en.slice(pos,end));pos=end;node.replaceWith(frag)
+ }
+}
+async function keepPhotos(blocks,silent=false){
  const photos=blocks.filter(b=>b.type==='image').map(b=>b.image);
  let cursor=0;
  async function worker(){
   while(cursor<photos.length){
    const i=photos[cursor++];if(raster(i.localBlob)||!pasteSource(i.url))continue;
-   originalStatus('Saving original images… '+cursor+' / '+photos.length);
+   if(!silent)originalStatus('Saving original images… '+cursor+' / '+photos.length);
    try{
     const res=await fetch(i.url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
     if(!res.ok||Number(res.headers.get('content-length'))>25000000)continue;
@@ -2527,7 +2625,7 @@ async function keepPhotos(blocks){
 }
 
 function originalStatus(message){$('originalStatus').textContent=message}
-function originalSetBusy(on){originalBusy=on;$('articleQuickRead').disabled=on;$('articleQuickURL').disabled=on;for(const id of ['originalLoad','originalSave','originalDemo','originalCancel','originalURL','originalTitle','originalAuthor','originalCategory','originalText','originalPermission'])$(id).disabled=on}
+function originalSetBusy(on){originalBusy=on;editor.setEditable(!on,false);$('shareOriginal').disabled=on;$('articleQuickRead').disabled=on;$('articleQuickURL').disabled=on;for(const id of ['originalLoad','originalSave','originalDemo','originalCancel','originalURL','originalTitle','originalAuthor','originalCategory','originalText','originalPermission'])$(id).disabled=on}
 function originalPermission(){if(!$('originalPermission').checked){originalStatus('Confirm that this English text may be copied for personal reading first.');return false}return true}
 $('originalReaderToggle').onclick=()=>{if(originalBusy||githubBusy)return;if(articleEditingIssue){toast('Finish or cancel the current request edit first.');return}$('articleForm').hidden=true;$('originalReaderForm').hidden=false;$('originalURL').focus()};
 $('quickPaste').onclick=()=>{if(originalBusy||githubBusy||articleEditingIssue)return;$('articleForm').hidden=true;$('originalReaderForm').hidden=false;$('originalText').focus()};
@@ -2536,7 +2634,7 @@ $('originalTitle').required=false;
 $('originalTitle').placeholder='Optional · first line used by default';
 $('originalCancel').onclick=()=>{$('originalReaderForm').hidden=true;setArticleOptions(false)};
 $('originalOpenSource').onclick=()=>{const url=safeArticleURL($('originalURL').value.trim());if(!url){originalStatus('Enter a valid HTTPS source URL.');return}window.open(url,'_blank','noopener,noreferrer')};
-$('originalDemo').onclick=()=>{if(originalBusy||githubBusy)return;pasteImages.clear();$('pasteSummary').textContent='';originalExtracted=null;$('originalURL').value='';$('originalTitle').value='A Small Experiment in Everyday Learning';$('originalAuthor').value='My Reading Space — original demo';$('originalCategory').value='other';$('originalText').value='A reader does not need to memorize every unfamiliar word. A useful habit is to notice a phrase, read the rest of the sentence, and make a reasonable guess about its meaning.\n\nA few days later, the same expression may appear in a completely different context. This encounter can help the reader recall its meaning without opening a dictionary.\n\nOver time, small experiments like these make reading a more natural part of everyday life. The aim is not to collect as many notes as possible, but to understand what the writer is trying to say.';$('originalPermission').checked=true;originalStatus('Demo ready. Save & read original to test highlighting and notes.')};
+$('originalDemo').onclick=()=>{if(originalBusy||githubBusy)return;resetPhotos();$('pasteSummary').textContent='';originalExtracted=null;$('originalURL').value='';$('originalTitle').value='A Small Experiment in Everyday Learning';$('originalAuthor').value='My Reading Space — original demo';$('originalCategory').value='other';$('originalText').value='A reader does not need to memorize every unfamiliar word. A useful habit is to notice a phrase, read the rest of the sentence, and make a reasonable guess about its meaning.\n\nA few days later, the same expression may appear in a completely different context. This encounter can help the reader recall its meaning without opening a dictionary.\n\nOver time, small experiments like these make reading a more natural part of everyday life. The aim is not to collect as many notes as possible, but to understand what the writer is trying to say.';$('originalPermission').checked=true;originalStatus('Demo ready. Save & read original to test highlighting and notes.')};
 $('originalURL').oninput=()=>{originalExtracted=null;$('originalPermission').checked=false};
 async function loadOriginal(){
  if(originalBusy||githubBusy||!originalPermission())return;const url=safeArticleURL($('originalURL').value.trim());if(!url){originalStatus('Enter a valid HTTPS source URL.');return}
@@ -2544,7 +2642,7 @@ async function loadOriginal(){
  originalSetBusy(true);originalStatus('Loading the permitted public page…');originalExtracted=null;
  try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);let response,html;
   try{response=await fetch(url,{mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});if(!response.ok)throw Error('Source returned HTTP '+response.status);if(!safeArticleURL(response.url))throw Error('Invalid final URL');const type=(response.headers.get('content-type')||'').toLowerCase();if(!type.includes('text/html')&&!type.includes('application/xhtml+xml'))throw Error('Source did not return HTML');if(Number(response.headers.get('content-length'))>3000000)throw Error('Page is too large');const reader=response.body?.getReader();if(!reader)throw Error('Streaming response unavailable');const decoder=new TextDecoder();let bytes=0;html='';try{for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>3000000){await reader.cancel();throw Error('Page is too large')}html+=decoder.decode(value,{stream:true})}html+=decoder.decode()}finally{reader.releaseLock()}}finally{clearTimeout(timer)}
-  const extracted=extractOriginalHTML(html,response.url);originalExtracted={...extracted,url:response.url,requested:url};$('originalTitle').value=extracted.title;$('originalAuthor').value=extracted.author;$('originalText').value=extracted.text;originalStatus('Original text loaded. Review the title, language, attribution and paragraphs before saving.');return true;
+  const extracted=extractOriginalHTML(html,response.url);originalExtracted={...extracted,url:response.url,requested:url};$('originalTitle').value=extracted.title;$('originalAuthor').value=extracted.author;setDraft(extracted.blocks);originalStatus('Original text loaded. Review the title, language, attribution and paragraphs before saving.');return true;
  }catch(e){originalStatus('Could not load directly: '+e.message+'. Open source and paste permitted English text instead.')}
  finally{originalSetBusy(false)}
 }
@@ -2554,14 +2652,18 @@ async function saveOriginal(e){
  e?.preventDefault();if(articleChanging||originalBusy||githubBusy||!originalPermission())return;const raw=$('originalURL').value.trim(),url=raw?safeArticleURL(raw):null;if(raw&&!url){originalStatus('Enter a valid HTTPS source URL.');return}
  originalSetBusy(true);setGitHubBusy(true);try{
   await loadArticleCache();if(!articleCacheLoaded)throw Error('Existing article cache could not be read. No changes saved.');
-  const text=$('originalText').value,title=$('originalTitle').value.trim()||text.replace(photoPattern,'').trim().split('\n')[0].slice(0,80),author=$('originalAuthor').value.trim(),extracted=originalExtracted&&originalExtracted.requested===url&&originalExtracted.text===text?originalExtracted:null;
+  const text=$('originalText').value,title=$('originalTitle').value.trim()||text.trim().split('\n')[0].slice(0,80),author=$('originalAuthor').value.trim(),extracted=originalExtracted&&originalExtracted.requested===url&&originalExtracted.text===text?originalExtracted:null;
   const sourceURL=extracted?.url||url,key=canonicalArticleURL(sourceURL);
   const blocks=extracted?.blocks||pastedBlocks(text),existing=articleRows.find(a=>a.local_original&&(key?canonicalArticleURL(a.source?.url)===key:a.title.en===title.trim()&&!blocks.some(b=>b.type==='image')&&JSON.stringify(a.blocks)===JSON.stringify(blocks)));
   if(existing&&blocks.some(b=>b.type==="image")&&!existing.blocks.some(b=>b.type==="image")){originalStatus("This URL already has a text copy. Clear the URL to save a separate illustrated copy and keep your notes.");return}
   if(existing){originalStatus('Original already in Library. Opening existing copy to preserve notes.');$('originalReaderForm').hidden=true;setArticleOptions(false);openArticle(existing);return true}
   const a=makeLocalOriginal({id:'local-original-'+uid(),title,url:sourceURL,author,published:extracted?.published,category:$('originalCategory').value,blocks,date:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())});
-  validateArticle(a,{id:a.id,category:a.category,kind:a.kind});await keepPhotos(blocks);const next=[...articleRows,a],meta=Object.assign(Object.create(null),articleSyncMeta,{[a.id]:{addedAt:Date.now(),updatedAt:0}});
-  await articleCacheWrite({schema_version:1,articles:next,syncMeta:meta});articleRows=next;articleSyncMeta=meta;renderArticleCatalog();renderLibraryArticles();originalStatus('Saved locally · no processing request');$('originalReaderForm').hidden=true;setArticleOptions(false);originalExtracted=null;$('originalReaderForm').reset();openArticle(a);const pictures=blocks.filter(b=>b.type==='image');if(pictures.length){const count=pictures.filter(b=>raster(b.image.localBlob)).length;toast(count+' / '+pictures.length+' images saved offline'+(count<pictures.length?' · Others need internet':''))}return true;
+  validateArticle(a,{id:a.id,category:a.category,kind:a.kind});const share=$('shareOriginal').checked;
+  if(share&&!githubToken)throw Error('Connect your private library first or turn off sync.');if(share&&blocks.some(b=>b.image&&!pasteSource(b.image.url)))throw Error('A pasted file has no public image link. Turn off sync to save this article locally.');
+  await keepPhotos(blocks);let syncFailure='';
+  if(share){try{await publishOriginal(a)}catch(e){syncFailure='Saved on this device only. Sync failed: '+e.message}}
+  const next=[...articleRows,a],meta=Object.assign(Object.create(null),articleSyncMeta,{[a.id]:{addedAt:Date.now(),updatedAt:0}});
+  await articleCacheWrite({schema_version:1,articles:next,syncMeta:meta});articleRows=next;articleSyncMeta=meta;renderArticleCatalog();renderLibraryArticles();originalStatus('Saved locally · no processing request');$('originalReaderForm').hidden=true;setArticleOptions(false);originalExtracted=null;$('originalReaderForm').reset();openArticle(a);if(syncFailure)alert(syncFailure);const pictures=blocks.filter(b=>b.type==='image');if(pictures.length){const count=pictures.filter(b=>raster(b.image.localBlob)).length;toast(count+' / '+pictures.length+' images saved offline'+(count<pictures.length?' · Others need internet':''))}return true;
  }catch(e){originalStatus('Save failed: '+e.message)}
  finally{setGitHubBusy(false);originalSetBusy(false)}
 }
@@ -2644,7 +2746,7 @@ async function syncArticles(full=false,automatic=false){if(articleChanging||orig
    else{articleStatus('Checking '+(next.length+1)+' / '+index.length+' articles…');const file=await ghRequest(articleEndpoint(entry.path));if(sha&&file.sha!==sha)throw Error('Catalog changed during sync; retry');a=validateArticle(articleJSON(file),entry);if(!previous)added++;else if(JSON.stringify(previous)!==JSON.stringify(a))updated++;else unchanged++}
    const changed=previous&&JSON.stringify(previous)!==JSON.stringify(a);next.push(a);meta[a.id]={sha:sha||null,path:entry.path,addedAt:prior?.addedAt||(previous?Date.parse(previous.created_at)||0:now),updatedAt:changed?now:prior?.updatedAt||0};old.delete(a.id)
   }
-  for(const a of old.values()){if(articleVisibility(a)==='deleted')continue;next.push(a);meta[a.id]=articleSyncMeta[a.id]||{addedAt:Date.parse(a.created_at)||0};retained++}
+  added+=await pullOriginals(revisions,old,next,meta);for(const a of old.values()){if(articleVisibility(a)==='deleted')continue;next.push(a);meta[a.id]=articleSyncMeta[a.id]||{addedAt:Date.parse(a.created_at)||0};retained++}
   if(credential!==githubToken)throw Error('Connection changed');
   await articleCacheWrite({schema_version:1,articles:next,syncMeta:meta});articleRows=next;articleSyncMeta=meta;articleCacheLoaded=true;renderArticleCatalog();renderLibraryArticles();
   const summary=added||updated?(added+' new · '+updated+' updated'):'You are up to date';articleStatus('✓ '+summary);
@@ -2793,7 +2895,7 @@ function drawArticleMarks(){
   for(const m of ranges){if(m.start<end)continue;frag.append(document.createTextNode(text.slice(end,m.start)));if(m.recall){frag.append(makeSmartRecallMark(text,m));end=m.end;continue}const {key,n}=m,a=n.anchor;const mark=document.createElement('mark');mark.className='articleNoteMark'+(n.pending?' pending':'');mark.dataset.noteKey=key;mark.textContent=n.phrase;mark.tabIndex=0;mark.title=n.pending?'Waiting for translation':n.phrase;
    mark.addEventListener('click',()=>{if(window.getSelection()?.isCollapsed!==false)openArticleNote({...n,book,noteKey:key})});mark.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openArticleNote({...n,book,noteKey:key})}});frag.append(mark);end=a.end
   }
-  frag.append(document.createTextNode(text.slice(end)));el.replaceChildren(frag)
+  frag.append(document.createTextNode(text.slice(end)));el.replaceChildren(frag);restoreRich(el)
  }
 }
 async function goToArticleNote(book,key,edit=false){

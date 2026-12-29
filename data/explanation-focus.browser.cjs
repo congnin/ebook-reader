@@ -7,6 +7,47 @@ const page=await browser.newPage({viewport:{width:390,height:780},isMobile:true,
 await page.route('https://cdnjs.cloudflare.com/**',async r=>{const f=r.request().url().split('/').pop();if(!['pdf.min.mjs','pdf.worker.min.mjs'].includes(f))return r.abort();await r.fulfill({body:fs.readFileSync(require.resolve('pdfjs-dist/build/'+f)),contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}})});
 await page.route('https://api.github.com/**',r=>r.abort());
 await page.goto('http://127.0.0.1:'+server.address().port+'/pdf.html');await page.waitForSelector('#libraryScreen:not([hidden])');
+// A separate fresh reader keeps the article and vocabulary fixtures isolated.
+const mobile=await browser.newPage({viewport:{width:375,height:740},isMobile:true,hasTouch:true});
+mobile.setDefaultTimeout(6000);
+mobile.on('pageerror',e=>errors.push(e.message));
+await mobile.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({body:'export const GlobalWorkerOptions={}',contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+const requests=[];
+await mobile.route('https://api.dictionaryapi.dev/**',r=>{
+ requests.push(r.request().url().split('/').pop());
+ if(requests.at(-1)==='reader')return r.abort();
+ return r.fulfill({json:[{meanings:[{definitions:[{definition:'Test definition'}]}]}],headers:{'Access-Control-Allow-Origin':'*'}})
+});
+await mobile.goto(page.url());
+await mobile.tap('#libraryArticles');await mobile.tap('#quickPaste');
+await mobile.fill('#originalText','An unfamiliar reader makes a discovery. '+('Reading is a useful habit. '.repeat(20)));
+await mobile.check('#originalPermission');await mobile.tap('#originalSave');
+const tapWord=async word=>{
+ const point=await mobile.locator('.articleParagraph').first().evaluate((el,w)=>{
+ const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+ while(walk.nextNode()){
+ const n=walk.currentNode,i=n.data.indexOf(w);if(i<0)continue;
+ const range=new Range();range.setStart(n,i);range.setEnd(n,i+w.length);
+ const b=range.getClientRects()[0];return [b.x+b.width/2,b.y+b.height/2]
+ }
+ },word);
+ await mobile.touchscreen.tap(...point);await mobile.waitForSelector('#panel');
+ assert.equal(await mobile.innerText('#phrase'),word)
+};
+await mobile.waitForSelector('.articleParagraph');await mobile.waitForTimeout(300);
+await tapWord('unfamiliar');assert.equal(await mobile.innerText('#lookupContext mark'),'unfamiliar');
+await mobile.tap('#saveWord');await mobile.waitForSelector('.articleNoteMark');
+await mobile.tap('.articleNoteMark');assert.match(await mobile.innerText('#notePreview'),/chưa quen/);
+await mobile.tap('#close');await mobile.waitForTimeout(250);
+await tapWord('reader');await mobile.waitForSelector('#dictionaryMeaning button');await mobile.tap('#close');await mobile.waitForTimeout(250);
+for(let i=0;i<2;i++){
+ await tapWord('discovery');await mobile.waitForSelector('#saveWord');assert.match(await mobile.innerText('#dictionaryMeaning'),/Test definition/);
+ await mobile.tap('#close');await mobile.waitForTimeout(250)
+}
+assert.deepEqual(requests,['reader','discovery']);
+assert.equal(await mobile.evaluate(()=>window.__testReader.inbox().length),0);
+await mobile.reload();await mobile.waitForSelector('.articleNoteMark');await mobile.close();
+console.log('Article lookup, local save, reload, failed request and caching passed');
 await page.click('#libraryArticles');await page.click('#articlePdfStorage');assert.equal(await page.locator('#pdfCloudCheck').isVisible(),true);assert.equal(await page.locator('#realtimeSettings').getAttribute('open'),null);await page.click('#syncCenterClose');await page.click('#articleImportToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),false);await page.click('#originalReaderToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),true);
 await page.click('#originalDemo');await page.click('#originalSave');await page.waitForSelector('#articleReader:not([hidden])');await page.getByRole('button',{name:'Translate paragraph'}).first().click();
 await page.waitForFunction(()=>window.__testReader.inbox().length===1);const row=await page.evaluate(()=>window.__testReader.inbox()[0]);assert.equal(row.focus,'translation');

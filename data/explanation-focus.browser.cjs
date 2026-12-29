@@ -46,7 +46,29 @@ for(let i=0;i<2;i++){
 }
 assert.deepEqual(requests,['reader','discovery']);
 assert.equal(await mobile.evaluate(()=>window.__testReader.inbox().length),0);
-await mobile.reload();await mobile.waitForSelector('.articleNoteMark');await mobile.close();
+await mobile.reload();await mobile.waitForSelector('.articleNoteMark');
+await mobile.click('#articleBack');
+if(!await mobile.isVisible('#quickPaste'))await mobile.click('#libraryArticles');
+await mobile.click('#quickPaste');
+const pngBytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=','base64');
+await mobile.route('https://example.org/photo.png',r=>r.fulfill({body:pngBytes,contentType:'image/png',headers:{'Access-Control-Allow-Origin':'*'}}));
+await mobile.locator('#originalText').evaluate(el=>{
+ const data=new DataTransfer();
+ data.setData('text/html','<p>Before the picture.</p><figure><img src="https://example.org/photo.png"><figcaption>Original photo</figcaption></figure><p>After the picture.</p>');
+ el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}))
+});
+await mobile.check('#originalPermission');await mobile.click('#originalSave');
+await mobile.waitForSelector('.articleFigure img');
+await mobile.route('https://example.org/photo.png',r=>r.abort());
+await mobile.reload();
+await mobile.waitForSelector('.articleFigure img');
+assert.deepEqual(await mobile.locator('.articleParagraph,.articleFigure').evaluateAll(nodes=>nodes.map(n=>n.matches('figure')?'photo':n.textContent.trim())),['Before the picture.','photo','After the picture.']);
+assert.deepEqual(await mobile.locator('.articleFigure img').evaluate(async img=>{
+ await img.decode();if(!img.src.startsWith('blob:'))return [];
+ return Array.from(new Uint8Array(await (await fetch(img.src)).arrayBuffer()))
+}),Array.from(pngBytes));
+console.log('Image placement and byte-for-byte offline reload passed');
+await mobile.close();
 console.log('Article lookup, local save, reload, failed request and caching passed');
 await page.click('#libraryArticles');await page.click('#articlePdfStorage');assert.equal(await page.locator('#pdfCloudCheck').isVisible(),true);assert.equal(await page.locator('#realtimeSettings').getAttribute('open'),null);await page.click('#syncCenterClose');await page.click('#articleImportToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),false);await page.click('#originalReaderToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),true);
 await page.click('#originalDemo');await page.click('#originalSave');await page.waitForSelector('#articleReader:not([hidden])');await page.getByRole('button',{name:'Translate paragraph'}).first().click();

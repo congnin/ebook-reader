@@ -1,6 +1,6 @@
 const {chromium}=require('playwright-core');const fs=require('fs');const http=require('http');const assert=require('assert/strict');
 (async()=>{
-const server=http.createServer((req,res)=>{const p=req.url.split('?')[0];if(!/^\/(pdf\.html|data\/[\w.-]+\.mjs)$/.test(p)){res.writeHead(404).end();return}try{let s=fs.readFileSync('.'+p,'utf8');if(p==='/pdf.html'){const at=s.lastIndexOf('</script>');s=s.slice(0,at)+'\nwindow.__testReader={inbox:()=>aiInbox,notes:()=>notes,articlePdfReady:()=>!openingBook&&Object.values(readingHistory).some(h=>h.articlePdfDate),applyResults,openArticleNote};\n'+s.slice(at)}res.setHeader('Content-Type',p.endsWith('.html')?'text/html':'text/javascript');res.end(s)}catch{res.writeHead(404).end()}});
+const server=http.createServer((req,res)=>{const p=req.url.split('?')[0];if(!/^\/(pdf\.html|data\/[\w.-]+\.mjs)$/.test(p)){res.writeHead(404).end();return}try{let s=fs.readFileSync('.'+p,'utf8');if(p==='/pdf.html'){const at=s.lastIndexOf('</script>');s=s.slice(0,at)+'\nwindow.__testReader={checkPrivate:async()=>{githubToken="fixture";githubVerified=true;try{const a=structuredClone(articleActive);await publishOriginal(a);const rows=[];await pullOriginals(new Map([[privateDraftRoot+a.id+".json","fixture"]]),new Map(),rows,{});return rows[0]}finally{githubToken="";githubVerified=false}},inbox:()=>aiInbox,notes:()=>notes,articlePdfReady:()=>!openingBook&&Object.values(readingHistory).some(h=>h.articlePdfDate),applyResults,openArticleNote};\n'+s.slice(at)}res.setHeader('Content-Type',p.endsWith('.html')?'text/html':'text/javascript');res.end(s)}catch{res.writeHead(404).end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 try{
 const page=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});
@@ -54,20 +54,37 @@ const pngBytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lE
 await mobile.route('https://example.org/photo.png',r=>r.fulfill({body:pngBytes,contentType:'image/png',headers:{'Access-Control-Allow-Origin':'*'}}));
 await mobile.locator('#originalText').evaluate(el=>{
  const data=new DataTransfer();
- data.setData('text/html','<p>Before the picture.</p><figure><img src="https://example.org/photo.png"><figcaption>Original photo</figcaption></figure><p>After the picture.</p>');
+ data.setData('text/html','<h1>Title</h1><p><strong>Before</strong> <em>the</em> <a href="https://example.org/story">picture.</a></p><figure><img src="https://example.org/photo.png"><figcaption>Original photo</figcaption></figure><p>After the picture.</p>');
  el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}))
 });
+await mobile.waitForSelector('#originalText img[data-photo]');
+assert.equal(await mobile.innerText('#originalText h1'),'Title');
+assert.equal(await mobile.innerText('#originalText strong'),'Before');
 await mobile.check('#originalPermission');await mobile.click('#originalSave');
 await mobile.waitForSelector('.articleFigure img');
 await mobile.route('https://example.org/photo.png',r=>r.abort());
 await mobile.reload();
 await mobile.waitForSelector('.articleFigure img');
+assert.equal(await mobile.innerText('.articleParagraph strong'),'Before');
+assert.equal(await mobile.innerText('.articleParagraph em'),'the');
+assert.equal(await mobile.getAttribute('.articleParagraph a','href'),'https://example.org/story');
+assert.equal(await mobile.innerText('.articleHeading'),'Title');
 assert.deepEqual(await mobile.locator('.articleParagraph,.articleFigure').evaluateAll(nodes=>nodes.map(n=>n.matches('figure')?'photo':n.textContent.trim())),['Before the picture.','photo','After the picture.']);
 assert.deepEqual(await mobile.locator('.articleFigure img').evaluate(async img=>{
  await img.decode();if(!img.src.startsWith('blob:'))return [];
  return Array.from(new Uint8Array(await (await fetch(img.src)).arrayBuffer()))
 }),Array.from(pngBytes));
 console.log('Image placement and byte-for-byte offline reload passed');
+let transfer;
+await mobile.route('https://api.github.com/**',r=>{
+ if(r.request().method()==='PUT')transfer=r.request().postDataJSON().content;
+ return r.fulfill({json:{encoding:'base64',content:transfer},headers:{'Access-Control-Allow-Origin':'*'}})
+});
+const imported=await mobile.evaluate(()=>window.__testReader.checkPrivate());
+assert.equal(imported.blocks.find(b=>b.image).image.url,'https://example.org/photo.png');
+assert.equal(imported.blocks.some(b=>b.image&&'localBlob' in b.image),false);
+assert.equal(imported.blocks[1].runs[0].marks[0],'bold');
+console.log('Mock private sync round trip preserved formatting and URLs without file bytes');
 await mobile.close();
 console.log('Article lookup, local save, reload, failed request and caching passed');
 await page.click('#libraryArticles');await page.click('#articlePdfStorage');assert.equal(await page.locator('#pdfCloudCheck').isVisible(),true);assert.equal(await page.locator('#realtimeSettings').getAttribute('open'),null);await page.click('#syncCenterClose');await page.click('#articleImportToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),false);await page.click('#originalReaderToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),true);

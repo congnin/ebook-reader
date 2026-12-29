@@ -888,7 +888,7 @@ async function paintDictionary(){
   }
  };
  if(local)return render({label:'Offline dictionary',meaning:local});
- if(a?.language==='vi'||!/^[a-z]+(?:['-][a-z]+)*$/.test(word)||word.length>64)return;
+ if(activeNote||activeArticleDraft!==wordTapDraft||a?.language!=='en'||!/^[a-z]+(?:['-][a-z]+)*$/.test(word)||word.length>64)return;
  if(starterWords.has(word)){const [meaning,vi,example]=starterWords.get(word);return render({label:'English · Vietnamese',meaning,vi,example})}
  if(instantCache.has(word))return render(instantCache.get(word));
  el.hidden=false;el.textContent='Looking up word…';
@@ -2650,10 +2650,11 @@ function captureArticleSelection(sel){
  const context=el.textContent.slice(Math.max(0,start-160),Math.min(el.textContent.length,end+180));
  return {book:articleBook(articleActive.id),articleTitle:articleActive.title.en,phrase,context,anchor,noteKey:articleNoteKey(anchor,phrase),bounds:r.getBoundingClientRect()}
 }
-function openArticleNote(item,edit=false){
+function openArticleNote(item,edit=false,lookup=false){
  const key=noteKeyFor(item),n=notes[item.book]?.[key];
  hideNote();hideSelectionMenu(true);selectedContext=n?.context||item.context||'';rects=[];
- showNote(item.phrase,n,key,1,{...item,noteKey:key},edit)
+ const draft={...item,noteKey:key};wordTapDraft=lookup?draft:null;
+ showNote(item.phrase,n,key,1,draft,edit)
 }
 async function saveArticlePersonalNote(value,seq){
  const item=activeArticleDraft;if(!item)return;const {book,noteKey:key}=item,all=notes[book]||{},prior=all[key];
@@ -2753,7 +2754,7 @@ document.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('readerSettings').hidden=true;$('articleSettings').hidden=true;$('articleNoteActions').open=false}});
 // Single tap on an English article word opens a lookup without saving.
-let articleLookupTap=null;
+let articleLookupTap=null,wordTapDraft=null;
 $('articleBody').addEventListener('pointerdown',e=>{articleLookupTap=null;if(!e.isPrimary||e.button!==0||!e.target.closest('.articleSelectable[data-note-lang="en"]')||e.target.closest('a,button,mark')||$('panel').style.display==='block')return;articleLookupTap={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}},{passive:true});
 $('articleBody').addEventListener('pointercancel',()=>{articleLookupTap=null},{passive:true});
 $('articleBody').addEventListener('pointerup',e=>{
@@ -2768,7 +2769,7 @@ $('articleBody').addEventListener('pointerup',e=>{
   if(![...r.getClientRects()].some(b=>e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top-2&&e.clientY<=b.bottom+2))continue;
   const item=captureArticleSelection({getRangeAt:()=>r});if(!item)return;
   const source=articleActive;
-  setTimeout(()=>{if(source===articleActive&&el.isConnected&&window.getSelection()?.isCollapsed!==false&&!selectionDraft&&$('panel').style.display!=='block')openArticleNote(item)},80);
+  setTimeout(()=>{if(source===articleActive&&el.isConnected&&window.getSelection()?.isCollapsed!==false&&!selectionDraft&&$('panel').style.display!=='block')openArticleNote(item,false,true)},80);
   break
  }
 

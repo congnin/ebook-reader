@@ -551,18 +551,21 @@ try{
  await originalPage.click('#articleSettingsDone');
  await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');
  await originalPage.fill('#originalTitle','Photo persistence test');
+ await originalPage.fill('#originalURL','https://example.org/same-source-test');
  let slowImageFetches=0;await originalPage.route('https://example.org/slow-save-photo.png',async route=>{if(route.request().resourceType()==='fetch')slowImageFetches++;await new Promise(resolve=>setTimeout(resolve,6000));await route.abort().catch(()=>{})});
  await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Local save must not wait for a network photo.</p><p><img src="https://example.org/slow-save-photo.png" alt="Slow photo"></p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
  await originalPage.click('#originalSave');await originalPage.waitForSelector('#articleReader:not([hidden])',{timeout:3000});assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
  assert.equal(slowImageFetches,0,'Linked photos should be displayed by img elements, not fetched for offline caching');
- await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');await originalPage.fill('#originalTitle','Photo persistence test offline');
+ await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');await originalPage.fill('#originalTitle','Photo persistence test');await originalPage.fill('#originalURL','https://example.org/same-source-test');
 
- await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Article&nbsp;&nbsp;with <strong>a</strong> photo.</p><figure><img alt="Test photo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY1sAAAAASUVORK5CYII="><figcaption>A small image caption.</figcaption></figure><p>Final paragraph.</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
+ await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Article&nbsp;&nbsp;with <strong>a</strong> photo.</p><figure><img alt="Test photo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY1sAAAAASUVORK5CYII="><figcaption style="font-size:12px;text-align:center"><em>A small image caption.</em></figcaption></figure><p>Final paragraph.</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
  await originalPage.waitForFunction(()=>document.querySelector('#originalText img[data-photo]')?.naturalWidth>0);
  await originalPage.click('#originalSave');await originalPage.waitForSelector('#articleBody .articleFigure img:not([hidden])');assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
  assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').innerText(),'A small image caption.');
- assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').evaluate(el=>getComputedStyle(el).fontSize),'13px');
+ assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').evaluate(el=>getComputedStyle(el).fontSize),'12px');
+ assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').evaluate(el=>getComputedStyle(el).textAlign),'center');assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption em').count(),1);
  assert.equal(await originalPage.locator('#articleBody .articleFigure figcaption').count(),0);
+ assert.equal(await originalPage.locator('#articleBody .articleSource').first().getAttribute('href'),'https://example.org/same-source-test');
  assert.match(await originalPage.locator('#articleBody .articleParagraph').first().innerText(),/^Article with a photo\.$/);
  await originalPage.reload();await originalPage.waitForSelector('#articleBody .articleFigure img:not([hidden])');assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
  assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').count(),1);

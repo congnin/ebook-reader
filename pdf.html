@@ -84,12 +84,13 @@ body[data-reader-theme="dark"].reader-active{background:#161e28;color:#dce7f1}bo
 #articleBody h1{font-family:Georgia,'Noto Serif',serif;font-size:clamp(27px,5vw,39px);font-weight:700;line-height:1.22;letter-spacing:-.025em;overflow-wrap:break-word}
 #articleBody .articleParagraph,#articleBody .articleHeading,#articleBody .articleTranslation{font-family:Georgia,'Noto Serif',serif;text-align:left;letter-spacing:0;overflow-wrap:break-word}
 #articleScreen .articleRead p.articleParagraph{margin:0 0 .8em;white-space:pre-line}
-#articleScreen .articleRead .articlePhotoCaption,#articleBody .articleFigure figcaption{font:400 13px/1.45 system-ui,sans-serif;letter-spacing:0;text-align:left;white-space:normal;color:inherit;opacity:.8}
-#articleScreen .articleRead .articlePhotoCaption{margin:4px 0 16px}
+#articleScreen .articleRead p.articleParagraph.articlePhotoCaption,#articleBody .articleFigure figcaption{font:400 var(--caption-size,13px)/1.45 Georgia,'Noto Serif',serif;letter-spacing:0;text-align:left;white-space:pre-line;color:inherit;opacity:.85}
+#articleScreen .articleRead p.articleParagraph.articlePhotoCaption{margin:4px 0 16px}
+#articleBody .articleHeading[data-heading-level='1']{font-size:calc(var(--article-font,19px)*1.65)}#articleBody .articleHeading[data-heading-level='2']{font-size:calc(var(--article-font,19px)*1.35)}#articleBody .articleHeading[data-heading-level='3']{font-size:calc(var(--article-font,19px)*1.18)}#articleBody .articleHeading:is([data-heading-level='4'],[data-heading-level='5'],[data-heading-level='6']){font-size:var(--article-font,19px)}
 #articleBody .articleFigure.hasFollowingCaption{margin-bottom:4px}
 #articleScreen .articleRead .revealVI{font-size:11px;line-height:1.3;margin:-4px 0 12px;padding:3px 0}
 #originalText p,#originalText h1,#originalText h2,#originalText h3,#originalText li{white-space:pre-line}
-#originalText [data-reader-caption="1"]{font:400 13px/1.45 system-ui,sans-serif;color:#52667a;margin:4px 0 14px}
+#originalText [data-reader-caption="1"]{font:400 13px/1.45 Georgia,'Noto Serif',serif;color:#52667a;margin:4px 0 14px}
 
 #articleBody .articleFigure{margin:22px 0 24px}#articleBody .articleFigure img{background:transparent;border-radius:6px}
 #articleBody .articleInfo{margin:14px 0 22px}#articleBody .articleTextBlock{min-width:0}
@@ -316,7 +317,7 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
 <div id="articleNextStep" class="articleSteps" hidden><strong id="articleNextTitle">Your next step</strong><p id="articleNextText" class="articleIntro">Add an article or refresh your library.</p><div class="articleActions" id="articleNextActions" hidden><button id="articleCopyNext" class="articlePrimary" type="button">Copy instructions</button><button id="articleRefreshNext" type="button">↻ Refresh</button></div><p id="articleCopyStatus" class="articleStatus" role="status" aria-live="polite"></p></div>
 <details id="articleAdvanced" hidden><summary>Settings &amp; advanced</summary><div class="articleActions"><button id="articleFullSync" type="button">Full refresh (re-download)</button><button id="articleConnect" type="button">Connection settings</button></div><p class="articleIntro">Use full refresh only to repair an incomplete download. Your saved notes and local originals are kept.</p></details>
 <div id="articleStatus" class="articleStatus" role="status" aria-live="polite"></div><details class="newsSourceCard" id="newsSourcesPanel" hidden><summary>My News Sources</summary><div id="newsSourceList"></div><div class="articleActions"><button id="newsSourceAdd" type="button">＋ Add source</button></div><p class="articleIntro">Open sources directly, load a public RSS/Atom feed, or explicitly prepare an adapted reading.</p><div id="newsSourceStatus" role="status" class="articleStatus"></div></details><div id="directNewsList" hidden></div>
-<form id="originalReaderForm" class="articleForm" novalidate hidden><strong>Add article</strong><p class="articleStatus">Paste permitted article content below. Trim content lets you keep only the part you want.</p><label for="originalTitle">Title</label><input id="originalTitle" maxlength="500" placeholder="Optional · first line used by default"><label for="originalURL">Original link (optional)</label><input id="originalURL" type="url" placeholder="https://…" inputmode="url"><label for="originalText">Article content</label>
+<form id="originalReaderForm" class="articleForm" novalidate hidden><strong>Add article</strong><p class="articleStatus">Paste permitted article content below. Save & read directly, or trim if needed.</p><label for="originalTitle">Title</label><input id="originalTitle" maxlength="500" placeholder="Optional · first line used by default"><label for="originalURL">Original link (optional)</label><input id="originalURL" type="url" placeholder="https://…" inputmode="url"><label for="originalText">Article content</label>
 <div class="articleActions" id="trimActions"><button id="trimStart" type="button">Trim content</button><button id="pasteAddPhoto" type="button">＋ Photo</button><button id="trimUndo" type="button" hidden>Undo trim</button></div><div id="trimControls" hidden><p id="trimHint" role="status"></p><div class="articleActions"><button id="trimApply" type="button" disabled>Keep selection</button><button id="trimCancel" type="button">Cancel</button></div></div><div id="richBox">
 <div id="richTools" role="toolbar" aria-label="Formatting"></div>
 <div id="originalHost"></div></div>
@@ -2453,10 +2454,11 @@ function renderArticleReader(){
  for(const [blockIndex,b] of a.blocks.entries()){if(['paragraph','heading','code'].includes(b.type)){const group=articleAdd(b.role==='provenance'?info:root,'section','articleTextBlock');group.dataset.blockId=b.id;if(b.type==='code'){const pre=articleAdd(group,'pre','articleCode');articleSelectable(pre,'code','',b.en,b.id,'en')}else{const lang=articleMode==='vi'&&articleText(b.vi)?'vi':'en';const richLine=articleSelectable(group,b.type==='heading'?'h2':'p',b.type==='heading'?'articleHeading':'articleParagraph',articleLanguage(b),b.id,lang);
  if(a.local_original&&lang==='en'){
   richLine.richBlock=b;
-  if(b.caption)richLine.classList.add('articlePhotoCaption');
+  if(b.caption){richLine.classList.add('articlePhotoCaption');if(Number.isFinite(b.captionSize)&&b.captionSize>=11&&b.captionSize<=18)richLine.style.setProperty('--caption-size',b.captionSize+'px')}
+  if(['left','center','right','justify'].includes(b.align))richLine.style.textAlign=b.align;
   if(b.bullet){richLine.classList.add('richItem');richLine.dataset.bullet=b.bullet}
   if(b.quote)richLine.classList.add('richQuote');
-  if(b.level===1)richLine.style.fontSize='1.65em'
+  if(b.type==='heading'&&Number.isInteger(b.level)&&b.level>=1&&b.level<=6){richLine.dataset.headingLevel=String(b.level)}
  }
  if(articleMode==='both'&&articleText(b.vi))articleSelectable(group,'p','articleTranslation',b.vi,b.id,'vi');
  if(a.local_original&&!b.caption&&b.type==='paragraph'&&!articleText(b.vi)&&articleText(b.en)&&b.en.length<=2000){
@@ -2475,9 +2477,10 @@ function renderArticleReader(){
   const zoom=()=>{if(img.hidden||!img.src)return;$('articleZoomImage').src=img.src;$('articleZoomImage').alt=img.alt;$('articleZoomCaption').textContent=articleCaption(i.caption);$('articleZoom').showModal()};img.onclick=zoom;img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zoom()}};
   const following=a.blocks[blockIndex+1],captionText=articleCaption(i.caption);
   // The caption paragraph already follows the photo; do not render the same caption twice.
-  if(!(a.local_original&&following?.caption&&(!captionText||captionText==='Article image'||captionText.replace(/\s+/g,' ').trim()===following.en.replace(/\s+/g,' ').trim())))articleAdd(fig,'figcaption','',captionText);
-  else fig.classList.add('hasFollowingCaption');
-  const credit=articleAdd(fig,'div','articleCredit',i.credit+' · '+(a.local_original?(raster(i.localBlob)?'Local image':'Original image link'):i.rights));if(i.source_url){credit.append(document.createTextNode(' · '));articleLink(credit,i.source_url,'Image source ↗','articleSource')}void loadArticleImage(a,i,img,placeholder,token)}
+  if(a.local_original&&following?.caption)fig.classList.add('hasFollowingCaption');
+  // Pasted captions already exist as selectable blocks; alt text is not a visible caption.
+  if(i.showCaption!==false&&!(a.local_original&&following?.caption&&(!captionText||captionText==='Article image'||captionText.replace(/\s+/g,' ').trim()===following.en.replace(/\s+/g,' ').trim())))articleAdd(fig,'figcaption','',captionText);
+  const credit=articleAdd(a.local_original?info:fig,'div','articleCredit',i.credit+' · '+(a.local_original?(raster(i.localBlob)?'Local image':'Original image link'):i.rights));if(i.source_url){credit.append(document.createTextNode(' · '));articleLink(credit,i.source_url,'Image source ↗','articleSource')}void loadArticleImage(a,i,img,placeholder,token)}
  }
  if(a.practice){const btn=articleAdd(root,'button','reviewReading','Practice these expressions');btn.type='button';btn.onclick=()=>void openReview(false,a.id)}
  drawArticleMarks()
@@ -2543,7 +2546,7 @@ function pasteRich(html,files,diagnostic=null){
  // Only remove unsafe/non-content markup; do not discard a photo because of its wrapper.
  root.querySelectorAll('script,style,iframe,noscript,button,form,svg,object,template,[hidden]').forEach(n=>n.remove());
  // Keep semantic image captions as small, selectable paragraphs instead of normal body text.
- const captionSelector='figcaption,[itemprop="caption"],p.Image,p.image-caption,p.img-caption,p.caption,.photo-caption,.image_caption,.image-caption,.img-caption,.figcaption,.caption-text,.photo_caption';
+ const captionSelector='figcaption,[itemprop="caption"],p.Image,p.image-caption,p.img-caption,p.caption,.photo-caption,.image_caption,.image-caption,.img-caption,.figcaption,.caption-text,.photo_caption,.image-description,.photo-description,td.image-caption,.wp-caption-text';
  const captionNodes=new Set([...root.querySelectorAll(captionSelector)].filter(e=>!e.querySelector('img')&&e.textContent.trim()));
  function nearbyCaption(el){
   const fig=el?.closest('figure');
@@ -2566,7 +2569,7 @@ function pasteRich(html,files,diagnostic=null){
    try{localBlob=new Blob([Uint8Array.from(atob(raw.split(',')[1]),c=>c.charCodeAt(0))],{type:raw.slice(5,raw.indexOf(';'))})}catch{}
   }
   const caption=nearbyCaption(el)||el?.alt||'Article image';
-  const node=photoNode({url,caption:{en:caption.slice(0,1000)},credit:url?new URL(url).hostname:'Clipboard',rights:'Personal reading',localBlob});
+  const node=photoNode({url,caption:{en:caption.slice(0,1000)},credit:url?new URL(url).hostname:'Clipboard',rights:'Personal reading',showCaption:false,localBlob});
   if(!node){missing++;el?.remove();return}accepted++;
   const img=root.ownerDocument.createElement('img');img.referrerPolicy='no-referrer';img.alt=caption;img.setAttribute('data-photo',node.attrs.src);img.src=node.attrs.src;
   if(el)el.replaceWith(img);else root.append(img)
@@ -2578,15 +2581,28 @@ function pasteRich(html,files,diagnostic=null){
  // Convert only explicitly identified captions. Keep the text even if its image was unavailable.
  for(const el of captionNodes){
   if(!root.contains(el)||[...captionNodes].some(parent=>parent!==el&&parent.contains(el)))continue;
-  const p=root.ownerDocument.createElement('p');p.textContent=el.textContent;p.setAttribute('data-reader-caption','1');el.replaceWith(p)
+  // Retain inline caption formatting, rather than replacing it with plain text.
+  const p=root.ownerDocument.createElement('p');
+  const style=el.style;
+  if(style){p.style.fontWeight=style.fontWeight;p.style.fontStyle=style.fontStyle;p.style.textAlign=style.textAlign;p.style.fontSize=style.fontSize}
+  // A figcaption can contain block children; flatten those into inline content with explicit breaks.
+  for(const child of [...el.querySelectorAll('p,div')].reverse()){
+   const span=root.ownerDocument.createElement('span');span.style.cssText=child.style.cssText;span.append(...child.childNodes);
+   const br=root.ownerDocument.createElement('br');if(child.previousElementSibling?.matches('p,div'))child.before(br);child.replaceWith(span)
+  }
+  p.append(...el.childNodes);p.setAttribute('data-reader-caption','1');el.replaceWith(p)
  }
  for(const el of [...root.querySelectorAll('*')].reverse()){
   if(el.matches('img'))continue;
   const caption=el.getAttribute('data-reader-caption')==='1';
+  const align=el.matches('p,h1,h2,h3,h4,h5,h6')&&['left','center','right','justify'].includes(el.style?.textAlign)?el.style.textAlign:null;
+  const size=caption&&/^\d+(?:\.\d+)?px$/.test(el.style?.fontSize||'')?Math.max(11,Math.min(18,parseFloat(el.style.fontSize))):null;
   const href=el.matches('a')&&safeArticleURL(el.getAttribute('href'));
   const bold=el.style?.fontWeight==='bold'||Number(el.style?.fontWeight)>=600,italic=el.style?.fontStyle==='italic';
   for(const a of [...el.attributes])el.removeAttribute(a.name);
   if(caption)el.setAttribute('data-reader-caption','1');
+  if(align)el.setAttribute('data-reader-align',align);
+  if(size)el.setAttribute('data-reader-caption-size',String(size));
   if(href)el.setAttribute('href',href);
   if(bold)el.style.fontWeight='bold';if(italic)el.style.fontStyle='italic';
   if(!el.matches('p,div,section,article,figure,h1,h2,h3,h4,h5,h6,li,ul,ol,blockquote,br,strong,b,i,em,span,a,pre,code,u,s'))el.replaceWith(...el.childNodes)
@@ -2597,7 +2613,11 @@ function pasteRich(html,files,diagnostic=null){
  originalStatus(missing?missing+' image(s) unavailable. Paste separately.':'');
  if(diagnostic){diagnostic.processed=true;diagnostic.accepted=accepted;diagnostic.unavailable=missing;showPasteDiagnostic();requestAnimationFrame(showPasteDiagnostic)}
 }
-const ReaderStarterKit=StarterKit.extend({addGlobalAttributes(){return [{types:['paragraph','heading'],attributes:{readerCaption:{default:false,parseHTML:el=>el.getAttribute('data-reader-caption')==='1',renderHTML:attrs=>attrs.readerCaption?{'data-reader-caption':'1'}:{}}}}]}});
+const ReaderStarterKit=StarterKit.extend({addGlobalAttributes(){return [{types:['paragraph','heading'],attributes:{
+ readerCaption:{default:false,parseHTML:el=>el.getAttribute('data-reader-caption')==='1',renderHTML:attrs=>attrs.readerCaption?{'data-reader-caption':'1'}:{}},
+ readerAlign:{default:null,parseHTML:el=>['left','center','right','justify'].includes(el.getAttribute('data-reader-align'))?el.getAttribute('data-reader-align'):null,renderHTML:attrs=>attrs.readerAlign?{'data-reader-align':attrs.readerAlign,style:'text-align:'+attrs.readerAlign}:{}},
+ readerCaptionSize:{default:null,parseHTML:el=>{const n=Number(el.getAttribute('data-reader-caption-size'));return n>=11&&n<=18?n:null},renderHTML:attrs=>attrs.readerCaptionSize?{'data-reader-caption-size':attrs.readerCaptionSize,style:'font-size:'+attrs.readerCaptionSize+'px'}:{}}
+ }}]}});
 const editor=new Editor({element:$('originalHost'),extensions:[ReaderStarterKit.configure({link:{openOnClick:false,autolink:false,linkOnPaste:false},horizontalRule:false}),photoType],
  editorProps:{attributes:{id:'originalText',role:'textbox','aria-label':'Article content','aria-multiline':'true'},
  handleDrop:()=>true,
@@ -2622,7 +2642,7 @@ function trimBlocks(){const blocks=[];editor.state.doc.forEach((node,offset,inde
 function paintTrim(){
  const a=trimFirst==null?-1:Math.min(trimFirst,trimLast??trimFirst),b=trimFirst==null?-1:Math.max(trimFirst,trimLast??trimFirst);
  for(const block of trimBlocks()){const el=block.dom;if(el?.nodeType!==1)continue;el.classList.toggle('trimKeep',trimActive&&a>=0&&block.index>=a&&block.index<=b);el.classList.toggle('trimOutside',trimActive&&trimLast!=null&&(block.index<a||block.index>b))}
- $('trimHint').textContent=trimFirst==null?'1. Tap the first block to keep.':trimLast==null?'2. Scroll and tap the last block (tap the same block to keep just one).':'Selected range · tap Keep selection or tap another last block.';
+ $('trimHint').textContent=trimFirst==null?'1. Tap the first block to keep.':trimLast==null?'2. Scroll and tap the last block (tap the same block to keep just one).':'Selected range · Keep selection trims; Save & read keeps all current content.';
  $('trimApply').disabled=trimLast==null;
 }
 function stopTrim(){
@@ -2633,7 +2653,7 @@ function stopTrim(){
 $('trimStart').onclick=()=>{
  if(originalBusy||trimActive)return;
  if(trimBlocks().length<2){originalStatus('Only one content block. Nothing to trim.');return}
- $('originalText').blur();trimActive=true;trimFirst=trimLast=null;editor.setEditable(false,false);$('originalText').classList.add('trimMode');$('trimActions').hidden=true;$('trimControls').hidden=false;$('originalSave').disabled=true;paintTrim()
+ $('originalText').blur();trimActive=true;trimFirst=trimLast=null;editor.setEditable(false,false);$('originalText').classList.add('trimMode');$('trimActions').hidden=true;$('trimControls').hidden=false;$('originalSave').disabled=false;paintTrim()
 };
 $('originalText').addEventListener('click',e=>{
  if(!trimActive)return;e.preventDefault();e.stopPropagation();
@@ -2693,7 +2713,7 @@ function pastedBlocks(){
   if(node.type==='image'){addImage(node);return}
   if(['paragraph','heading','codeBlock'].includes(node.type)){
    let en='',runs=[];
-   function flush(){if(en.trim())add({type:node.type==='heading'?'heading':'paragraph',en,runs,level:node.attrs?.level,...(node.attrs?.readerCaption?{caption:true}:{}),...layout});en='';runs=[]}
+   function flush(){if(en.trim())add({type:node.type==='heading'?'heading':node.type==='codeBlock'?'code':'paragraph',en,runs,level:node.attrs?.level,...(node.attrs?.readerCaption?{caption:true}:{}),...(node.attrs?.readerAlign?{align:node.attrs.readerAlign}:{}),...(node.attrs?.readerCaptionSize?{captionSize:node.attrs.readerCaptionSize}:{}),...layout});en='';runs=[]}
    for(const child of node.content||[]){
     if(child.type==='image'){flush();addImage(child);continue}
     const start=en.length;en+=child.type==='hardBreak'?'\n':(child.text||'');
@@ -2818,7 +2838,8 @@ $('originalReaderForm').onsubmit=saveOriginal;
 async function saveOriginal(e){
  e?.preventDefault();
  if(originalBusy){toast('Saving or loading an article…');return}
- if(trimActive){toast('Finish or cancel Trim content first.');return}
+ // Trim is optional; only Keep selection commits a trim.
+ if(trimActive)stopTrim();
  if(articleChanging||articleCatalogCommit){originalStatus('The library is being updated. Your draft is safe. Tap Save & read again.');toast('Library update in progress');return}
  const raw=$('originalURL').value.trim(),url=raw?safeArticleURL(raw):null;if(raw&&!url){originalStatus('Enter a valid HTTPS source URL.');toast('Check Original link');$('originalURL').focus();return}
  let completeSave;localOriginalSave=new Promise(resolve=>{completeSave=resolve});localArticleRevision++;
@@ -2828,8 +2849,13 @@ async function saveOriginal(e){
   const text=$('originalText').value,title=$('originalTitle').value.trim()||text.trim().split('\n')[0].slice(0,80),author=$('originalAuthor').value.trim(),extracted=originalExtracted&&originalExtracted.requested===url&&originalExtracted.text===text?originalExtracted:null;
   const sourceURL=extracted?.url||url,key=canonicalArticleURL(sourceURL);
   const draftBlocks=pastedBlocks(text);
-  const blocks=extracted&&!draftBlocks.some(b=>b.type==='image')?extracted.blocks:draftBlocks,existing=articleRows.find(a=>a.local_original&&(key?canonicalArticleURL(a.source?.url)===key:a.title.en===title.trim()&&!blocks.some(b=>b.type==='image')&&JSON.stringify(a.blocks)===JSON.stringify(blocks)));
-  if(existing&&blocks.filter(b=>b.type==='image').length>existing.blocks.filter(b=>b.type==='image').length){originalStatus('This URL already has a copy with fewer photos. Your new draft is kept. To preserve both copies and the existing notes, clear Original link before saving a separate copy.');return}
+  const blocks=extracted&&!draftBlocks.some(b=>b.type==='image')?extracted.blocks:draftBlocks;
+  // URL identifies the source, not the content revision. Never silently open an older,
+  // different copy or discard its notes. File photos are not assumed identical by metadata.
+  const comparable=items=>JSON.stringify(items.map(({id,image,...block})=>image?{type:'image',url:image.url||null,caption:image.caption,credit:image.credit,rights:image.rights,source_url:image.source_url||null,showCaption:image.showCaption!==false}:block));
+  const sameSource=a=>a.local_original&&articleVisibility(a)==='active'&&(key?canonicalArticleURL(a.source?.url)===key:!a.source?.url&&a.title.en===title.trim());
+  const existing=articleRows.find(a=>sameSource(a)&&a.title.en===title.trim()&&!blocks.some(b=>b.image?.localBlob&&!b.image.url)&&!a.blocks.some(b=>b.image?.localBlob&&!b.image.url)&&comparable(a.blocks)===comparable(blocks));
+  const newRevision=!existing&&articleRows.some(sameSource);
   if(existing){if(existing.blocks.some(b=>b.type==='image')&&!articlePrefs.images){articlePrefs.images=true;try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}}originalStatus('Original already in Library. Opening existing copy to preserve notes.');$('originalReaderForm').hidden=true;setArticleOptions(false);openArticle(existing);return true}
   const a=makeLocalOriginal({id:'local-original-'+uid(),title,url:sourceURL,author,published:extracted?.published,category:$('originalCategory').value,blocks,date:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())});
   validateArticle(a,{id:a.id,category:a.category,kind:a.kind});let share=$('shareOriginal').checked,syncFailure='';
@@ -2837,7 +2863,7 @@ async function saveOriginal(e){
   if(share&&blocks.some(b=>b.image&&!pasteSource(b.image.url))){share=false;syncFailure='Saved on this device only. A pasted image has no public link.'}
   // Commit local text, image references and clipboard blobs before any network request.
   const next=[...articleRows,a],meta=Object.assign(Object.create(null),articleSyncMeta,{[a.id]:{addedAt:Date.now(),updatedAt:0}});
-  await articleCacheWrite({schema_version:1,articles:next,syncMeta:meta});articleRows=next;articleSyncMeta=meta;saved=a;shareAfterSave=share;originalStatus('Saved locally · no processing request');$('originalReaderForm').hidden=true;setArticleOptions(false);originalExtracted=null;$('originalReaderForm').reset();const pictures=blocks.filter(b=>b.type==='image');if(pictures.length&&!articlePrefs.images){articlePrefs.images=true;try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}}openArticle(a);toast(syncFailure||(share?'Saved locally · sync follows':'Saved locally'));return true;
+  await articleCacheWrite({schema_version:1,articles:next,syncMeta:meta});articleRows=next;articleSyncMeta=meta;saved=a;shareAfterSave=share;originalStatus('Saved locally · no processing request');$('originalReaderForm').hidden=true;setArticleOptions(false);originalExtracted=null;$('originalReaderForm').reset();const pictures=blocks.filter(b=>b.type==='image');if(pictures.length&&!articlePrefs.images){articlePrefs.images=true;try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}}openArticle(a);toast(syncFailure||(newRevision?'New copy saved · original link and older notes kept':share?'Saved locally · sync follows':'Saved locally'));return true;
  }catch(e){originalStatus('Save failed: '+e.message);toast('Save failed: '+e.message)}
  finally{
   originalSetBusy(false);$('originalSave').textContent='Save & read';localOriginalSave=null;completeSave();
@@ -2852,7 +2878,7 @@ async function quickReadArticle(raw){
  const url=safeArticleURL(raw.trim());if(!url){$('articleQuickStatus').textContent='Enter a valid HTTPS article link.';return}
  $('articleQuickURL').value=url;$('articleQuickFallback').hidden=true;
  // Reuse the exact saved original and its annotation IDs; never replace with a fresh extraction.
- const existing=articleRows.find(a=>a.local_original&&canonicalArticleURL(a.source?.url)===canonicalArticleURL(url));
+ const existing=[...articleRows].reverse().find(a=>a.local_original&&articleVisibility(a)==='active'&&canonicalArticleURL(a.source?.url)===canonicalArticleURL(url));
  if(existing){openArticle(existing);return}
  const allowed=confirm('Import only if the publisher permits copying this article text and displaying its source images for personal reading.\n\nOK: Import permitted original.\nCancel: Open the official website instead.');
  if(!allowed){window.open(url,'_blank','noopener,noreferrer');return}

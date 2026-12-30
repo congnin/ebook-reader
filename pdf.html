@@ -237,7 +237,7 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
 #articleCatalog .articleQuickForm input{font-size:16px}
 #articleCatalog #quickPaste{background:#e1f2ee;color:#125e50;font-weight:650;border:0;min-height:44px}
 @media(max-width:600px){#panel{max-height:72dvh}#panel footer.noteActions{position:sticky;bottom:0;background:white;padding:8px 0;margin-top:6px}#articleScreen .articleRead{padding:16px;border:0}#articleBody .articleParagraph{margin:16px 0}}
-#richBox{border:1px solid #9aabba;border-radius:12px;min-width:0;overflow:hidden}#richBox:focus-within{border-color:#3975a7}#richTools{display:none;overflow-x:auto;gap:3px;padding:5px;background:#edf3f8}#richBox:focus-within #richTools{display:flex}#richTools button{flex:none;min-width:38px;min-height:39px;background:white;color:#244160;padding:5px;border:0;border-radius:6px}#richTools button[aria-pressed=true]{background:#244160;color:white}#originalText{padding:12px;outline:none;min-height:180px;max-height:52dvh;overflow:auto;overflow-wrap:anywhere;font:17px/1.55 Georgia,serif;user-select:text;-webkit-user-select:text}#originalText p{margin:0 0 .75em}#originalText img[data-photo]{display:block;max-width:100%;max-height:38dvh;margin:10px auto;object-fit:contain}#originalText img.ProseMirror-selectednode{outline:3px solid #468abe}#originalText p:only-child:has(>br:only-child):before{content:"Paste an article here…";color:#8393a4;float:left;height:0;pointer-events:none}#originalText blockquote,.richQuote{border-left:3px solid #97afc3;padding-left:1em}.richItem:before{content:attr(data-bullet);margin-right:.5em}.articleSelectable a{color:inherit;text-decoration:underline}#originalText ul{list-style:disc}#originalText ol{list-style:decimal}#originalText img.ProseMirror-separator{display:inline!important;width:0!important;margin:0!important}#originalText h1,#originalText h2{line-height:1.2}#originalText [data-photo]{border-radius:6px}#originalText a{color:#2873b9}#originalText p,#originalText li{overflow-wrap:anywhere}
+[hidden]{display:none!important}#trimControls{padding:8px;border-radius:8px;background:#e1f2ee}#trimHint{margin:0 0 6px}#originalText.trimMode{user-select:none;-webkit-user-select:none;cursor:pointer}#originalText.trimMode>*{outline:1px dashed #b7c8d6;outline-offset:2px;border-radius:4px}#originalText.trimMode>.trimKeep{background:#d8efe2;outline:2px solid #318460}#originalText.trimMode>.trimOutside{opacity:.45}#originalText.trimMode a{pointer-events:none}#richBox{border:1px solid #9aabba;border-radius:12px;min-width:0;overflow:hidden}#richBox:focus-within{border-color:#3975a7}#richTools{display:none;overflow-x:auto;gap:3px;padding:5px;background:#edf3f8}#richBox:focus-within #richTools{display:flex}#richTools button{flex:none;min-width:38px;min-height:39px;background:white;color:#244160;padding:5px;border:0;border-radius:6px}#richTools button[aria-pressed=true]{background:#244160;color:white}#originalText{padding:12px;outline:none;min-height:180px;max-height:52dvh;overflow:auto;overflow-wrap:anywhere;font:17px/1.55 Georgia,serif;user-select:text;-webkit-user-select:text}#originalText p{margin:0 0 .75em}#originalText img[data-photo]{display:block;max-width:100%;max-height:38dvh;margin:10px auto;object-fit:contain}#originalText img.ProseMirror-selectednode{outline:3px solid #468abe}#originalText p:only-child:has(>br:only-child):before{content:"Paste an article here…";color:#8393a4;float:left;height:0;pointer-events:none}#originalText blockquote,.richQuote{border-left:3px solid #97afc3;padding-left:1em}.richItem:before{content:attr(data-bullet);margin-right:.5em}.articleSelectable a{color:inherit;text-decoration:underline}#originalText ul{list-style:disc}#originalText ol{list-style:decimal}#originalText img.ProseMirror-separator{display:inline!important;width:0!important;margin:0!important}#originalText h1,#originalText h2{line-height:1.2}#originalText [data-photo]{border-radius:6px}#originalText a{color:#2873b9}#originalText p,#originalText li{overflow-wrap:anywhere}
 .articleShelf.shelfItem{gap:3px;padding:0 5px;margin:6px 0}
 .articleShelf.shelfItem :is(.articleCard,.libraryArticleRow){align-items:center;gap:12px;padding:10px 5px}
 .articleShelf .feedCover{align-self:center;flex:0 0 112px;height:84px;aspect-ratio:auto}
@@ -298,8 +298,8 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
 <div id="articleNextStep" class="articleSteps" hidden><strong id="articleNextTitle">Your next step</strong><p id="articleNextText" class="articleIntro">Add an article or refresh your library.</p><div class="articleActions" id="articleNextActions" hidden><button id="articleCopyNext" class="articlePrimary" type="button">Copy instructions</button><button id="articleRefreshNext" type="button">↻ Refresh</button></div><p id="articleCopyStatus" class="articleStatus" role="status" aria-live="polite"></p></div>
 <details id="articleAdvanced" hidden><summary>Settings &amp; advanced</summary><div class="articleActions"><button id="articleFullSync" type="button">Full refresh (re-download)</button><button id="articleConnect" type="button">Connection settings</button></div><p class="articleIntro">Use full refresh only to repair an incomplete download. Your saved notes and local originals are kept.</p></details>
 <div id="articleStatus" class="articleStatus" role="status" aria-live="polite"></div><details class="newsSourceCard" id="newsSourcesPanel" hidden><summary>My News Sources</summary><div id="newsSourceList"></div><div class="articleActions"><button id="newsSourceAdd" type="button">＋ Add source</button></div><p class="articleIntro">Open sources directly, load a public RSS/Atom feed, or explicitly prepare an adapted reading.</p><div id="newsSourceStatus" role="status" class="articleStatus"></div></details><div id="directNewsList" hidden></div>
-<form id="originalReaderForm" class="articleForm" hidden><strong>Add article</strong><p class="articleStatus">Copy permitted text from the source and paste below. Smart Paste removes likely page clutter on this device.</p><label for="originalTitle">Title</label><input id="originalTitle" maxlength="500" placeholder="Optional · detected from pasted content"><label style="display:flex;gap:8px;align-items:center"><input id="smartPasteEnabled" type="checkbox" checked style="width:auto;flex:none"> Smart Paste · clean up page clutter</label><label for="originalText">Article content</label>
-<div id="richBox">
+<form id="originalReaderForm" class="articleForm" hidden><strong>Add article</strong><p class="articleStatus">Paste permitted article content below. Trim content lets you keep only the part you want.</p><label for="originalTitle">Title</label><input id="originalTitle" maxlength="500" placeholder="Optional · first line used by default"><label for="originalText">Article content</label>
+<div class="articleActions" id="trimActions"><button id="trimStart" type="button">Trim content</button><button id="trimUndo" type="button" hidden>Undo trim</button></div><div id="trimControls" hidden><p id="trimHint" role="status"></p><div class="articleActions"><button id="trimApply" type="button" disabled>Keep selection</button><button id="trimCancel" type="button">Cancel</button></div></div><div id="richBox">
 <div id="richTools" role="toolbar" aria-label="Formatting"></div>
 <div id="originalHost"></div></div>
 <input hidden id="addPhoto" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple>
@@ -384,7 +384,6 @@ import {contentWindow,pageText,originalRects,matchingRange} from './data/mobile-
 import {buildRecallIndex,recallMatches} from './data/smart-vocabulary.mjs?v=1';
 import {canonicalArticleURL,findDuplicateArticleRequest} from './data/article-dedupe.mjs?v=1';
 import {originalTextBlocks,extractOriginalHTML,makeLocalOriginal} from './data/original-reader.mjs?v=2';
-import {smartPasteHTML,pastedTitleFromText,cleanPasteTitle} from './data/smart-paste.mjs?v=2';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const $=id=>document.getElementById(id);
@@ -2501,16 +2500,14 @@ function photoNode(img){
  photos.set(src,img);
  return {type:'image',attrs:{src,photoId:src,alt:img.caption?.en||'Article image'}}
 }
-function pasteRich(html,files,sourceBase=''){
+function pasteRich(html,files){
  const t=document.createElement('template');t.innerHTML=html;
- const root=t.content,base=$('originalURL').value.trim()||sourceBase||root.querySelector('base[href]')?.getAttribute('href');
+ const root=t.content,base=$('originalURL').value.trim()||root.querySelector('base[href]')?.getAttribute('href');
  root.querySelectorAll('script,style,iframe,noscript,button,form,nav,footer,svg,object,template,[hidden],.ads,.advertisement,.social-share').forEach(n=>n.remove());
  const images=root.querySelectorAll('img');let missing=0;
  function picture(el,file){
-  const srcset=el?.getAttribute('data-srcset')||el?.getAttribute('srcset')||el?.closest('picture')?.querySelector('source[srcset]')?.getAttribute('srcset')||'';
-  const sources=[el?.getAttribute('data-original'),el?.getAttribute('data-src'),el?.getAttribute('data-lazy-src'),el?.getAttribute('src'),...srcset.split(',').map(v=>v.trim().split(/\s+/)[0])].filter(Boolean);
-  const raw=sources.find(v=>/^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(v))||'';
-  let url=sources.map(v=>pasteSource(v,base)).find(Boolean)||null,localBlob=raster(file)?file:null;
+  const raw=el?.getAttribute('data-original')||el?.getAttribute('data-src')||el?.getAttribute('src')||'';
+  let url=pasteSource(raw,base),localBlob=raster(file)?file:null;
   if(/^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(raw)&&raw.length<33500000){
    try{localBlob=new Blob([Uint8Array.from(atob(raw.split(',')[1]),c=>c.charCodeAt(0))],{type:raw.slice(5,raw.indexOf(';'))})}catch{}
   }
@@ -2532,8 +2529,6 @@ function pasteRich(html,files,sourceBase=''){
   if(bold)el.style.fontWeight='bold';if(italic)el.style.fontStyle='italic';
   if(!el.matches('p,div,section,article,figure,h1,h2,h3,h4,h5,h6,li,ul,ol,blockquote,br,strong,b,i,em,span,a,pre,code,u,s'))el.replaceWith(...el.childNodes)
  }
- // Rich editor images are inline nodes; wrap standalone images so schema parsing keeps them.
- for(const img of root.querySelectorAll('img[data-photo]'))if(!img.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote')){const p=root.ownerDocument.createElement('p');img.replaceWith(p);p.append(img)}
  if(t.innerHTML)editor.chain().focus().insertContent(t.innerHTML).run();
  originalStatus(missing?missing+' image(s) unavailable. Paste separately.':'')
 }
@@ -2544,13 +2539,52 @@ const editor=new Editor({element:$('originalHost'),extensions:[StarterKit.config
   const d=event.clipboardData;if(!d)return false;
   const html=d.getData('text/html'),files=Array.from(d.files).filter(raster);
   if(html.length>35000000){originalStatus('Paste a smaller selection.');return true}
-  if(!html&&!files.length){if($('smartPasteEnabled').checked&&!$('originalTitle').value.trim())$('originalTitle').value=pastedTitleFromText(d.getData('text/plain'));originalStatus('Plain text pasted. Page structure is unavailable; check for extra content.');return false}
-  if(html&&$('smartPasteEnabled').checked){const clean=smartPasteHTML(html);if(!$('originalTitle').value.trim())$('originalTitle').value=clean.title||pastedTitleFromText(d.getData('text/plain'));if(!$('originalURL').value.trim()&&pasteSource(clean.sourceURL))$('originalURL').value=pasteSource(clean.sourceURL);pasteRich(clean.html,files,clean.sourceURL);if(clean.changed)originalStatus(($('originalStatus').textContent?$('originalStatus').textContent+' · ':'')+'Smart Paste cleaned the page. Check the result; Undo and uncheck Smart Paste to retry.');return true}
+  if(!html&&!files.length){originalStatus('Text only. Paste a photo between paragraphs to add it.');return false}
   pasteRich(html,files);return true
  }},
- onUpdate(){originalExtracted=null;$('originalPermission').checked=false;updateTools()}
+ onUpdate(){originalExtracted=null;$('originalPermission').checked=false;updateTools();if(!trimWriting)clearTrimUndo()}
 });
 const controls=[];
+// Trim by top-level editor blocks, not by clipboard HTML or character ranges.
+// Keep the exact ProseMirror nodes (including image IDs, marks and nested lists).
+let trimFirst=null,trimLast=null,trimBackup=null,trimWriting=false,trimActive=false;
+function clearTrimUndo(){trimBackup=null;$('trimUndo').hidden=true}
+function trimBlocks(){const blocks=[];editor.state.doc.forEach((node,offset,index)=>blocks.push({index,offset,end:offset+node.nodeSize,dom:editor.view.nodeDOM(offset)}));return blocks}
+function paintTrim(){
+ const a=trimFirst==null?-1:Math.min(trimFirst,trimLast??trimFirst),b=trimFirst==null?-1:Math.max(trimFirst,trimLast??trimFirst);
+ for(const block of trimBlocks()){const el=block.dom;if(el?.nodeType!==1)continue;el.classList.toggle('trimKeep',trimActive&&a>=0&&block.index>=a&&block.index<=b);el.classList.toggle('trimOutside',trimActive&&trimLast!=null&&(block.index<a||block.index>b))}
+ $('trimHint').textContent=trimFirst==null?'1. Tap the first block to keep.':trimLast==null?'2. Scroll and tap the last block (tap the same block to keep just one).':'Selected range · tap Keep selection or tap another last block.';
+ $('trimApply').disabled=trimLast==null;
+}
+function stopTrim(){
+ if(!trimActive)return;trimActive=false;trimFirst=trimLast=null;
+ $('originalText').classList.remove('trimMode');paintTrim();$('trimControls').hidden=true;$('trimActions').hidden=false;editor.setEditable(!originalBusy,false);
+ $('originalSave').disabled=originalBusy;
+}
+$('trimStart').onclick=()=>{
+ if(originalBusy||trimActive)return;
+ if(trimBlocks().length<2){originalStatus('Only one content block. Nothing to trim.');return}
+ editor.commands.blur();trimActive=true;trimFirst=trimLast=null;editor.setEditable(false,false);$('originalText').classList.add('trimMode');$('trimActions').hidden=true;$('trimControls').hidden=false;$('originalSave').disabled=true;paintTrim()
+};
+$('originalText').addEventListener('click',e=>{
+ if(!trimActive)return;e.preventDefault();e.stopPropagation();
+ const block=trimBlocks().find(x=>x.dom?.nodeType===1&&x.dom.contains(e.target));
+ if(!block)return;if(trimFirst==null)trimFirst=block.index;else trimLast=block.index;paintTrim()
+},true);
+$('trimCancel').onclick=stopTrim;
+$('trimApply').onclick=()=>{
+ if(!trimActive||trimFirst==null||trimLast==null)return;
+ const blocks=trimBlocks(),a=Math.min(trimFirst,trimLast),b=Math.max(trimFirst,trimLast),start=blocks[a].offset,end=blocks[b].end;
+ const before=editor.getJSON(),content=editor.state.doc.content.cut(start,end);
+ stopTrim();trimWriting=true;
+ try{const ok=editor.commands.command(({tr,dispatch})=>{if(dispatch)tr.replaceWith(0,tr.doc.content.size,content);return true});if(!ok)throw Error('Could not trim content');trimBackup=before;$('trimUndo').hidden=false;originalStatus('Content trimmed. Photos and formatting inside the selection are unchanged.')}
+ catch(e){originalStatus(e.message)}finally{trimWriting=false}
+};
+$('trimUndo').onclick=()=>{
+ if(!trimBackup||originalBusy||trimActive)return;
+ const before=trimBackup;trimWriting=true;try{editor.commands.setContent(before);clearTrimUndo();originalStatus('Trim undone.')}finally{trimWriting=false}
+};
+
 function updateTools(){
  let n=0;editor.state.doc.descendants(node=>{if(node.type.name==='image')n++});
  $('pasteSummary').textContent=n?n+' image'+(n===1?'':'s')+' · select a photo to remove it':'';
@@ -2571,7 +2605,7 @@ for(const [label,title,action,type,attrs] of [
 }
 $('addPhoto').onchange=e=>{const files=Array.from(e.target.files).filter(raster);if(files.length)pasteRich('',files);else originalStatus('Choose an image up to 25 MB.');e.target.value=''};
 function setDraft(blocks){
- resetPhotos();
+ stopTrim();clearTrimUndo();resetPhotos();
  const content=blocks.map(b=>b.type==='image'?{type:'paragraph',content:[photoNode(b.image)].filter(Boolean)}:{type:b.type==='heading'?'heading':'paragraph',content:b.en?[{type:'text',text:b.en}]:[]});
  editor.commands.setContent({type:'doc',content:content.length?content:[{type:'paragraph'}]},{emitUpdate:false});
  const {doc,plugins}=editor.state;
@@ -2694,7 +2728,7 @@ async function keepPhotos(blocks,silent=false){
 }
 
 function originalStatus(message){$('originalStatus').textContent=message}
-function originalSetBusy(on){originalBusy=on;editor.setEditable(!on,false);$('shareOriginal').disabled=on;$('articleQuickRead').disabled=on;$('articleQuickURL').disabled=on;for(const id of ['originalLoad','originalSave','originalDemo','originalCancel','originalURL','originalTitle','originalAuthor','originalCategory','originalText','originalPermission'])$(id).disabled=on}
+function originalSetBusy(on){if(on)stopTrim();originalBusy=on;$('trimStart').disabled=on;$('trimUndo').disabled=on;editor.setEditable(!on,false);$('shareOriginal').disabled=on;$('articleQuickRead').disabled=on;$('articleQuickURL').disabled=on;for(const id of ['originalLoad','originalSave','originalDemo','originalCancel','originalURL','originalTitle','originalAuthor','originalCategory','originalText','originalPermission'])$(id).disabled=on}
 function originalPermission(){if(!$('originalPermission').checked){originalStatus('Confirm that this English text may be copied for personal reading first.');return false}return true}
 $('originalReaderToggle').onclick=()=>{if(originalBusy||githubBusy)return;if(articleEditingIssue){toast('Finish or cancel the current request edit first.');return}$('articleForm').hidden=true;$('originalReaderForm').hidden=false;$('originalDetails').open=true;$('originalURL').focus()};
 $('quickPaste').onclick=()=>{if(originalBusy||githubBusy||articleEditingIssue)return;setArticleOptions(false);$('articleForm').hidden=true;$('originalReaderForm').hidden=false;$('originalText').focus()};
@@ -2721,7 +2755,7 @@ async function saveOriginal(e){
  e?.preventDefault();if(articleChanging||originalBusy||githubBusy||!originalPermission())return;const raw=$('originalURL').value.trim(),url=raw?safeArticleURL(raw):null;if(raw&&!url){originalStatus('Enter a valid HTTPS source URL.');return}
  originalSetBusy(true);setGitHubBusy(true);try{
   await loadArticleCache();if(!articleCacheLoaded)throw Error('Existing article cache could not be read. No changes saved.');
-  const text=$('originalText').value,title=cleanPasteTitle($('originalTitle').value)||pastedTitleFromText(text),author=$('originalAuthor').value.trim(),extracted=originalExtracted&&originalExtracted.requested===url&&originalExtracted.text===text?originalExtracted:null;
+  const text=$('originalText').value,title=$('originalTitle').value.trim()||text.trim().split('\n')[0].slice(0,80),author=$('originalAuthor').value.trim(),extracted=originalExtracted&&originalExtracted.requested===url&&originalExtracted.text===text?originalExtracted:null;
   const sourceURL=extracted?.url||url,key=canonicalArticleURL(sourceURL);
   const blocks=extracted?.blocks||pastedBlocks(text),existing=articleRows.find(a=>a.local_original&&(key?canonicalArticleURL(a.source?.url)===key:a.title.en===title.trim()&&!blocks.some(b=>b.type==='image')&&JSON.stringify(a.blocks)===JSON.stringify(blocks)));
   if(existing&&blocks.some(b=>b.type==="image")&&!existing.blocks.some(b=>b.type==="image")){originalStatus("This URL already has a text copy. Clear the URL to save a separate illustrated copy and keep your notes.");return}

@@ -551,9 +551,14 @@ try{
  await originalPage.click('#articleSettingsDone');
  await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');
  await originalPage.fill('#originalTitle','Photo persistence test');
- await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Article with a photo.</p><p><img alt="Test photo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY1sAAAAASUVORK5CYII="></p><p>Final paragraph.</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
+ await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Article&nbsp;&nbsp;with <strong>a</strong> photo.</p><figure><img alt="Test photo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY1sAAAAASUVORK5CYII="><figcaption>A small image caption.</figcaption></figure><p>Final paragraph.</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
  await originalPage.waitForFunction(()=>document.querySelector('#originalText img[data-photo]')?.naturalWidth>0);
  await originalPage.click('#originalSave');await originalPage.waitForSelector('#articleBody .articleFigure img:not([hidden])');assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
+ assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').innerText(),'A small image caption.');
+ assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').evaluate(el=>getComputedStyle(el).fontSize),'13px');
+ assert.equal(await originalPage.locator('#articleBody .articleFigure figcaption').count(),0);
+ assert.match(await originalPage.locator('#articleBody .articleParagraph').first().innerText(),/^Article with a photo\.$/);
  await originalPage.reload();await originalPage.waitForSelector('#articleBody .articleFigure img:not([hidden])');assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
+ assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').count(),1);
  assert.equal(githubRequests,0);await originalPage.close();console.log('Original Reader: local save, reload, unchanged paragraphs and inert HTML extraction passed');
 }finally{await browser.close();server.close()}

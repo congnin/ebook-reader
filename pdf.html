@@ -384,7 +384,7 @@ import {contentWindow,pageText,originalRects,matchingRange} from './data/mobile-
 import {buildRecallIndex,recallMatches} from './data/smart-vocabulary.mjs?v=1';
 import {canonicalArticleURL,findDuplicateArticleRequest} from './data/article-dedupe.mjs?v=1';
 import {originalTextBlocks,extractOriginalHTML,makeLocalOriginal} from './data/original-reader.mjs?v=2';
-import {smartPasteHTML} from './data/smart-paste.mjs?v=1';
+import {smartPasteHTML,pastedTitleFromText,cleanPasteTitle} from './data/smart-paste.mjs?v=2';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const $=id=>document.getElementById(id);
@@ -2501,14 +2501,16 @@ function photoNode(img){
  photos.set(src,img);
  return {type:'image',attrs:{src,photoId:src,alt:img.caption?.en||'Article image'}}
 }
-function pasteRich(html,files){
+function pasteRich(html,files,sourceBase=''){
  const t=document.createElement('template');t.innerHTML=html;
- const root=t.content,base=$('originalURL').value.trim()||root.querySelector('base[href]')?.getAttribute('href');
+ const root=t.content,base=$('originalURL').value.trim()||sourceBase||root.querySelector('base[href]')?.getAttribute('href');
  root.querySelectorAll('script,style,iframe,noscript,button,form,nav,footer,svg,object,template,[hidden],.ads,.advertisement,.social-share').forEach(n=>n.remove());
  const images=root.querySelectorAll('img');let missing=0;
  function picture(el,file){
-  const raw=el?.getAttribute('data-original')||el?.getAttribute('data-src')||el?.getAttribute('src')||'';
-  let url=pasteSource(raw,base),localBlob=raster(file)?file:null;
+  const srcset=el?.getAttribute('data-srcset')||el?.getAttribute('srcset')||el?.closest('picture')?.querySelector('source[srcset]')?.getAttribute('srcset')||'';
+  const sources=[el?.getAttribute('data-original'),el?.getAttribute('data-src'),el?.getAttribute('data-lazy-src'),el?.getAttribute('src'),...srcset.split(',').map(v=>v.trim().split(/\s+/)[0])].filter(Boolean);
+  const raw=sources.find(v=>/^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(v))||'';
+  let url=sources.map(v=>pasteSource(v,base)).find(Boolean)||null,localBlob=raster(file)?file:null;
   if(/^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(raw)&&raw.length<33500000){
    try{localBlob=new Blob([Uint8Array.from(atob(raw.split(',')[1]),c=>c.charCodeAt(0))],{type:raw.slice(5,raw.indexOf(';'))})}catch{}
   }
@@ -2530,6 +2532,8 @@ function pasteRich(html,files){
   if(bold)el.style.fontWeight='bold';if(italic)el.style.fontStyle='italic';
   if(!el.matches('p,div,section,article,figure,h1,h2,h3,h4,h5,h6,li,ul,ol,blockquote,br,strong,b,i,em,span,a,pre,code,u,s'))el.replaceWith(...el.childNodes)
  }
+ // Rich editor images are inline nodes; wrap standalone images so schema parsing keeps them.
+ for(const img of root.querySelectorAll('img[data-photo]'))if(!img.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote')){const p=root.ownerDocument.createElement('p');img.replaceWith(p);p.append(img)}
  if(t.innerHTML)editor.chain().focus().insertContent(t.innerHTML).run();
  originalStatus(missing?missing+' image(s) unavailable. Paste separately.':'')
 }
@@ -2540,8 +2544,8 @@ const editor=new Editor({element:$('originalHost'),extensions:[StarterKit.config
   const d=event.clipboardData;if(!d)return false;
   const html=d.getData('text/html'),files=Array.from(d.files).filter(raster);
   if(html.length>35000000){originalStatus('Paste a smaller selection.');return true}
-  if(!html&&!files.length){originalStatus('Plain text pasted. Page structure is unavailable; check for extra content.');return false}
-  if(html&&$('smartPasteEnabled').checked){const clean=smartPasteHTML(html);if(clean.title&&!$('originalTitle').value.trim())$('originalTitle').value=clean.title.slice(0,500);pasteRich(clean.html,files);if(clean.changed)originalStatus(($('originalStatus').textContent?$('originalStatus').textContent+' · ':'')+'Smart Paste cleaned the page. Check the result; Undo and uncheck Smart Paste to retry.');return true}
+  if(!html&&!files.length){if($('smartPasteEnabled').checked&&!$('originalTitle').value.trim())$('originalTitle').value=pastedTitleFromText(d.getData('text/plain'));originalStatus('Plain text pasted. Page structure is unavailable; check for extra content.');return false}
+  if(html&&$('smartPasteEnabled').checked){const clean=smartPasteHTML(html);if(!$('originalTitle').value.trim())$('originalTitle').value=clean.title||pastedTitleFromText(d.getData('text/plain'));if(!$('originalURL').value.trim()&&pasteSource(clean.sourceURL))$('originalURL').value=pasteSource(clean.sourceURL);pasteRich(clean.html,files,clean.sourceURL);if(clean.changed)originalStatus(($('originalStatus').textContent?$('originalStatus').textContent+' · ':'')+'Smart Paste cleaned the page. Check the result; Undo and uncheck Smart Paste to retry.');return true}
   pasteRich(html,files);return true
  }},
  onUpdate(){originalExtracted=null;$('originalPermission').checked=false;updateTools()}
@@ -2717,7 +2721,7 @@ async function saveOriginal(e){
  e?.preventDefault();if(articleChanging||originalBusy||githubBusy||!originalPermission())return;const raw=$('originalURL').value.trim(),url=raw?safeArticleURL(raw):null;if(raw&&!url){originalStatus('Enter a valid HTTPS source URL.');return}
  originalSetBusy(true);setGitHubBusy(true);try{
   await loadArticleCache();if(!articleCacheLoaded)throw Error('Existing article cache could not be read. No changes saved.');
-  const text=$('originalText').value,title=$('originalTitle').value.trim()||text.trim().split('\n')[0].slice(0,80),author=$('originalAuthor').value.trim(),extracted=originalExtracted&&originalExtracted.requested===url&&originalExtracted.text===text?originalExtracted:null;
+  const text=$('originalText').value,title=cleanPasteTitle($('originalTitle').value)||pastedTitleFromText(text),author=$('originalAuthor').value.trim(),extracted=originalExtracted&&originalExtracted.requested===url&&originalExtracted.text===text?originalExtracted:null;
   const sourceURL=extracted?.url||url,key=canonicalArticleURL(sourceURL);
   const blocks=extracted?.blocks||pastedBlocks(text),existing=articleRows.find(a=>a.local_original&&(key?canonicalArticleURL(a.source?.url)===key:a.title.en===title.trim()&&!blocks.some(b=>b.type==='image')&&JSON.stringify(a.blocks)===JSON.stringify(blocks)));
   if(existing&&blocks.some(b=>b.type==="image")&&!existing.blocks.some(b=>b.type==="image")){originalStatus("This URL already has a text copy. Clear the URL to save a separate illustrated copy and keep your notes.");return}

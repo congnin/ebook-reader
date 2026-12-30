@@ -33,3 +33,12 @@ test("topic-specific local covers vary, invalid styles use category fallback",()
  assert.notEqual(categoryArt("technology","rocket"),categoryArt("technology","security"));
  assert.equal(categoryArt("technology","unrecognized"),categoryArt("technology"));
 });
+
+test("same-day saved articles use real save time rather than random IDs",()=>{
+ const early={id:"a",created_at:"2026-12-30"},late={id:"z",created_at:"2026-12-30"};
+ const a=Date.parse("2026-12-30T08:00:00+07:00"),b=Date.parse("2026-12-30T13:00:00+07:00");
+ assert.ok(comparePublication(early,late,a,b)>0);
+ assert.ok(comparePublication({...early,created_at:new Date(a).toISOString()},{...late,created_at:new Date(b).toISOString()})>0);
+ assert.ok(comparePublication({...late,source:{published_at:"2026-12-29"}},early,b,a)>0);
+ assert.ok(comparePublication(early,late,0,b)>0);
+});

@@ -13,12 +13,18 @@ function dateValue(v){
  if(s.length===10&&day(ms)!==s)return null;
  return ms;
 }
-export function publication(a){
+export function publication(a,addedAt=0){
  const published=dateValue(a?.source?.published_at),created=dateValue(a?.created_at);
- return {time:published??created??0,known:published!==null||created!==null,published:published!==null};
+ // Recover the actual save time for legacy date-only originals, but never
+ // substitute a download date for a known publication date.
+ const added=Number.isFinite(addedAt)&&addedAt>0?addedAt:null;
+ const saved=created===null?added:typeof a?.created_at==="string"&&a.created_at.trim().length===10&&added!==null&&day(added)===day(created)?added:created;
+ return {time:published??saved??0,known:published!==null||saved!==null,published:published!==null};
 }
-export function comparePublication(a,b){
- return publication(b).time-publication(a).time||String(a?.id??"").localeCompare(String(b?.id??""));
+export function comparePublication(a,b,addedA=0,addedB=0){
+ return publication(b,addedB).time-publication(a,addedA).time||
+ (dateValue(b?.created_at)??0)-(dateValue(a?.created_at)??0)||
+ addedB-addedA||String(a?.id??"").localeCompare(String(b?.id??""));
 }
 export function dateGroup(a,now=Date.now()){
  const p=publication(a);if(!p.known)return "Date unavailable";

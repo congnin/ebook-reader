@@ -550,6 +550,10 @@ try{
  // Full save/read/reload regression: a real image blob survives clearing the draft.
  await originalPage.click('#articleSettingsDone');
  await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');
+ await originalPage.fill('#originalURL','not-a-url');await originalPage.click('#originalSave');
+ await originalPage.waitForSelector('#toast[data-level="error"]:visible');
+ assert.match(await originalPage.innerText('#toast'),/valid HTTPS source URL/);assert.equal(await originalPage.isVisible('#originalReaderForm'),true);
+ await originalPage.fill('#originalURL','');
  await originalPage.fill('#originalTitle','Photo persistence test');
  await originalPage.fill('#originalURL','https://example.org/same-source-test');
  let slowImageFetches=0;await originalPage.route('https://example.org/slow-save-photo.png',async route=>{if(route.request().resourceType()==='fetch')slowImageFetches++;await new Promise(resolve=>setTimeout(resolve,6000));await route.abort().catch(()=>{})});

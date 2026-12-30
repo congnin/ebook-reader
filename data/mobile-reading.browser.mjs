@@ -573,5 +573,19 @@ try{
  assert.match(await originalPage.locator('#articleBody .articleParagraph').first().innerText(),/^Article with a photo\.$/);
  await originalPage.reload();await originalPage.waitForSelector('#articleBody .articleFigure img:not([hidden])');assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
  assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').count(),1);
+ await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');
+ assert.equal(await originalPage.isChecked('#originalAutoLoad'),false);
+ const autoURL='https://example.org/auto-load-experiment';
+ let autoRequests=0;
+ await originalPage.route(autoURL,route=>{autoRequests++;return route.fulfill({contentType:'text/html',headers:{'Access-Control-Allow-Origin':'*'},body:'<meta property="og:title" content="URL import test"><article><p>This is the original paragraph for the experimental URL loader, with enough text to validate the extracted article.</p><p>Second paragraph is also kept.</p></article>'})});
+ await originalPage.check('#originalAutoLoad');originalPage.once('dialog',dialog=>dialog.accept());
+ await originalPage.fill('#originalURL',autoURL);await originalPage.locator('#originalURL').press('Tab');
+ await originalPage.waitForFunction(()=>document.querySelector('#originalText').textContent.includes('Second paragraph is also kept.'));
+ assert.equal(autoRequests,1);assert.equal(await originalPage.inputValue('#originalTitle'),'URL import test');assert.equal(await originalPage.isVisible('#originalReaderForm'),true);
+ await originalPage.click('#originalSave');await originalPage.waitForSelector('#articleReader:not([hidden])');
+ await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');
+ await originalPage.fill('#originalURL',autoURL);await originalPage.locator('#originalURL').press('Tab');
+ await originalPage.waitForFunction(()=>document.querySelector('#toast').textContent.includes('already in your Library'));
+ assert.equal(autoRequests,1);
  assert.equal(githubRequests,0);await originalPage.close();console.log('Original Reader: local save, reload, unchanged paragraphs and inert HTML extraction passed');
 }finally{await browser.close();server.close()}

@@ -466,10 +466,13 @@ try{
  await originalPage.click('#libraryArticles');await originalPage.click('#articleImportToggle');await originalPage.click('#originalReaderToggle');await originalPage.click('#originalDemo');
  // Keep original rich paste and trim a range without changing the selected image.
  await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Discard before</p><h2>Keep title</h2><p>Keep paragraph</p><p><img src="https://example.org/trim-photo.png" alt="Keep image"></p><p>Discard after</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
+ await originalPage.waitForFunction(()=>document.querySelector('#pasteDiagnostic').textContent.includes('1 image tag(s)'));assert.match(await originalPage.innerText('#pasteDiagnostic'),/HTML: yes/);assert.match(await originalPage.innerText('#pasteDiagnostic'),/1 accepted/);
  await originalPage.click('#trimStart');await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).click();await originalPage.locator('#originalText img[data-photo]').click();await originalPage.click('#trimApply');
  assert.match(await originalPage.innerText('#originalText'),/Keep paragraph/);assert.doesNotMatch(await originalPage.innerText('#originalText'),/Discard before|Discard after/);assert.equal(await originalPage.locator('#originalText img[data-photo]').count(),1);
  await originalPage.click('#trimUndo');assert.match(await originalPage.innerText('#originalText'),/Discard after/);
- await originalPage.click('#originalDemo');
+ await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/plain','Clipboard text only');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
+ assert.match(await originalPage.innerText('#pasteDiagnostic'),/No images received from the browser/);
+ await originalPage.click('#originalDemo');assert.equal(await originalPage.isVisible('#pasteDiagnostic'),false);
 
  const text=(await originalPage.locator('#originalText p').allTextContents()).join('\n\n');
  await originalPage.click('#originalSave');

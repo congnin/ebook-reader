@@ -303,7 +303,7 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
 <div id="richTools" role="toolbar" aria-label="Formatting"></div>
 <div id="originalHost"></div></div>
 <input hidden id="addPhoto" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple>
-<div class="articleStatus" id="pasteSummary" role="status"></div><details id="originalDetails"><summary>Source &amp; options</summary><label for="originalURL">Source URL (optional for your own text)</label><input id="originalURL" type="url" placeholder="https://…">
+<div class="articleStatus" id="pasteSummary" role="status"></div><div id="pasteDiagnostic" class="articleStatus" role="status" aria-live="polite" hidden style="white-space:pre-line;background:#eef4f8;border-radius:8px;padding:8px"></div><details id="originalDetails"><summary>Source &amp; options</summary><label for="originalURL">Source URL (optional for your own text)</label><input id="originalURL" type="url" placeholder="https://…">
 <div class="articleActions"><button type="button" id="originalOpenSource">Open source ↗</button><button type="button" id="originalLoad">Load permitted URL</button><button type="button" id="originalDemo">Try demo</button></div>
 
 <label for="originalAuthor">Author / credit (if known)</label><input id="originalAuthor" maxlength="500">
@@ -2500,11 +2500,24 @@ function photoNode(img){
  photos.set(src,img);
  return {type:'image',attrs:{src,photoId:src,alt:img.caption?.en||'Article image'}}
 }
-function pasteRich(html,files){
+// Local-only counts: do not retain or transmit clipboard contents.
+let lastPasteDiagnostic=null;
+function showPasteDiagnostic(){
+ const el=$('pasteDiagnostic'),d=lastPasteDiagnostic;el.hidden=!d;if(!d){el.textContent='';return}
+ const imgs=[...$('originalText').querySelectorAll('img[data-photo]')];
+ const loaded=imgs.filter(i=>i.complete&&i.naturalWidth>0).length,failed=imgs.filter(i=>i.complete&&i.naturalWidth===0).length,pending=imgs.length-loaded-failed;
+ const lines=['Last paste · Text: '+(d.text?'yes':'no')+' · HTML: '+(d.html?'yes':'no'),'Clipboard: '+d.tags+' image tag(s), '+d.files+' image file(s)'+(d.unsupported?' ('+d.unsupported+' unsupported)':'')];
+ if(!d.tags&&!d.files)lines.push('No images received from the browser.');
+ else if(d.processed)lines.push('Import: '+d.accepted+' accepted, '+d.unavailable+' unavailable, '+d.filtered+' filtered.');
+ if(d.blocked)lines.push('Paste exceeded the size limit.');
+ lines.push('Editor photos: '+loaded+' loaded, '+failed+' failed'+(pending?', '+pending+' loading':'')+'.');
+ el.textContent=lines.join('\n')
+}
+function pasteRich(html,files,diagnostic=null){
  const t=document.createElement('template');t.innerHTML=html;
  const root=t.content,base=$('originalURL').value.trim()||root.querySelector('base[href]')?.getAttribute('href');
  root.querySelectorAll('script,style,iframe,noscript,button,form,nav,footer,svg,object,template,[hidden],.ads,.advertisement,.social-share').forEach(n=>n.remove());
- const images=root.querySelectorAll('img');let missing=0;
+ const images=root.querySelectorAll('img');let missing=0,accepted=0;if(diagnostic)diagnostic.filtered=Math.max(0,diagnostic.tags-images.length);
  function picture(el,file){
   const raw=el?.getAttribute('data-original')||el?.getAttribute('data-src')||el?.getAttribute('src')||'';
   let url=pasteSource(raw,base),localBlob=raster(file)?file:null;
@@ -2513,7 +2526,7 @@ function pasteRich(html,files){
   }
   const caption=el?.closest('figure')?.querySelector('figcaption')?.textContent.trim()||el?.alt||'Article image';
   const node=photoNode({url,caption:{en:caption.slice(0,1000)},credit:url?new URL(url).hostname:'Clipboard',rights:'Personal reading',localBlob});
-  if(!node){missing++;el?.remove();return}
+  if(!node){missing++;el?.remove();return}accepted++;
   const img=root.ownerDocument.createElement('img');img.referrerPolicy='no-referrer';img.alt=caption;img.setAttribute('data-photo',node.attrs.src);img.src=node.attrs.src;
   if(el)el.replaceWith(img);else root.append(img)
  }
@@ -2530,17 +2543,20 @@ function pasteRich(html,files){
   if(!el.matches('p,div,section,article,figure,h1,h2,h3,h4,h5,h6,li,ul,ol,blockquote,br,strong,b,i,em,span,a,pre,code,u,s'))el.replaceWith(...el.childNodes)
  }
  if(t.innerHTML)editor.chain().focus().insertContent(t.innerHTML).run();
- originalStatus(missing?missing+' image(s) unavailable. Paste separately.':'')
+ originalStatus(missing?missing+' image(s) unavailable. Paste separately.':'');
+ if(diagnostic){diagnostic.processed=true;diagnostic.accepted=accepted;diagnostic.unavailable=missing;showPasteDiagnostic();requestAnimationFrame(showPasteDiagnostic)}
 }
 const editor=new Editor({element:$('originalHost'),extensions:[StarterKit.configure({link:{openOnClick:false,autolink:false,linkOnPaste:false},horizontalRule:false}),photoType],
  editorProps:{attributes:{id:'originalText',role:'textbox','aria-label':'Article content','aria-multiline':'true'},
  handleDrop:()=>true,
  handlePaste(view,event){
   const d=event.clipboardData;if(!d)return false;
-  const html=d.getData('text/html'),files=Array.from(d.files).filter(raster);
-  if(html.length>35000000){originalStatus('Paste a smaller selection.');return true}
-  if(!html&&!files.length){originalStatus('Text only. Paste a photo between paragraphs to add it.');return false}
-  pasteRich(html,files);return true
+  const html=d.getData('text/html'),allFiles=Array.from(d.files),files=allFiles.filter(raster);
+  const diag=lastPasteDiagnostic={text:!!d.getData('text/plain'),html:!!html,tags:0,files:allFiles.filter(f=>f.type.startsWith('image/')).length,unsupported:allFiles.filter(f=>f.type.startsWith('image/')&&!raster(f)).length,accepted:0,unavailable:0,filtered:0};
+  if(html.length>35000000){diag.blocked=true;showPasteDiagnostic();originalStatus('Paste a smaller selection.');return true}
+  if(html){const t=document.createElement('template');t.innerHTML=html;diag.tags=t.content.querySelectorAll('img').length}
+  if(!html&&!files.length){showPasteDiagnostic();requestAnimationFrame(showPasteDiagnostic);originalStatus('Text only. Paste a photo between paragraphs to add it.');return false}
+  pasteRich(html,files,diag);return true
  }},
  onUpdate(){originalExtracted=null;$('originalPermission').checked=false;updateTools();if(!trimWriting)clearTrimUndo()}
 });
@@ -2588,9 +2604,12 @@ $('trimUndo').onclick=()=>{
 function updateTools(){
  let n=0;editor.state.doc.descendants(node=>{if(node.type.name==='image')n++});
  $('pasteSummary').textContent=n?n+' image'+(n===1?'':'s')+' · select a photo to remove it':'';
+ if(lastPasteDiagnostic)requestAnimationFrame(showPasteDiagnostic);
  for(const [button,type,attrs] of controls)if(type)button.setAttribute('aria-pressed',editor.isActive(type,attrs))
 }
 editor.on('selectionUpdate',updateTools);
+$('originalText').addEventListener('load',e=>{if(e.target.matches?.('img[data-photo]'))showPasteDiagnostic()},true);
+$('originalText').addEventListener('error',e=>{if(e.target.matches?.('img[data-photo]'))showPasteDiagnostic()},true);
 for(const [label,title,action,type,attrs] of [
  ['B','Bold',c=>c.toggleBold(),'bold'],['I','Italic',c=>c.toggleItalic(),'italic'],
  ...[1,2].map(level=>['H'+level,'Heading '+level,c=>c.toggleHeading({level}),'heading',{level}]),
@@ -2605,7 +2624,7 @@ for(const [label,title,action,type,attrs] of [
 }
 $('addPhoto').onchange=e=>{const files=Array.from(e.target.files).filter(raster);if(files.length)pasteRich('',files);else originalStatus('Choose an image up to 25 MB.');e.target.value=''};
 function setDraft(blocks){
- stopTrim();clearTrimUndo();resetPhotos();
+ stopTrim();clearTrimUndo();lastPasteDiagnostic=null;showPasteDiagnostic();resetPhotos();
  const content=blocks.map(b=>b.type==='image'?{type:'paragraph',content:[photoNode(b.image)].filter(Boolean)}:{type:b.type==='heading'?'heading':'paragraph',content:b.en?[{type:'text',text:b.en}]:[]});
  editor.commands.setContent({type:'doc',content:content.length?content:[{type:'paragraph'}]},{emitUpdate:false});
  const {doc,plugins}=editor.state;

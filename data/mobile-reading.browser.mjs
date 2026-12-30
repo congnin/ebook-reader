@@ -547,5 +547,13 @@ try{
  assert.equal(await originalPage.isVisible('.articleTranslation'),false);
  await originalPage.click('#articleSettingsBtn');await originalPage.selectOption('#articleLegacyLanguage','both');
  await originalPage.waitForSelector('.articleTranslation');
+ // Full save/read/reload regression: a real image blob survives clearing the draft.
+ await originalPage.click('#articleSettingsDone');
+ await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');
+ await originalPage.fill('#originalTitle','Photo persistence test');
+ await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Article with a photo.</p><p><img alt="Test photo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY1sAAAAASUVORK5CYII="></p><p>Final paragraph.</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
+ await originalPage.waitForFunction(()=>document.querySelector('#originalText img[data-photo]')?.naturalWidth>0);
+ await originalPage.click('#originalSave');await originalPage.waitForSelector('#articleBody .articleFigure img:not([hidden])');assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
+ await originalPage.reload();await originalPage.waitForSelector('#articleBody .articleFigure img:not([hidden])');assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
  assert.equal(githubRequests,0);await originalPage.close();console.log('Original Reader: local save, reload, unchanged paragraphs and inert HTML extraction passed');
 }finally{await browser.close();server.close()}

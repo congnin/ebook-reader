@@ -316,7 +316,7 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
 <div id="articleNextStep" class="articleSteps" hidden><strong id="articleNextTitle">Your next step</strong><p id="articleNextText" class="articleIntro">Add an article or refresh your library.</p><div class="articleActions" id="articleNextActions" hidden><button id="articleCopyNext" class="articlePrimary" type="button">Copy instructions</button><button id="articleRefreshNext" type="button">↻ Refresh</button></div><p id="articleCopyStatus" class="articleStatus" role="status" aria-live="polite"></p></div>
 <details id="articleAdvanced" hidden><summary>Settings &amp; advanced</summary><div class="articleActions"><button id="articleFullSync" type="button">Full refresh (re-download)</button><button id="articleConnect" type="button">Connection settings</button></div><p class="articleIntro">Use full refresh only to repair an incomplete download. Your saved notes and local originals are kept.</p></details>
 <div id="articleStatus" class="articleStatus" role="status" aria-live="polite"></div><details class="newsSourceCard" id="newsSourcesPanel" hidden><summary>My News Sources</summary><div id="newsSourceList"></div><div class="articleActions"><button id="newsSourceAdd" type="button">＋ Add source</button></div><p class="articleIntro">Open sources directly, load a public RSS/Atom feed, or explicitly prepare an adapted reading.</p><div id="newsSourceStatus" role="status" class="articleStatus"></div></details><div id="directNewsList" hidden></div>
-<form id="originalReaderForm" class="articleForm" hidden><strong>Add article</strong><p class="articleStatus">Paste permitted article content below. Trim content lets you keep only the part you want.</p><label for="originalTitle">Title</label><input id="originalTitle" maxlength="500" placeholder="Optional · first line used by default"><label for="originalURL">Original link (optional)</label><input id="originalURL" type="url" placeholder="https://…" inputmode="url"><label for="originalText">Article content</label>
+<form id="originalReaderForm" class="articleForm" novalidate hidden><strong>Add article</strong><p class="articleStatus">Paste permitted article content below. Trim content lets you keep only the part you want.</p><label for="originalTitle">Title</label><input id="originalTitle" maxlength="500" placeholder="Optional · first line used by default"><label for="originalURL">Original link (optional)</label><input id="originalURL" type="url" placeholder="https://…" inputmode="url"><label for="originalText">Article content</label>
 <div class="articleActions" id="trimActions"><button id="trimStart" type="button">Trim content</button><button id="pasteAddPhoto" type="button">＋ Photo</button><button id="trimUndo" type="button" hidden>Undo trim</button></div><div id="trimControls" hidden><p id="trimHint" role="status"></p><div class="articleActions"><button id="trimApply" type="button" disabled>Keep selection</button><button id="trimCancel" type="button">Cancel</button></div></div><div id="richBox">
 <div id="richTools" role="toolbar" aria-label="Formatting"></div>
 <div id="originalHost"></div></div>
@@ -2341,10 +2341,10 @@ function renderLibraryTrash(){
   }
  }
 }
-let articleChanging=false;
+let articleChanging=false,articleCatalogCommit=false,localArticleRevision=0,localOriginalSave=null;
 async function changeArticleVisibility(a,state,undo=false){
  try{
-  if(articleChanging||githubBusy||cloudRunning||originalBusy)throw Error('Sync or save in progress. Try again shortly.');
+  if(articleChanging||articleCatalogCommit||githubBusy||cloudRunning||originalBusy)throw Error('Sync or save in progress. Try again shortly.');
   if(!articleRows.includes(a)||articleVisibility(a)!==(state==='trash'?'active':'trash'))throw Error('Library changed. Check Trash.');
   if(state==='deleted'&&!confirm('Permanently remove “'+a.title.en+'” '+(a.local_original&&!a.sharedOriginal?'from this device? This is the only local copy.':'from your synced library? The source file stays in the repository.')+' You cannot undo this. Notes and review history will stay.'))return;
   articleChanging=true;
@@ -2633,7 +2633,7 @@ function stopTrim(){
 $('trimStart').onclick=()=>{
  if(originalBusy||trimActive)return;
  if(trimBlocks().length<2){originalStatus('Only one content block. Nothing to trim.');return}
- editor.commands.blur();trimActive=true;trimFirst=trimLast=null;editor.setEditable(false,false);$('originalText').classList.add('trimMode');$('trimActions').hidden=true;$('trimControls').hidden=false;$('originalSave').disabled=true;paintTrim()
+ $('originalText').blur();trimActive=true;trimFirst=trimLast=null;editor.setEditable(false,false);$('originalText').classList.add('trimMode');$('trimActions').hidden=true;$('trimControls').hidden=false;$('originalSave').disabled=true;paintTrim()
 };
 $('originalText').addEventListener('click',e=>{
  if(!trimActive)return;e.preventDefault();e.stopPropagation();
@@ -2706,21 +2706,34 @@ function pastedBlocks(){
  visit(editor.getJSON());if(editor.getText().length>200000)throw Error('Paste a shorter article.');let expected=0;editor.state.doc.descendants(node=>{if(node.type.name==='image')expected++});if(blocks.filter(b=>b.type==='image').length!==expected)throw Error('Photo count changed during save. Your draft has been kept.');return blocks
 }
 const privateDraftRoot='03-Resources/English/reader-originals/';
-async function syncSavedOriginal(a){
- if(articleChanging||originalBusy||githubBusy){toast('Sync in progress. Try again shortly.');return}
+async function syncSavedOriginal(a,quiet=false){
+ if(articleChanging||articleCatalogCommit||originalBusy||githubBusy){toast('Sync in progress. Try again shortly.');return}
  if(!articleRows.includes(a)||a.sharedOriginal||!a.local_original||articleVisibility(a)!=='active')return;
  if(!githubToken){articleConnect();return}
  if(a.blocks.some(b=>b.image&&!pasteSource(b.image.url))){alert('An image has no shareable source URL. This article is still on this device.');return}
- articleChanging=true;setGitHubBusy(true);
+ setGitHubBusy(true);
  try{
-  toast('Syncing text and image links…');
+  if(!quiet)toast('Syncing text and image links…');
   const copy={...a};
   await publishOriginal(copy);
-  const next=articleRows.map(x=>x===a?copy:x);
-  await articleCacheWrite({schema_version:1,articles:next,syncMeta:articleSyncMeta});
-  articleRows=next;renderArticleCatalog();renderLibraryArticles();toast('Synced to private library')
- }catch(e){alert('Could not confirm sync. Your local copy is safe. '+e.message)}
- finally{articleChanging=false;setGitHubBusy(false)}
+  if(localOriginalSave)await localOriginalSave;
+  if(!articleRows.includes(a))return;
+  articleCatalogCommit=true;
+  try{
+   const next=articleRows.map(x=>x===a?copy:x);
+   await articleCacheWrite({schema_version:1,articles:next,syncMeta:articleSyncMeta});
+   Object.assign(a,copy);articleRows=next.map(x=>x===copy?a:x);
+  }finally{articleCatalogCommit=false}
+  renderArticleCatalog();renderLibraryArticles();toast('Synced to private library')
+ }catch(e){if(quiet)toast('Saved locally · sync not confirmed. Retry from Library.');else alert('Could not confirm sync. Your local copy is safe. '+e.message)}
+ finally{setGitHubBusy(false)}
+}
+// A requested sync is independent of reading. Retry only while this open page is busy.
+function queueOriginalShare(a,deadline=Date.now()+30000){
+ if(!articleRows.includes(a)||a.sharedOriginal||articleVisibility(a)!=='active')return;
+ if(!githubToken){toast('Saved locally · connect to sync.');return}
+ if(originalBusy||articleChanging||articleCatalogCommit||githubBusy){if(Date.now()<deadline)setTimeout(()=>queueOriginalShare(a,deadline),1000);else toast('Saved locally · sync later from Library.');return}
+ void syncSavedOriginal(a,true)
 }
 async function publishOriginal(a){
  await ensureGitHub();
@@ -2752,9 +2765,9 @@ async function pullOriginals(revisions,old,next,meta){
  }return count
 }
 async function cacheSharedPictures(a){
- if(!a.sharedOriginal||!articlePrefs.images||!a.blocks.some(b=>b.image&&!b.image.localBlob)||a===cachingArticle)return;
+ if(!a.local_original||originalBusy||!articlePrefs.images||!a.blocks.some(b=>b.image&&!b.image.localBlob)||a===cachingArticle)return;
  cachingArticle=a;
- try{await keepPhotos(a.blocks,true);if(articleRows.includes(a)&&!articleChanging&&!originalBusy&&!githubBusy)await articleCacheWrite({schema_version:1,articles:articleRows,syncMeta:articleSyncMeta})}
+ try{await keepPhotos(a.blocks,true);if(localOriginalSave)await localOriginalSave;if(articleRows.includes(a)&&!articleChanging&&!articleCatalogCommit&&!originalBusy&&!githubBusy){articleCatalogCommit=true;try{await articleCacheWrite({schema_version:1,articles:articleRows,syncMeta:articleSyncMeta})}finally{articleCatalogCommit=false}}}
  catch{toast('Some photos could not be cached.')}finally{if(cachingArticle===a)cachingArticle=null}
 }
 let cachingArticle=null;
@@ -2809,8 +2822,8 @@ function restoreOriginalShare(){try{$('shareOriginal').checked=localStorage.getI
 restoreOriginalShare();
 $('shareOriginal').onchange=()=>{try{localStorage.setItem(ORIGINAL_SHARE_PREF,$('shareOriginal').checked?'on':'off')}catch{}};
 function originalPermission(){if($('originalPermission').checked)return true;return confirm('Import this full page only if you have permission to copy its text and display its images for personal reading.')} 
-$('originalReaderToggle').onclick=()=>{if(originalBusy||githubBusy)return;if(articleEditingIssue){toast('Finish or cancel the current request edit first.');return}$('articleForm').hidden=true;$('originalReaderForm').hidden=false;$('originalDetails').open=true;$('originalURL').focus()};
-$('quickPaste').onclick=()=>{if(originalBusy||githubBusy||articleEditingIssue)return;setArticleOptions(false);$('articleForm').hidden=true;$('originalReaderForm').hidden=false;$('originalText').focus()};
+$('originalReaderToggle').onclick=()=>{if(originalBusy){toast('An article is being saved or loaded.');return}if(articleEditingIssue){toast('Finish or cancel the current request edit first.');return}$('articleForm').hidden=true;$('originalReaderForm').hidden=false;$('originalDetails').open=true;$('originalURL').focus()};
+$('quickPaste').onclick=()=>{if(originalBusy){toast('An article is being saved or loaded.');return}if(articleEditingIssue){toast('Finish or cancel the request edit first.');return}setArticleOptions(false);$('articleForm').hidden=true;$('originalReaderForm').hidden=false;$('originalText').focus()};
 $('originalText').addEventListener('input',()=>{if(!$('originalTitle').value.trim())$('originalTitle').placeholder='Optional · first line used by default'});
 $('originalTitle').required=false;
 $('originalTitle').placeholder='Optional · first line used by default';
@@ -2831,8 +2844,14 @@ async function loadOriginal(){
 $('originalLoad').onclick=loadOriginal;
 $('originalReaderForm').onsubmit=saveOriginal;
 async function saveOriginal(e){
- e?.preventDefault();if(articleChanging||originalBusy||githubBusy||trimActive)return;const raw=$('originalURL').value.trim(),url=raw?safeArticleURL(raw):null;if(raw&&!url){originalStatus('Enter a valid HTTPS source URL.');return}
- originalSetBusy(true);setGitHubBusy(true);try{
+ e?.preventDefault();
+ if(originalBusy){toast('Saving or loading an article…');return}
+ if(trimActive){toast('Finish or cancel Trim content first.');return}
+ if(articleChanging||articleCatalogCommit){originalStatus('The library is being updated. Your draft is safe. Tap Save & read again.');toast('Library update in progress');return}
+ const raw=$('originalURL').value.trim(),url=raw?safeArticleURL(raw):null;if(raw&&!url){originalStatus('Enter a valid HTTPS source URL.');toast('Check Original link');$('originalURL').focus();return}
+ let completeSave;localOriginalSave=new Promise(resolve=>{completeSave=resolve});localArticleRevision++;
+ let saved=null,shareAfterSave=false;
+ originalSetBusy(true);$('originalSave').textContent='Saving…';originalStatus('Saving on this device…');try{
   await loadArticleCache();if(!articleCacheLoaded)throw Error('Existing article cache could not be read. No changes saved.');
   const text=$('originalText').value,title=$('originalTitle').value.trim()||text.trim().split('\n')[0].slice(0,80),author=$('originalAuthor').value.trim(),extracted=originalExtracted&&originalExtracted.requested===url&&originalExtracted.text===text?originalExtracted:null;
   const sourceURL=extracted?.url||url,key=canonicalArticleURL(sourceURL);
@@ -2844,12 +2863,14 @@ async function saveOriginal(e){
   validateArticle(a,{id:a.id,category:a.category,kind:a.kind});let share=$('shareOriginal').checked,syncFailure='';
   if(share&&!githubToken){share=false;syncFailure='Saved on this device only. Connect your private library to sync.'}
   if(share&&blocks.some(b=>b.image&&!pasteSource(b.image.url))){share=false;syncFailure='Saved on this device only. A pasted image has no public link.'}
-  await keepPhotos(blocks);
-  if(share){try{await publishOriginal(a)}catch(e){syncFailure='Saved on this device only. Sync failed: '+e.message}}
+  // Commit local text, image references and clipboard blobs before any network request.
   const next=[...articleRows,a],meta=Object.assign(Object.create(null),articleSyncMeta,{[a.id]:{addedAt:Date.now(),updatedAt:0}});
-  await articleCacheWrite({schema_version:1,articles:next,syncMeta:meta});articleRows=next;articleSyncMeta=meta;renderArticleCatalog();renderLibraryArticles();originalStatus('Saved locally · no processing request');$('originalReaderForm').hidden=true;setArticleOptions(false);originalExtracted=null;$('originalReaderForm').reset();const pictures=blocks.filter(b=>b.type==='image');if(pictures.length&&!articlePrefs.images){articlePrefs.images=true;try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}}openArticle(a);if(syncFailure)alert(syncFailure);if(pictures.length){const count=pictures.filter(b=>raster(b.image.localBlob)).length;toast(count+' / '+pictures.length+' images saved offline'+(count<pictures.length?' · Others need internet':''))}return true;
- }catch(e){originalStatus('Save failed: '+e.message)}
- finally{setGitHubBusy(false);originalSetBusy(false)}
+  await articleCacheWrite({schema_version:1,articles:next,syncMeta:meta});articleRows=next;articleSyncMeta=meta;saved=a;shareAfterSave=share;originalStatus('Saved locally · no processing request');$('originalReaderForm').hidden=true;setArticleOptions(false);originalExtracted=null;$('originalReaderForm').reset();const pictures=blocks.filter(b=>b.type==='image');if(pictures.length&&!articlePrefs.images){articlePrefs.images=true;try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}}openArticle(a);toast(syncFailure||(share?'Saved locally · sync follows':'Saved locally'));return true;
+ }catch(e){originalStatus('Save failed: '+e.message);toast('Save failed: '+e.message)}
+ finally{
+  originalSetBusy(false);$('originalSave').textContent='Save & read';localOriginalSave=null;completeSave();
+  if(saved){const a=saved;setTimeout(()=>{renderArticleCatalog();renderLibraryArticles();void cacheSharedPictures(a);if(shareAfterSave)queueOriginalShare(a)},0)}
+ }
 }
 function setArticleOptions(open){$('articleChoices').hidden=!open;$('articleAdvanced').hidden=!open;$('newsSourcesPanel').hidden=!open;$('articleImportToggle').setAttribute('aria-expanded',String(open));if(open)$('articlePending').hidden=false;else if(!$('articleNextActions').hidden||$('articleNextTitle').textContent==='Requests need attention')$('articlePending').hidden=false;else $('articlePending').hidden=true}
 function quickArticleFallback(url,message){$('articleQuickStatus').textContent=message;$('articleQuickSource').href=url;$('articleQuickFallback').hidden=false}
@@ -2919,9 +2940,9 @@ async function refreshArticlePending(){const root=$('articlePendingList'),found=
  button(extra,'View details',()=>void updateArticleIssue(issue,r,'view',detail));button(extra,'Cancel request',()=>void updateArticleIssue(issue,r,'cancel',detail))
  }
 }
-async function syncArticles(full=false,automatic=false){if(articleChanging||originalBusy||githubBusy)return false;
+async function syncArticles(full=false,automatic=false){if(articleChanging||articleCatalogCommit||originalBusy||githubBusy)return false;
  if(!githubToken){if(!automatic)articleConnect();return false}
- const credential=githubToken;setGitHubBusy(true);articleStatus('Checking for new readings…');
+ const credential=githubToken,localRevision=localArticleRevision;setGitHubBusy(true);articleStatus('Checking for new readings…');
  try{await loadArticleCache();if(!articleCacheLoaded)throw Error('Existing article cache could not be read.');await ensureGitHub();const indexFile=await ghRequest(articleEndpoint(ARTICLE_ROOT+'/index.json'),{allow404:true});if(!indexFile)throw Error('Article index not found in second-brain');const index=validateArticleIndex(articleJSON(indexFile));
   let revisions=null;try{const tree=await ghRequest('/git/trees/main?recursive=1');if(!tree.truncated&&Array.isArray(tree.tree))revisions=new Map(tree.tree.filter(x=>x.type==='blob').map(x=>[x.path,x.sha]))}catch{}if(revisions?.get(ARTICLE_ROOT+'/index.json')&&revisions.get(ARTICLE_ROOT+'/index.json')!==indexFile.sha)throw Error('Catalog changed during sync; retry');
   const old=new Map(articleRows.map(a=>[a.id,a])),next=[],meta=Object.create(null),now=Date.now();let added=0,updated=0,unchanged=0,retained=0;
@@ -2932,7 +2953,11 @@ async function syncArticles(full=false,automatic=false){if(articleChanging||orig
   }
   added+=await pullOriginals(revisions,old,next,meta);for(const a of old.values()){if(articleVisibility(a)==='deleted')continue;next.push(a);meta[a.id]=articleSyncMeta[a.id]||{addedAt:Date.parse(a.created_at)||0};retained++}
   if(credential!==githubToken)throw Error('Connection changed');
-  await articleCacheWrite({schema_version:1,articles:next,syncMeta:meta});articleRows=next;articleSyncMeta=meta;articleCacheLoaded=true;renderArticleCatalog();renderLibraryArticles();
+  // Do not overwrite a newly saved local article with an older network snapshot.
+  if(localRevision!==localArticleRevision||originalBusy||articleCatalogCommit){articleStatus('Refresh deferred · local draft or save takes priority.');return false}
+  articleCatalogCommit=true;
+  try{await articleCacheWrite({schema_version:1,articles:next,syncMeta:meta});articleRows=next;articleSyncMeta=meta;articleCacheLoaded=true}finally{articleCatalogCommit=false}
+  renderArticleCatalog();renderLibraryArticles();
   const summary=added||updated?(added+' new · '+updated+' updated'):'You are up to date';articleStatus('✓ '+summary);
   articleNext(added||updated?'New readings available':'Ready to read',added||updated?'Your readings have been downloaded. Open one below.':'Your saved readings are available below. Add an article whenever you like.');
   try{await refreshArticlePending()}catch(e){articleStatus('✓ '+summary+' · Could not check requests: '+e.message);if(!automatic)$('articlePendingTitle').textContent='Requests · refresh to check'}
@@ -3009,7 +3034,7 @@ async function sendArticleRequest(e){
 $('articlesBtn').onclick=openArticles;$('libraryArticles').onclick=openArticles;
 $('articleBack').onclick=()=>{if(articleActive){const back=articleFromLibrary;closeArticleReader();rememberReadingTarget({kind:'library'});if(back){$('articleScreen').hidden=true;renderLibraryArticles()}}else{releaseArticleImages();$('articleScreen').hidden=true;openLibraryExplicit()}};
 $('articleConnect').onclick=articleConnect;$('articleSync').onclick=()=>syncArticles(false);$('articleFullSync').onclick=()=>syncArticles(true);
-$('articleImportToggle').onclick=()=>{if(originalBusy||githubBusy)return;if(articleEditingIssue){toast('Finish or cancel the request edit first.');return}const open=$('articleChoices').hidden;setArticleOptions(open);if(!open){$('articleForm').hidden=true;$('originalReaderForm').hidden=true}};
+$('articleImportToggle').onclick=()=>{if(originalBusy){toast('An article is being saved or loaded.');return}if(articleEditingIssue){toast('Finish or cancel the request edit first.');return}const open=$('articleChoices').hidden;setArticleOptions(open);if(!open){$('articleForm').hidden=true;$('originalReaderForm').hidden=true}};
 for(const b of $('articleChoices').querySelectorAll('[data-article-choice]'))b.onclick=()=>{if(originalBusy||githubBusy||articleEditingIssue)return;const mode=b.dataset.articleChoice;if($('articleInput').value.trim()&&$('articleInputMode').value!==mode&&!confirm('Replace the current unsent request?'))return;if($('articleInputMode').value!==mode){$('articleInput').value='';$('articleInputMode').value=mode;articleInputChanged()}setArticleOptions(false);$('originalReaderForm').hidden=true;$('articleForm').hidden=false;$('articleInput').focus()};
 $('articleCopyNext').onclick=()=>void copyArticleInstructions();$('articleRefreshNext').onclick=()=>void syncArticles(false);
 $('articleInputMode').onchange=articleInputChanged;$('articleNewsRange').onchange=()=>{if(!articleEditingIssue)articleRequestId=''};$('articleInput').oninput=()=>{if(!articleEditingIssue)articleRequestId=''};$('articleCancelEdit').onclick=()=>{resetArticleEdit();$('articleInput').value='';$('articleRequestStatus').textContent='Edit discarded';articleInputChanged()};
@@ -3670,7 +3695,7 @@ function requestArticleRefresh(){
 }
 function articleRefreshVisible(){if(learningUI?.visible())return false;return !$('articleScreen').hidden?!articleActive&&$('articleChoices').hidden&&$('articleForm').hidden&&$('originalReaderForm').hidden:$('libraryScreen').hidden===false&&$('flowView').hidden&&$('aiScreen').hidden&&$('reviewScreen').hidden&&$('vocabScreen').hidden&&$('helpScreen').hidden}
 async function maybeRefreshArticles(){
- if(!cloudAuto||!githubToken||navigator.onLine===false||document.hidden||articleRefreshRunning||articleChanging||originalBusy||tutorChecking||!safeTutorUpdate()||!articleRefreshVisible()||articleEditingIssue)return;
+ if(!cloudAuto||!githubToken||navigator.onLine===false||document.hidden||articleRefreshRunning||articleChanging||articleCatalogCommit||originalBusy||tutorChecking||!safeTutorUpdate()||!articleRefreshVisible()||articleEditingIssue)return;
  if(articleRefreshBlocked===githubToken||Date.now()<articleRefreshRetryAt)return;
  if(Date.now()-articleRefreshLast<15000)return;
  if(!articleRefreshHint&&Date.now()-articleRefreshLast<pollInterval(realtimeProvider?.ready))return;

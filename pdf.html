@@ -327,7 +327,7 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
 <label for="originalAuthor">Author / credit (if known)</label><input id="originalAuthor" maxlength="500">
 <label for="originalCategory">Category</label><select id="originalCategory"><option value="other">Other</option><option value="technology">Technology</option><option value="economics">Economics &amp; Investing</option><option value="world-news">World News</option><option value="science">Science</option><option value="lifestyle">Lifestyle</option></select>
 </details>
-<label class="originalCheck"><input type="checkbox" id="shareOriginal"> Sync to my private library <span class="articleStatus">Remember on this device. Image files stay local.</span></label>
+<label class="originalCheck"><input type="checkbox" id="shareOriginal"> Sync to my private library <span class="articleStatus">Remember on this device. Original image links are synced; pasted image files stay local.</span></label>
 <input id="originalPermission" type="checkbox" hidden><p class="articleStatus originalConsent">By selecting Save &amp; read, you confirm you may save this content for personal reading. Linked images load from the source.</p>
 <div class="articleActions"><button type="submit" id="originalSave" class="articlePrimary">Save &amp; read</button><button type="button" id="originalCancel">Close</button></div><div id="originalStatus" class="articleStatus" role="status" aria-live="polite"></div></form>
 <form id="articleForm" class="articleForm" hidden><strong>Prepare a reading</strong><p class="articleStatus">Choose the source and send a request. The next step will show how to prepare it.</p>
@@ -2447,7 +2447,7 @@ function renderArticleReader(){
  if(a.source.url){meta.append(document.createTextNode(' · '));articleLink(meta,a.source.url,'Read source ↗','articleSource')}
  if(a.source.requested_url&&a.source.requested_url!==a.source.url){const p=articleAdd(info,'p','','Requested source was not used directly. ');articleLink(p,a.source.requested_url,'Requested URL ↗','articleSource')}
  const imageCount=a.blocks.filter(b=>b.type==='image').length;const imageInfo=articleAdd(info,'p','',imageCount===0?'No images supplied for this reading.':imageCount+' image'+(imageCount===1?'':'s')+' supplied · '+(articlePrefs.images?'Show images is on':'Show images is off'));if(imageCount&&!articlePrefs.images){const show=articleAdd(root,'button','articleSource','Show '+imageCount+' images');show.type='button';show.onclick=()=>changeArticlePrefs({images:true},true)}
- if(a.local_original&&imageCount){const saved=a.blocks.filter(b=>b.type==='image'&&raster(b.image.localBlob)).length;articleAdd(info,'p','',saved+' / '+imageCount+' images saved on this device.')}
+ if(a.local_original&&imageCount){const saved=a.blocks.filter(b=>b.type==='image'&&raster(b.image.localBlob)).length;articleAdd(info,'p','',(imageCount-saved)+' linked images · '+saved+' local image files.')}
  if(a.editorial?.note)articleAdd(info,'p','',a.editorial.note);
  if(Array.isArray(a.sources))for(const src of a.sources){if(src?.url&&src.url!==a.source.url){const p=articleAdd(info,'p','');articleLink(p,src.url,src.name||'Additional source','articleSource')}}
  for(const [blockIndex,b] of a.blocks.entries()){if(['paragraph','heading','code'].includes(b.type)){const group=articleAdd(b.role==='provenance'?info:root,'section','articleTextBlock');group.dataset.blockId=b.id;if(b.type==='code'){const pre=articleAdd(group,'pre','articleCode');articleSelectable(pre,'code','',b.en,b.id,'en')}else{const lang=articleMode==='vi'&&articleText(b.vi)?'vi':'en';const richLine=articleSelectable(group,b.type==='heading'?'h2':'p',b.type==='heading'?'articleHeading':'articleParagraph',articleLanguage(b),b.id,lang);
@@ -2477,12 +2477,12 @@ function renderArticleReader(){
   // The caption paragraph already follows the photo; do not render the same caption twice.
   if(!(a.local_original&&following?.caption&&(!captionText||captionText==='Article image'||captionText.replace(/\s+/g,' ').trim()===following.en.replace(/\s+/g,' ').trim())))articleAdd(fig,'figcaption','',captionText);
   else fig.classList.add('hasFollowingCaption');
-  const credit=articleAdd(fig,'div','articleCredit',i.credit+' · '+(a.local_original?(raster(i.localBlob)?'Saved offline':'Online only'):i.rights));if(i.source_url){credit.append(document.createTextNode(' · '));articleLink(credit,i.source_url,'Image source ↗','articleSource')}void loadArticleImage(a,i,img,placeholder,token)}
+  const credit=articleAdd(fig,'div','articleCredit',i.credit+' · '+(a.local_original?(raster(i.localBlob)?'Local image':'Original image link'):i.rights));if(i.source_url){credit.append(document.createTextNode(' · '));articleLink(credit,i.source_url,'Image source ↗','articleSource')}void loadArticleImage(a,i,img,placeholder,token)}
  }
  if(a.practice){const btn=articleAdd(root,'button','reviewReading','Practice these expressions');btn.type='button';btn.onclick=()=>void openReview(false,a.id)}
  drawArticleMarks()
 }
-function openArticle(a,fromLibrary=false){if(articleVisibility(a)!=='active'){toast('Article unavailable. Check Library → Trash.');return}clearTimeout(articlePositionTimer);const anchor=latestArticleAnchor(a.id,readReadingTarget());articleActive=a;void cacheSharedPictures(a);setReadingTitle('articleReadingTitle',a.title.en);rememberReadingTarget({kind:'article',id:a.id,anchor});if(tutorReady)refreshTutor();articleFromLibrary=fromLibrary;articleMode=articlePrefs.language||'tap';$('articleScreen').hidden=false;$('articleScreen').classList.add('article-reading');updateArticleViewport();$('articleCatalog').hidden=true;$('articleReader').hidden=false;$('articleCatalogTitle').hidden=true;$('articleReadingTools').hidden=false;$('articleToolbarToggle').hidden=false;$('articleBack').textContent=fromLibrary?'← Library':'← Articles';$('articleSettings').hidden=true;renderArticleReader();restoreArticleAnchor(anchor)}
+function openArticle(a,fromLibrary=false){if(articleVisibility(a)!=='active'){toast('Article unavailable. Check Library → Trash.');return}clearTimeout(articlePositionTimer);const anchor=latestArticleAnchor(a.id,readReadingTarget());articleActive=a;setReadingTitle('articleReadingTitle',a.title.en);rememberReadingTarget({kind:'article',id:a.id,anchor});if(tutorReady)refreshTutor();articleFromLibrary=fromLibrary;articleMode=articlePrefs.language||'tap';$('articleScreen').hidden=false;$('articleScreen').classList.add('article-reading');updateArticleViewport();$('articleCatalog').hidden=true;$('articleReader').hidden=false;$('articleCatalogTitle').hidden=true;$('articleReadingTools').hidden=false;$('articleToolbarToggle').hidden=false;$('articleBack').textContent=fromLibrary?'← Library':'← Articles';$('articleSettings').hidden=true;renderArticleReader();restoreArticleAnchor(anchor)}
 function closeArticleReader(){hideNote();hideSelectionMenu(true);$('articleNoteActions').open=false;clearTimeout(articlePositionTimer);if(!articleRestoring)updateArticleProgress();releaseArticleImages();articleActive=null;setReadingTitle('articleReadingTitle','',false);if(tutorReady)refreshTutor();articleRestoring=false;$('articleBody').replaceChildren();$('articleScreen').classList.remove('article-reading');$('articleReader').hidden=true;$('articleSettings').hidden=true;$('articleReadingTools').hidden=true;$('articleToolbarToggle').hidden=true;$('articleCatalogTitle').hidden=false;$('articleBack').textContent='← Library';$('articleCatalog').hidden=false;renderArticleCatalog();$('articleScreen').scrollTop=0}
 function syncLibraryTabs(){for(const b of $('libraryTabs').querySelectorAll('[data-library-filter]'))b.setAttribute('aria-pressed',String(b.dataset.libraryFilter===libraryFilter));for(const el of $('libraryArticlesSection').querySelectorAll('.libraryArticleHead,.articleActions'))el.hidden=libraryFilter!=='articles';renderLibraryArticles()}
 function renderLibraryArticles(){
@@ -2737,7 +2737,7 @@ function queueOriginalShare(a,deadline=Date.now()+30000){
 }
 async function publishOriginal(a){
  await ensureGitHub();
- const copy={...a,sharedOriginal:true,editorial:{note:'Private original · text and image links synced. Image files are cached on each device.'},blocks:a.blocks.map(b=>{
+ const copy={...a,sharedOriginal:true,editorial:{note:'Private original · text and image links synced. Source images load directly from their URLs.'},blocks:a.blocks.map(b=>{
   if(!b.image)return b;
   const {localBlob,...image}=b.image;
   return {...b,image}
@@ -2764,13 +2764,6 @@ async function pullOriginals(revisions,old,next,meta){
   next.push(a);meta[id]={path,sha,addedAt:Date.parse(a.created_at)||Date.now()};count++
  }return count
 }
-async function cacheSharedPictures(a){
- if(!a.local_original||originalBusy||!articlePrefs.images||!a.blocks.some(b=>b.image&&!b.image.localBlob)||a===cachingArticle)return;
- cachingArticle=a;
- try{await keepPhotos(a.blocks,true);if(localOriginalSave)await localOriginalSave;if(articleRows.includes(a)&&!articleChanging&&!articleCatalogCommit&&!originalBusy&&!githubBusy){articleCatalogCommit=true;try{await articleCacheWrite({schema_version:1,articles:articleRows,syncMeta:articleSyncMeta})}finally{articleCatalogCommit=false}}}
- catch{toast('Some photos could not be cached.')}finally{if(cachingArticle===a)cachingArticle=null}
-}
-let cachingArticle=null;
 function restoreRich(el){
  const b=el.richBlock;if(!b||!Array.isArray(b.runs)||!b.runs.length)return;
  const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);
@@ -2794,27 +2787,6 @@ function restoreRich(el){
   if(pos<end)frag.append(b.en.slice(pos,end));pos=end;node.replaceWith(frag)
  }
 }
-async function keepPhotos(blocks,silent=false){
- const photos=blocks.filter(b=>b.type==='image').map(b=>b.image);
- let cursor=0;
- async function worker(){
-  while(cursor<photos.length){
-   const i=photos[cursor++];if(raster(i.localBlob)||!pasteSource(i.url))continue;
-   if(!silent)originalStatus('Saving original images… '+cursor+' / '+photos.length);
-   try{
-    const res=await fetch(i.url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
-    if(!res.ok||Number(res.headers.get('content-length'))>25000000)continue;
-    const reader=res.body.getReader(),chunks=[];let bytes=0;
-    for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>25000000){await reader.cancel();break}chunks.push(value)}
-    if(bytes>25000000)continue;
-    const blob=new Blob(chunks,{type:res.headers.get('content-type')?.split(';')[0]||''});
-    if(raster(blob))i.localBlob=blob
-   }catch{}
-  }
- }
- await Promise.all(Array.from({length:Math.min(3,photos.length)},worker))
-}
-
 function originalStatus(message){$('originalStatus').textContent=message}
 function originalSetBusy(on){if(on)stopTrim();originalBusy=on;$('trimStart').disabled=on;$('trimUndo').disabled=on;editor.setEditable(!on,false);$('shareOriginal').disabled=on;$('articleQuickRead').disabled=on;$('articleQuickURL').disabled=on;for(const id of ['originalLoad','originalSave','originalDemo','originalCancel','originalURL','originalTitle','originalAuthor','originalCategory','originalText','originalPermission'])$(id).disabled=on}
 const ORIGINAL_SHARE_PREF='reader-original-share-pref-v1';
@@ -2869,7 +2841,7 @@ async function saveOriginal(e){
  }catch(e){originalStatus('Save failed: '+e.message);toast('Save failed: '+e.message)}
  finally{
   originalSetBusy(false);$('originalSave').textContent='Save & read';localOriginalSave=null;completeSave();
-  if(saved){const a=saved;setTimeout(()=>{renderArticleCatalog();renderLibraryArticles();void cacheSharedPictures(a);if(shareAfterSave)queueOriginalShare(a)},0)}
+  if(saved){const a=saved;setTimeout(()=>{renderArticleCatalog();renderLibraryArticles();if(shareAfterSave)queueOriginalShare(a)},0)}
  }
 }
 function setArticleOptions(open){$('articleChoices').hidden=!open;$('articleAdvanced').hidden=!open;$('newsSourcesPanel').hidden=!open;$('articleImportToggle').setAttribute('aria-expanded',String(open));if(open)$('articlePending').hidden=false;else if(!$('articleNextActions').hidden||$('articleNextTitle').textContent==='Requests need attention')$('articlePending').hidden=false;else $('articlePending').hidden=true}

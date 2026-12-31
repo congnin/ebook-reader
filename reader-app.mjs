@@ -933,7 +933,7 @@ async function openFlow(delta=0,jumpPage=null){
   const m=jumping?await readChunk(source,target,token):await nextChunk(target,delta||1,token);
   if(token!==flowGeneration||source!==doc||!m){if(m)disposeChunk(m);return}
   chunks.splice(0).forEach(disposeChunk);lastFlowAnchor=null;
-  if(wasHidden){flowEntry={page:pageNum,width:innerWidth,x:scrollX,y:scrollY};flowView.classList.remove('quiet')}
+  if(wasHidden){flowEntry={page:pageNum,width:innerWidth,x:scrollX,y:scrollY};setFlowQuiet(false)}
   syncReadingTitles();flowView.hidden=false;flowView.scrollTop=0;flowWidth=flowView.clientWidth;
   styleFlow();attachChunk(m,1);navSchedule();
   const goal=m.page===target?anchor:{page:m.page};
@@ -990,11 +990,18 @@ function installReadingTap(surface,flow){
      Math.hypot(e.clientX-a.x,e.clientY-a.y)>10||!allowed())return;
   const x=e.clientX/innerWidth;
   if(x<.25||x>.75){if(!flow)void turnPage(x<.25?-1:1);return}
-  if(flow)flowView.classList.toggle('quiet');
+  if(flow)setFlowQuiet(!flowView.classList.contains('quiet'));
   else if(toolbarMode==='hide')setToolbarMode(beforeTapHide);
   else{beforeTapHide=toolbarMode;setToolbarMode('hide')}
  },{passive:true})
 }
+function setFlowQuiet(quiet){
+ flowView.classList.toggle('quiet',quiet);
+ const button=$('flowImmersiveToggle');
+ button.setAttribute('aria-pressed',String(quiet));
+ button.textContent=quiet?'Show tools':'Focus';
+}
+$('flowImmersiveToggle').onclick=()=>setFlowQuiet(!flowView.classList.contains('quiet'));
 let beforeTapHide='compact';
 installReadingTap(flowText,true);installReadingTap($('page'),false);
 $('flowText').addEventListener('contextmenu',e=>{if(captureSelection()){e.preventDefault();scheduleSelection()}});

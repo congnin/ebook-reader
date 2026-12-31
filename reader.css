@@ -322,3 +322,7 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
 /* Phase 3B: consistent quick close without scrolling the settings panel. */
 #readerSettings .readingSettingsHead,#articleSettings .readingSettingsHead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;color:#20334b;padding:0 0 6px;border-bottom:1px solid #d8e1eb}
 #pdfSettingsCloseTop,#articleSettingsCloseTop{min-width:44px;min-height:44px!important;font-size:22px;line-height:1;padding:4px}
+
+/* Explicit escape from Reader Mode focus; retain existing scroll geometry. */
+#flowImmersiveToggle{position:fixed;z-index:3;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 64px);min-height:44px;padding:8px 12px;border-radius:12px;background:#ffda86;color:#142c44;border:1px solid #e5b652;font-weight:650}
+#flowView.quiet #flowImmersiveToggle{bottom:max(12px,env(safe-area-inset-bottom))}

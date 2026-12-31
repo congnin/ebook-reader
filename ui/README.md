@@ -1,7 +1,7 @@
-# Reader frontend boundaries (Phase 2A)
+# Reader frontend boundaries — Phase 2A–2G
 - `pdf.html`: static semantic markup and the tiny early scroll-restoration bootstrap. Public route and DOM IDs unchanged.
 - `reader.css`: extracted original CSS in the original cascade order, including mobile toolbar spacing. No visual redesign.
-- `reader-app.mjs`: composition root and existing workflows. Owns initialization, mutable reader state, event wiring and anchor-preserving navigation; imports existing data modules.
+- `reader-app.mjs`: composition root and existing workflows. Owns initialization, feature orchestration, domain-specific side effects and event wiring; shared session and committed learning state live in data/app-state.mjs.
 - `ui/reader-chrome.mjs`: render-only toolbar, theme, title, PDF settings and article viewport presentation; no storage, networking or global listeners.
 - `data/article-validation.mjs`: extracted article index/content validation and photo/URL policy, no schema changes.
 - `data/reader-layout-fixture.mjs`: real stylesheet loader for isolated browser layout tests. Test servers serve external assets; test-only instrumentation is appended to the served app copy, never production.
@@ -16,4 +16,4 @@ Phase 2E: `ui/vocabulary.mjs` owns vocabulary rendering, filters, selection, gro
 
 Phase 2F: `data/app-state.mjs` owns shared session fields, immutable preference snapshots and live committed learning references (notes, inbox, history, cloud). The three controllers receive narrow live state views rather than ad hoc getters in the app. Explicit session/preference updates validate patches. Learning data is published only after the existing serialized metadata transaction succeeds. Credentials, native PDF handle, controller-local state and DOM effects stay outside the store. No new persistence or automatic UI observer loop.
 
-Next: reduce remaining cross-controller coupling in small tested steps. Do not rename existing DOM IDs, storage keys, note anchors or persisted schemas during refactoring. Run `node data/run-regression.mjs` and the complete Reading Space regression workflow for each change.
+Phase 2G: `ui/navigation.mjs` owns the browser-history stack, overlay back priority and mutation/click reconciliation. Feature state queries and commands are injected; navigation no longer reaches into editor/learning internals. Its pure history planner is tested separately. `ui/dom.mjs` supplies shared text-only DOM construction instead of exporting a generic helper from Vocabulary. This completes the scoped frontend refactor, not a rewrite of every remaining workflow. Further work: extract library/sync/note workflows only when justified, run physical-device acceptance, and improve UX. Do not rename existing DOM IDs, storage keys, note anchors or persisted schemas during refactoring. Run `node data/run-regression.mjs` and the complete Reading Space regression workflow for each change.

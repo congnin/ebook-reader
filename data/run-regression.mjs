@@ -1,3 +1,4 @@
+import './navigation.test.mjs';
 import {runAppStateTests} from './app-state.test.mjs';
 import './vocabulary-model.test.mjs';
 import {runVocabularyControllerTests} from './vocabulary-controller.test.mjs';

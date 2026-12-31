@@ -1,6 +1,6 @@
 # Reading Space backend
 
-Phase 6.6 — scoped, authenticated hibernatable WebSocket invalidations for metadata, translation results and articles. No AI requests or reading data storage.
+Current scope (2026-12-31): authenticated hibernatable WebSocket invalidations for metadata, translations, articles and learning catalog. No AI requests or note payloads through realtime. Optional private R2 PDF storage is a separate opt-in feature; see [PDF cloud](../data/PDF_CLOUD.md). Frontend refactor 2A–2G does not change this backend.
 
 ## Deployment
 
@@ -13,7 +13,7 @@ Phase 6.6 — scoped, authenticated hibernatable WebSocket invalidations for met
 - Tests: node --test backend/test/*.test.mjs
 - The deploy job verifies the public health endpoint after publishing.
 
-The Worker uses no paid bindings. Keep the Cloudflare account on Workers Free.
+Realtime is designed for Workers Free; optional R2 has separate limits and billing considerations. Do not assume provider costs are guaranteed.
 The backend is optional: GitHub and IndexedDB remain the data sources.
 If deployment or the Worker fails, the reader continues with existing polling.
 Future realtime providers must remain replaceable, with polling fallback.
@@ -52,11 +52,11 @@ lease checked on connect, message or broadcast; short tickets can be reused
 until expiry. Rotation blocks new authentication with the old secret. Old-generation and legacy sockets are revoked at the next operation under the current deployed configuration (event, heartbeat, or connection check).
 Only ready/invalidate messages and ping/pong are supported. Client cannot publish.
 An invalidate may include a fixed allowlisted scopes array (metadata, translations,
-articles); complete pushes with only unrelated paths are ignored. Uncertain,
+articles, learning); complete pushes with only unrelated paths are ignored. Uncertain,
 forced or truncated pushes send a generic hint. No paths, issue IDs, commit
 details or secret material are in messages. Older readers accept generic
 invalidations as before; newer readers accept older generic server events.
-Use a catch-up pull on ready/reconnect and keep polling fallback. No data is
+Use a catch-up pull on ready/reconnect and keep polling fallback. No reading payload is
 sent over WebSocket. Dedup is bounded, not permanent anti-replay; older replays
 may cause an extra pull, never a write or AI call. Events are best effort.
 The Cloudflare runtime can hibernate the object while sockets stay connected.

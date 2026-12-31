@@ -3,7 +3,7 @@
 import {normalizeWord,isArticleBook} from '../data/core.mjs?v=5';
 import {ARTICLE_CATEGORIES} from '../data/article-validation.mjs?v=1';
 import {vocabRef,vocabTime,vocabMemoryMap,buildVocabGroups,collectVocabDeletion,restoreVocabDeletion,chapterAt,validateVocabTracker} from '../data/vocabulary-model.mjs?v=1';
-export function addVocabText(parent,tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value;parent.append(el);return el}
+import {appendText as addVocabText} from './dom.mjs?v=1';
 export function createVocabulary({state,pdfjsLib,pdfContentsFor,retrieveBook,vocabEntries,vocabAllEntries,vocabSourceName,vocabTopicFor,persistVocabularyState,openVocabPage,viewSavedNote,toast,hideNote,hideSelectionMenu,navReconcile,loadArticleCache,showLibrary,verifyGitHub,ghRequest,articleJSON,onClose}){
  const $=id=>document.getElementById(id);
  const vocabChapterCache=new Map();let vocabSelecting=false,vocabType='all',vocabLimit=60;const vocabSelectedKeys=new Set(),vocabOpenGroups=new Set();let vocabTracker=null,vocabTrackerLoading=false;const VOCAB_TRACKER_KEY='reader-vocab-review-cache-v1';

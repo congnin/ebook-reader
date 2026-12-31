@@ -1,5 +1,7 @@
 import {notes,aiInbox,readingHistory,cloudState,pageNum,fileId,readingMode,toolbarMode,articleActive,articleMode,openingBook,rendering,selectionDraft,githubBusy,cloudRunning,cloudApplying,metadataSuspended,reviewBusy,prefs,articlePrefs,initializeLearningState,commitLearningMetadata,setSession,updatePdfPrefs,updateArticlePrefs,createControllerStateViews} from './data/app-state.mjs?v=1';
-import {createVocabulary,addVocabText} from './ui/vocabulary.mjs?v=1';
+import {createVocabulary} from './ui/vocabulary.mjs?v=2';
+import {appendText as addVocabText} from './ui/dom.mjs?v=1';
+import {createNavigation} from './ui/navigation.mjs?v=1';
 import {vocabEntries as entriesForBook,vocabRef,vocabTime} from './data/vocabulary-model.mjs?v=1';
 import {createArticleReader,restoreRich} from './ui/article-reader.mjs?v=2';
 import {createPdfReader} from './ui/pdf-reader.mjs?v=1';
@@ -2342,81 +2344,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reviewScreen').
 
 
 /* Per-screen browser history. Explicit entries for vocabulary and notes. */
-const NAV_MARK='reading-space-stack-v2';
-let navClosing=false,navScheduled=false;
-function navVisible(id){const e=$(id);return !!e&&!e.hidden}
-function navBackAction(){
- const modal=[...document.querySelectorAll('dialog[open]')].pop();
- if(modal)return ()=>{if(modal.id==='syncCenter'&&syncCenterResolving)return;modal.close()};
- if($('panel').style.display==='block')return hideNote;
- if($('selectionMenu').style.display==='block')return ()=>hideSelectionMenu(true);
- if(navVisible('learningScreen'))return ()=>learningUI?.back();
- if(navVisible('helpScreen'))return ()=>$('closeHelp').click();
- if(navVisible('reviewScreen')){
-  if(reviewBusy)return ()=>toast('Please wait for review sync to finish.');
-  if(navVisible('reviewSession'))return ()=>$('reviewEnd').click();
-  if(navVisible('adaptivePanel'))return ()=>{$('adaptivePanel').hidden=true};
-  return closeReview;
- }
- if(navVisible('vocabScreen'))return ()=>$('closeVocab').click();
- if(navVisible('aiScreen')){
-  if(navVisible('connectionPanel'))return ()=>{$('connectionPanel').hidden=true};
-  if(navVisible('syncPanel'))return ()=>{$('syncPanel').hidden=true};
-  return ()=>$('closeInbox').click();
- }
- if(navVisible('articleScreen')){
-  if(navVisible('articleSettings'))return ()=>{$('articleSettings').hidden=true};
-  if($('articleNoteActions').open)return ()=>{$('articleNoteActions').open=false};
-  if(!articleActive&&navVisible('originalReaderForm'))return ()=>{articleEditor.stopTrim();$('originalReaderForm').hidden=true};
-  if(!articleActive&&navVisible('articleForm'))return ()=>{$('articleForm').hidden=true};
-  if(!articleActive&&navVisible('articleChoices'))return ()=>setArticleOptions(false);
-  return ()=>$('articleBack').click();
- }
- if(navVisible('flowView'))return closeFlow;
- if(navVisible('readerSettings'))return ()=>{$('readerSettings').hidden=true};
- if($('compactMenu').open)return ()=>{$('compactMenu').open=false};
- if(!navVisible('libraryScreen')&&doc)return ()=>{if(openingBook||rendering){toast('Please wait for the book to finish loading.');return}openLibraryExplicit()};
- return null;
-}
-
-function navLayers(){
- const a=[];
- if(!navVisible('libraryScreen')&&doc)a.push('pdf');
- if(navVisible('articleScreen')){a.push('articles');if(articleActive)a.push('article');if(navVisible('articleForm')&&!articleActive)a.push('articleForm');if(navVisible('articleChoices')&&!articleActive)a.push('articleChoices');if(navVisible('originalReaderForm')&&!articleActive)a.push('originalReaderForm');if(navVisible('articleSettings'))a.push('articleSettings')}
- if(navVisible('aiScreen')){a.push('inbox');if(navVisible('connectionPanel'))a.push('connection');if(navVisible('syncPanel'))a.push('sync')}
- if(navVisible('vocabScreen'))a.push('vocabulary');
- if(navVisible('reviewScreen')){a.push('review');if(navVisible('reviewSession'))a.push('session');else if(navVisible('adaptivePanel'))a.push('adaptive')}
- if(navVisible('helpScreen'))a.push('help');
- if(learningUI)a.push(...learningUI.layers());
- if(navVisible('flowView'))a.push('flow');
- if(navVisible('readerSettings'))a.push('settings');
- if($('compactMenu').open)a.push('menu');
- if($('panel').style.display==='block')a.push('note');
- if($('articleZoom').open)a.push('image');
- if($('readingTitleDialog').open)a.push('readingTitle');
- if($('dataBackupDialog').open)a.push('backup');
- if($('syncCenter').open)a.push('syncCenter');
- return a
-}
-function navReconcile(){
- if(navClosing)return;
- const next=navLayers(),prior=history.state?.[NAV_MARK]||[];
- let common=0;while(common<prior.length&&common<next.length&&prior[common]===next[common])common++;
- if(common<prior.length){navClosing=true;history.go(common-prior.length);return}
- for(let i=common;i<next.length;i++)history.pushState({[NAV_MARK]:next.slice(0,i+1)},'');
-}
-function navSchedule(){if(navScheduled)return;navScheduled=true;queueMicrotask(()=>{navScheduled=false;navReconcile()})}
-history.replaceState({[NAV_MARK]:[]},'');
-window.addEventListener('popstate',()=>{
- const target=history.state?.[NAV_MARK]||[];
- if(navClosing){navClosing=false;navSchedule();return}
- const current=navLayers();
- if(target.length<current.length){const action=navBackAction();if(action)action()}
- navSchedule()
+// Browser navigation is isolated from feature internals through state queries and commands.
+const navigation=createNavigation({document,window,history,MutationObserver,queueMicrotask,
+ state:{get document(){return doc},get syncCenterResolving(){return syncCenterResolving},get reviewBusy(){return reviewBusy},get articleActive(){return articleActive},get openingBook(){return openingBook},get rendering(){return rendering}},
+ hideNote,hideSelectionMenu,learningBack:()=>learningUI?.back(),learningLayers:()=>learningUI?.layers()||[],toast,closeReview,stopArticleTrim:()=>articleEditor.stopTrim(),setArticleOptions,closeFlow,openLibraryExplicit
 });
-const navObserver=new MutationObserver(navSchedule);
-for(const id of ['learningScreen','learningHome','learningCourse','learningReader','flowView','libraryScreen','helpScreen','reviewScreen','reviewSession','adaptivePanel','vocabScreen','aiScreen','connectionPanel','syncPanel','articleScreen','articleSettings','articleForm','articleChoices','originalReaderForm','readerSettings','compactMenu','panel','articleZoom','smartRecallDialog','readingTitleDialog','dataBackupDialog','syncCenter'])navObserver.observe($(id),{attributes:true,attributeFilter:['hidden','open','style','class']});
-document.addEventListener('click',navSchedule,true);
+function navReconcile(){return navigation.reconcile()}
+function navSchedule(){return navigation.schedule()}
 
 /* Phase 3: local metadata backup. Read-only inspection and explicit empty-store restore. */
 let backupSelected=null,backupExpected=null,backupBusy=false,backupGeneration=0;

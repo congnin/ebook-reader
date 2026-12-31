@@ -428,6 +428,7 @@ try{
  await learnPage.click('#learningCourses .learningCard');await learnPage.waitForSelector('#learningLessons .learningLessonRow');
  await learnPage.locator('#learningLessons .learningLessonRow').first().click();await learnPage.waitForSelector('#learningLessonBody strong');
  await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody img')?.naturalWidth>0);
+ assert.equal(await learnPage.locator('.learningMode').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).position==='static')),true);
  const lessonScroll=await learnPage.locator('#learningScreen').evaluate(el=>el.scrollTop);
  await learnPage.click('#learningFocus');
  assert.equal(await learnPage.getAttribute('#learningFocus','aria-pressed'),'true');

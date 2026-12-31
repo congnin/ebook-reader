@@ -234,7 +234,7 @@ header .brand{min-width:0}body.reader-active[data-toolbar="full"] header .brand{
 .learningDiagram{display:grid;gap:6px;padding:8px;background:#fff;border:1px solid #d9e3eb;border-radius:10px}.learningEdge{display:grid;grid-template-columns:minmax(0,1fr) minmax(30px,auto) minmax(0,1fr);align-items:center;gap:6px;text-align:center;font-size:13px}.learningEdge span{background:#e3edf5;border-radius:8px;padding:8px;overflow-wrap:anywhere}.learningEdge small{max-width:95px;overflow-wrap:anywhere;color:#176c58}
 .learningEnd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:18px 0}.learningEnd button:first-child{background:#176c58;color:white}.learningEnd a{font-size:13px;margin-left:auto}
 #learningInstructionsText{width:100%;min-height:110px}
-.learningMode{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 12px;margin:0 0 14px;background:#f6f9fc;border-bottom:1px solid #d9e3eb;position:sticky;top:63px;z-index:1}
+.learningMode{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 12px;margin:0 0 14px;background:#f6f9fc;border-bottom:1px solid #d9e3eb;position:static}
 .learningMode button{flex:1 1 130px;white-space:normal;line-height:1.25;border:1px solid #c7d4e0;background:white;color:#20334b;border-radius:9px;padding:9px}
 .learningMode button[aria-pressed=true]{background:#244967;color:white;border-color:#244967}.learningMode small{flex-basis:100%;padding:0 3px}
 #learningLessonBody [hidden]{display:none!important}

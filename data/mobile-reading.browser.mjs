@@ -184,12 +184,23 @@ try{
    return [body.scrollWidth<=body.clientWidth,sel.toString()]
   })
   assert.deepEqual(await selectReading(),[true,'Reading'])
-  await page.waitForSelector('#quickWrite')
+  await page.waitForSelector('#quickTranslate')
   assert.ok(await page.locator('#selectionMenu').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-  await page.click('#quickWrite')
-  assert.equal(await page.isVisible('#meaning'),true)
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'meaning')
-  assert.equal(await page.innerText('#phrase'),'Reading')
+  assert.equal(await page.innerText('#quickAdd'),'Explain')
+  let lookups=0
+  await page.route('https://api.mymemory.translated.net/**',async route=>{
+   const q=new URL(route.request().url()).searchParams
+   assert.equal(q.get('mt'),'0');assert.equal(q.get('q'),'Reading');assert.equal(q.get('langpair'),'en|vi')
+   lookups++
+   await route.fulfill({json:{responseStatus:200,matches:[{segment:'Reading more',translation:'wrong'},{segment:'Reading',translation:'Việc đọc'}]},headers:{'Access-Control-Allow-Origin':'*'}})
+  })
+  await page.click('#quickTranslate')
+  assert.equal(lookups,0)
+  await page.click('#dictionaryMeaning button')
+  await page.waitForSelector('#dictionaryMeaning strong')
+  assert.equal(await page.innerText('#dictionaryMeaning strong'),'Việc đọc')
+  assert.equal(lookups,1)
+  assert.ok(await page.isVisible('#saveWord'))
   await page.click('#close')
   await selectReading()
   await page.waitForSelector('#quickNote',{state:'visible'})
@@ -341,7 +352,7 @@ try{
   }
   await queueWord(0)
   await selectWord(0)
-  assert.equal(await page.innerText('#quickAdd'),'Pending')
+  assert.equal(await page.innerText('#quickAdd'),'Đang xử lý')
   await page.click('#quickAdd')
   await page.waitForSelector('#panel')
   await page.click('#close')

@@ -347,7 +347,7 @@ function manageBook(book,local){
  if(!local){const locate=addVocabText(dialog,'button','','Locate local PDF');locate.onclick=()=>{dialog.close();locatePdf(id)}}
  if(readingHistory[id]?.cloudPdf)action('Remove cloud PDF',async()=>{if(confirm('Remove cloud copy for all devices? Local copies and notes stay.')){await pdfRequest('/'+readingHistory[id].sha256,'DELETE');await markCloudPdf(id,false);toast('Cloud copy removed')}});
  action('Delete · Move to Trash',async()=>{
-  if(!confirm('Move “'+book.name+'” (page '+book.page+', '+editionInfo(id)+') to Trash on synced devices? Your PDF, notes, Translation Inbox and progress will be kept. Restore anytime from Library → Trash.'))return;
+  if(!confirm('Move “'+book.name+'” (page '+book.page+', '+editionInfo(id)+') to Trash on synced devices? Your PDF, notes, Translation Center and progress will be kept. Restore anytime from Library → Trash.'))return;
   await setTrash(id,true);
   toast('Moved to Trash',()=>restoreBook(id))
  },true);
@@ -511,7 +511,7 @@ async function openBook(buffer,name,id,shouldStore,hash,prepared,resume=true){
  refreshReaderHint();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;updateNav();await render();await recordReading(true);rememberReadingTarget({kind:'pdf',id});if(savedFlow?.active)await openFlow();}
 let lookupSeq=0,selectedContext='',selectionTimer,toastTimer;
 var tutorReady;
-function updateInbox(){if(tutorReady)refreshTutor(); $('inbox').textContent='Translation Inbox ('+aiInbox.length+')';$('compactInbox').textContent='Translation Inbox ('+aiInbox.length+')';$('libraryInbox').textContent='Translation Inbox ('+aiInbox.length+')'}
+function updateInbox(){if(tutorReady)refreshTutor(); $('inbox').textContent='Translation Center ('+aiInbox.length+')';$('compactInbox').textContent='Translation Center ('+aiInbox.length+')';$('libraryInbox').textContent='Translation Center ('+aiInbox.length+')'}
 async function persistInbox(next){const expected=aiInbox;if(next===expected)return;await enqueueMetadata(async()=>{if(aiInbox!==expected)throw Error('Inbox changed; retry');await commitCore({inbox:next})});updateInbox();cloudNotify()}
 let activeNote=null,activeNoteKey='',activeNotePage=1,detailsExpanded=false,noteEditing=false,activeFocus="";
 function renderNoteContent(){
@@ -587,7 +587,7 @@ async function paintDictionary(){
   instantCache.set(word,value);render(value)
  }catch(error){
   if(!current())return;
-  el.textContent=error.message==='404'?'No entry found. Use Inbox for a contextual explanation.':'Dictionary unavailable. ';
+  el.textContent=error.message==='404'?'No entry found. Use Explain for a contextual explanation.':'Dictionary unavailable. ';
   if(error.message!=='404')articleAdd(el,'button','','Retry').onclick=()=>paintDictionary()
  }finally{clearTimeout(timer)}
 }
@@ -602,10 +602,10 @@ function noteActions(){
  const queued=aiInbox.some(x=>x.book===book&&resolveNoteKey(x,notes[book]||{})===activeNoteKey);
  const bilingual=hasBilingual(activeNote),button=$('queueAI');
  button.hidden=noteEditing||queued&&!bilingual;
- button.textContent=bilingual?'Improve explanation':'＋ Inbox';
+ button.textContent=bilingual?'Improve explanation':'Explain';
  $('improveMenu').hidden=true;
  const related=relatedMeanings(notes,selected,book,activeNoteKey);$('relatedNote').hidden=!related.length||noteEditing;$('relatedNote').open=false;$('relatedNoteBody').replaceChildren();for(const r of related){const p=document.createElement('p');p.textContent=r.n.vi.meaning+(r.n.context?' · '+r.n.context:'');$('relatedNoteBody').append(p)}
- $('autoMeaning').textContent=queued?(bilingual?'New explanation requested · current translation kept':'Waiting for a translation'):bilingual||activeNote?.meaning?'':activeArticleDraft?'':'Send this expression to Translation Inbox.';
+ $('autoMeaning').textContent=queued?(bilingual?'New explanation requested · current translation kept':'Waiting for a translation'):bilingual||activeNote?.meaning?'':activeArticleDraft?'':'Send this expression to Translation Center.';
  $('autoMeaning').classList.toggle('pending',queued)
 }
 function setNoteEditing(editing){noteEditing=editing;noteOptions(false);$('noteOptions').hidden=editing;$('noteEditor').hidden=!editing;$('save').hidden=!editing;noteActions();renderNoteContent()}
@@ -628,7 +628,7 @@ async function addToInbox(item){
  return staged.added
 }
 for(const [value,label] of Object.entries(VOCAB_FOCUS)){if(value!=='translation')$('improveFocus').add(new Option(label,value))}
-function paintImprove(){const focus=$('improveFocus').value;const saved=savedFocus(activeNote,focus);$('improveApply').textContent=saved?'View saved explanation':'Add to Inbox';const book=activeArticleDraft?.book||noteSource?.book||fileId;$('improveApply').disabled=!saved&&aiInbox.some(x=>x.book===book&&resolveNoteKey(x,notes[book]||{})===activeNoteKey);$('improveOriginal').hidden=!activeFocus}
+function paintImprove(){const focus=$('improveFocus').value;const saved=savedFocus(activeNote,focus);$('improveApply').textContent=saved?'View saved explanation':'Queue explanation';const book=activeArticleDraft?.book||noteSource?.book||fileId;$('improveApply').disabled=!saved&&aiInbox.some(x=>x.book===book&&resolveNoteKey(x,notes[book]||{})===activeNoteKey);$('improveOriginal').hidden=!activeFocus}
 $('improveFocus').onchange=paintImprove;
 $('improveOriginal').onclick=()=>{activeFocus='';detailsExpanded=false;renderNoteContent();paintImprove()};
 $('improveApply').onclick=async()=>{const focus=$('improveFocus').value;if(savedFocus(activeNote,focus)){activeFocus=focus;if(focus==='vietnamese')updatePdfPrefs({noteLang:'vi'});detailsExpanded=true;renderNoteContent();paintImprove();return}await queueFocused(focus)};
@@ -644,7 +644,7 @@ async function queueFocused(focus){
    const staged=stageRegenerate(notes,aiInbox,book,key,uid,new Date().toISOString(),focus);
    added=staged.added;if(added)await persistVocabularyState(notes,staged.inbox)
   }else added=await addToInbox({... (activeArticleDraft||{phrase:selected,context:selectedContext,page:activeNotePage,book,noteKey:key,rects:activeNote?.rects||rects}),...(focus?{focus}:{})});
-  if(activeNoteKey===key)hideNote();toast(added?'Added to Translation Inbox':'Already in Translation Inbox')
+  if(activeNoteKey===key)hideNote();toast(added?'Added to Translation Center':'Already in Translation Center')
  }catch(e){toast(e.message)}finally{$('queueAI').disabled=false}
 }
 const AI_REPO='congnin/second-brain';
@@ -673,7 +673,7 @@ function resultPath(number){return RESULT_DIR+'/issue-'+number+'.json'}
 async function ensureInboxIds(){await persistInbox(stageInboxIds(aiInbox,uid))}
 function aiStatus(message){$('aiStatus').hidden=!message;$('aiStatus').textContent=message||''}
 function renderInbox(){$('aiCount').textContent='('+aiInbox.length+')';const list=$('aiList');list.replaceChildren();
- if(!aiInbox.length){const p=document.createElement('div');p.className='aiCard';p.textContent='No expressions waiting. Select text in your book and tap ＋ Inbox.';list.append(p)}
+ if(!aiInbox.length){const p=document.createElement('div');p.className='aiCard';p.textContent='No expressions waiting. Select text in your book and tap Explain.';list.append(p)}
  for(const item of aiInbox){const card=document.createElement('div');card.className='aiCard';const row=document.createElement('label');row.className='aiRow';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=checkedInbox.has(item.id);checkbox.onchange=()=>{if(checkbox.checked)checkedInbox.add(item.id);else checkedInbox.delete(item.id);syncInboxButtons()};const title=document.createElement('strong');title.textContent=item.phrase;row.append(checkbox,title);card.append(row);const meta=document.createElement('p');meta.className='aiSmall';meta.textContent=(item.focus?VOCAB_FOCUS[item.focus]+' · ':item.regenerate?'Regenerate · ':'')+(isArticleBook(item.book)?'Article · '+(item.articleTitle||item.anchor?.blockId||'Text'):'Page '+item.page)+(item.issueNumber?' · Sent · Issue #'+item.issueNumber:' · Waiting to send');card.append(meta);if(item.context){const context=document.createElement('p');context.className='aiContext';context.textContent=item.context;card.append(context)}list.append(card)}syncInboxButtons()}
 function syncInboxButtons(){const count=aiInbox.filter(x=>checkedInbox.has(x.id)).length;$('translateAll').textContent=count===aiInbox.length?'Translate All ('+count+')':'Translate selected ('+count+')';$('translateAll').disabled=!count||githubBusy;$('selectAllInbox').textContent=count===aiInbox.length&&count?'Deselect all':'Select all'}
 $('inbox').onclick=async()=>{hideNote();hideSelectionMenu(true);try{await ensureInboxIds()}catch(e){toast(e.message);return}checkedInbox=new Set(aiInbox.map(x=>x.id));$('aiScreen').hidden=false;$('syncPanel').hidden=true;$('connectionPanel').hidden=true;connectionUI();aiStatus('');renderInbox()};
@@ -1233,7 +1233,7 @@ async function quickSave(item){
   if(item.book!==fileId)throw Error('Reader changed');
   const staged=stageQueue(notes,aiInbox,item,uid,new Date().toISOString());
   if(staged.changed)await persistVocabularyState(staged.notes,staged.inbox);
-  toast(staged.added?'✓ Added: '+item.phrase:'Already in Translation Inbox',staged.added&&staged.mark?async()=>{
+  toast(staged.added?'✓ Added: '+item.phrase:'Already in Translation Center',staged.added&&staged.mark?async()=>{
    if(githubBusy||cloudRunning)throw Error('Finish the current sync first');
    const undone=stageQuickUndo(notes,aiInbox,item.book,staged.key,staged.mark,staged.request);
    await persistVocabularyState(undone.notes,undone.inbox)
@@ -1281,15 +1281,15 @@ function captureSelection(){
 function hideSelectionMenu(clear=false){clearTimeout(selectionTimer);$('selectionMenu').style.display='none';setSession({selectionDraft:null});if(clear)window.getSelection()?.removeAllRanges()}
 function selectedNoteState(item){
  const all=notes[item.book]||{},key=noteKeyFor(item,all);
- if(hasBilingual(all[key]))return 'View translation';
- if(aiInbox.some(x=>x.book===item.book&&resolveNoteKey(x,all)===key))return 'Pending';
+ if(hasBilingual(all[key]))return 'View explanation';
+ if(aiInbox.some(x=>x.book===item.book&&resolveNoteKey(x,all)===key))return 'Đang xử lý';
  return '';
 }
 function showSelectionMenu(){if($('panel').style.display==='block'){hideSelectionMenu();return}const draft=captureSelection();if(!draft){hideSelectionMenu();return}setSession({selectionDraft:draft});const menu=$('selectionMenu'),r=draft.bounds;
  if(r.bottom<0||r.top>window.innerHeight){hideSelectionMenu();return}
  const state=selectedNoteState(draft);
- $('quickAdd').textContent=state||'＋ Inbox';
- $('quickAdd').title=state==='Pending'?'View pending request':state||'Add to Translation Inbox';
+ $('quickAdd').textContent=state||'Explain';
+ $('quickAdd').title=state==='Đang xử lý'?'View pending request':state||'Queue a contextual explanation';
  menu.style.display='flex';const w=menu.offsetWidth,h=menu.offsetHeight;
  const x=Math.max(8,Math.min(window.innerWidth-w-8,(r.left+r.right-w)/2));
  // Prefer below the selection, leaving room for Android selection handles.
@@ -1306,7 +1306,7 @@ $('selectionMenu').addEventListener('mousedown',e=>e.preventDefault());
 function openSelectedNote(action){
  const item=selectionDraft;
  if(!item||(!isArticleBook(item.book)&&item.book!==fileId))return;
- const edit=action==='edit';
+ const edit=false;
  hideSelectionMenu(true);
  if(isArticleBook(item.book))openArticleNote(item,edit);
  else{
@@ -1314,10 +1314,66 @@ function openSelectedNote(action){
   const key=noteKeyFor(item);
   showNote(item.phrase,bookNotes()[key],key,item.page,null,edit);
  }
- if(edit)$('meaning').focus({preventScroll:true});
+ if(action==='translate')void quickTranslation();
  if(action==='options')noteOptions(true);
 }
-$('quickWrite').onclick=()=>openSelectedNote('edit');
+$('quickTranslate').onclick=()=>openSelectedNote('translate');
+$('copyPhrase').onclick=async()=>{
+ try{await navigator.clipboard.writeText(selected);toast('Copied');noteOptions(false)}
+ catch{toast('Could not copy. Select the text and use Copy.')}
+};
+const quickTranslations=new Map();
+let allowTranslationLookup=false;
+async function quickTranslation(){
+ const seq=++instantRequest,phrase=selected.trim(),box=$('dictionaryMeaning'),save=$('saveWord');
+ instantAbort?.abort();
+ const current=()=>seq===instantRequest&&!noteEditing&&$('panel').style.display==='block';
+ box.hidden=false;box.replaceChildren();save.hidden=true;save.onclick=null;
+ if(!$('autoMeaning').classList.contains('pending'))$('autoMeaning').textContent='';
+ const display=(label,value)=>{
+  if(!current())return;
+  box.replaceChildren();articleAdd(box,'small','',label);articleAdd(box,'strong','',value);
+  if(activeNote)return;
+  save.hidden=false;save.textContent='Save';
+  save.onclick=async()=>{
+   if(!current()||save.disabled)return;
+   const book=activeArticleDraft?.book||fileId;
+   if(notes[book]?.[activeNoteKey]){toast('Already saved');return}
+   save.disabled=true;
+   try{$('meaning').value=value;await $('save').onclick()}
+   finally{if(current())save.disabled=false}
+  };
+ };
+ if(activeNote?.vi?.meaning)return display('Saved · Vietnamese',activeNote.vi.meaning);
+ const local=dictionaryMeaning(offlineDictionary,phrase)||starterWords.get(phrase.toLowerCase())?.[1];
+ if(local)return display('Offline · EN → VI',local);
+ if(quickTranslations.has(phrase))return display('MyMemory · EN → VI',quickTranslations.get(phrase));
+ if(activeArticleDraft?.anchor?.language==='vi'){box.textContent='Select English text for Vietnamese translation.';return}
+ if(new TextEncoder().encode(phrase).length>500){box.textContent='Select a shorter phrase or choose Explain.';return}
+ if(!allowTranslationLookup){
+  box.textContent='No offline match. Send only this selection to MyMemory for English → Vietnamese lookups this session? Avoid private text. ';
+  articleAdd(box,'button','','Allow this session').onclick=()=>{if(current()){allowTranslationLookup=true;void quickTranslation()}};
+  return;
+ }
+ box.textContent='Looking up Vietnamese…';
+ const controller=new AbortController();instantAbort=controller;
+ const timer=setTimeout(()=>controller.abort(),6500);
+ try{
+  const query=new URLSearchParams({q:phrase,langpair:'en|vi',mt:'0'});
+  const res=await fetch('https://api.mymemory.translated.net/get?'+query,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!res.ok)throw Error();
+  const data=await res.json();
+  if(!current())return;
+  if(Number(data.responseStatus)!==200||data.quotaFinished)throw Error();
+  const match=data.matches?.find(m=>m.segment?.trim()===phrase&&typeof m.translation==='string'&&m.translation.trim()&&m['created-by']!=='MT!');
+  if(!match){box.textContent='No exact translation found. Try a shorter phrase or choose Explain.';return}
+  const result=match.translation.trim();
+  if(quickTranslations.size>=100)quickTranslations.delete(quickTranslations.keys().next().value);
+  quickTranslations.set(phrase,result);display('MyMemory · EN → VI',result)
+ }catch{
+  if(current()){box.textContent='Lookup unavailable. ';articleAdd(box,'button','','Retry').onclick=()=>{if(current())void quickTranslation()}}
+ }finally{clearTimeout(timer)}
+}
 $('quickNote').onclick=()=>openSelectedNote('options');
 $('quickAdd').onclick=async()=>{
  const item=selectionDraft;
@@ -1328,7 +1384,7 @@ $('quickAdd').onclick=async()=>{
   const added=await addToInbox(item);
   if(selectionDraft===item)hideSelectionMenu(true);
   if(added&&!flowView.hidden)drawHighlights();
-  toast(added?'✓ Added to Translation Inbox':'Already in Translation Inbox');
+  toast(added?'✓ Added to Translation Center':'Already in Translation Center');
  }catch(e){toast(e.message||'Unable to save — please retry')}
  finally{$('quickAdd').disabled=false}
 };
@@ -1585,7 +1641,7 @@ function refreshSyncCenter(force=false){
 async function chooseSyncConflict(item,choice){
  if(syncCenterResolving||cloudRunning||githubBusy||metadataPending||metadataSuspended)return;
  const [,book,key]=JSON.parse(item.entry.recordKey);
- if(choice==='other'&&aiInbox.some(x=>x.book===book&&resolveNoteKey(x,notes[book]||{})===key)){toast('Finish the linked Translation Inbox request before replacing this note.');return}
+ if(choice==='other'&&aiInbox.some(x=>x.book===book&&resolveNoteKey(x,notes[book]||{})===key)){toast('Finish the linked Translation Center request before replacing this note.');return}
  if(!confirm(choice==='current'?'Keep the current note and archive this conflict?':'Replace the current note with the saved alternative? Original versions remain in the backup.'))return;
  syncCenterResolving=true;refreshSyncCenter(true);let committed=false;
  try{
@@ -2317,7 +2373,7 @@ function renderReviewHome(){
 async function refreshReview(){
  if(reviewBusy||githubBusy||vocabulary.isTrackerLoading()){reviewMessage('Another sync is running. Tap Refresh when it finishes.');return}
  reviewReady=false;reviewSetBusy(true);let ownsBusy=false;
- try{await loadArticleCache();if(!githubToken)throw Error('Connect GitHub in Translation Inbox first');if(githubBusy)throw Error('Another sync is running');setGitHubBusy(true);ownsBusy=true;await ensureGitHub();const file=await ghRequest(REVIEW_ENDPOINT);const t=articleJSON(file);reviewRows(t);reviewTracker=t;reviewReady=true;cacheReviewStatus(t);reviewMessage('Tracker loaded · '+(t.updated_at||'date unavailable'))}
+ try{await loadArticleCache();if(!githubToken)throw Error('Connect GitHub in Translation Center first');if(githubBusy)throw Error('Another sync is running');setGitHubBusy(true);ownsBusy=true;await ensureGitHub();const file=await ghRequest(REVIEW_ENDPOINT);const t=articleJSON(file);reviewRows(t);reviewTracker=t;reviewReady=true;cacheReviewStatus(t);reviewMessage('Tracker loaded · '+(t.updated_at||'date unavailable'))}
  catch(e){reviewMessage('Review unavailable: '+e.message+' · no ratings saved')}
  finally{if(ownsBusy)setGitHubBusy(false);reviewSetBusy(false);renderReviewHome()}
 }
@@ -2392,7 +2448,7 @@ $('reviewEnd').onclick=()=>{if(!reviewBusy){reviewCurrent=null;reviewArticleId=n
 for(const b of $('reviewRatings').querySelectorAll('button'))b.onclick=()=>void saveReviewRating(b.dataset.rating);
 $('adaptiveRequest').onclick=()=>void requestAdaptive();
 $('adaptiveCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('adaptivePrompt').value);$('adaptiveStatus').textContent='✓ Instructions copied'}catch{$('adaptivePrompt').focus();$('adaptivePrompt').select();$('adaptiveStatus').textContent='Copy selected prompt manually'}};
-$('adaptiveSync').onclick=async()=>{if(reviewBusy||githubBusy)return;if(!githubToken){$('adaptiveStatus').textContent='Connect GitHub in Translation Inbox first';return}reviewSetBusy(true);try{await syncArticles();renderAdaptiveReadings();$('adaptiveStatus').textContent=$('articleStatus').textContent;if(adaptiveDraft&&articleRows.some(a=>a.id===adaptiveDraft.id)){$('adaptiveStatus').textContent='✓ Your reading is available below';await enqueueMetadata(async()=>{await metadataRepository.commit({},[],{[ADAPTIVE_DRAFT_KEY]:null});adaptiveDraft=null})}}catch(e){$('adaptiveStatus').textContent='Sync or draft update failed: '+e.message}finally{reviewSetBusy(false);renderReviewHome()}};
+$('adaptiveSync').onclick=async()=>{if(reviewBusy||githubBusy)return;if(!githubToken){$('adaptiveStatus').textContent='Connect GitHub in Translation Center first';return}reviewSetBusy(true);try{await syncArticles();renderAdaptiveReadings();$('adaptiveStatus').textContent=$('articleStatus').textContent;if(adaptiveDraft&&articleRows.some(a=>a.id===adaptiveDraft.id)){$('adaptiveStatus').textContent='✓ Your reading is available below';await enqueueMetadata(async()=>{await metadataRepository.commit({},[],{[ADAPTIVE_DRAFT_KEY]:null});adaptiveDraft=null})}}catch(e){$('adaptiveStatus').textContent='Sync or draft update failed: '+e.message}finally{reviewSetBusy(false);renderReviewHome()}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reviewScreen').hidden&&!reviewBusy)closeReview()});
 
 
@@ -2409,7 +2465,7 @@ function navSchedule(){return navigation.schedule()}
 let backupSelected=null,backupExpected=null,backupBusy=false,backupGeneration=0;
 function backupDownload(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function backupReportText(report){
- const c=report.counts,lines=['Documents: '+c.documents,'Notes: '+c.notes+' ('+c.pdfNotes+' PDF / '+c.articleNotes+' article)','Translation Inbox: '+c.inbox,'Reading positions: '+c.pdfPositions+' PDF / '+c.articlePositions+' article','Cloud records: '+c.cloudRecords+' · '+c.tombstones+' deleted · '+c.conflicts+' conflicts','Adaptive drafts: '+c.adaptiveDraft,'',report.blockers.length?'Integrity blockers: '+report.blockers.length:report.warnings.length?'Valid structure · review warnings below':'No structural issues found'];
+ const c=report.counts,lines=['Documents: '+c.documents,'Notes: '+c.notes+' ('+c.pdfNotes+' PDF / '+c.articleNotes+' article)','Translation Center: '+c.inbox,'Reading positions: '+c.pdfPositions+' PDF / '+c.articlePositions+' article','Cloud records: '+c.cloudRecords+' · '+c.tombstones+' deleted · '+c.conflicts+' conflicts','Adaptive drafts: '+c.adaptiveDraft,'',report.blockers.length?'Integrity blockers: '+report.blockers.length:report.warnings.length?'Valid structure · review warnings below':'No structural issues found'];
  const summary=new Map();for(const x of [...report.blockers,...report.warnings])summary.set(x.message,(summary.get(x.message)||0)+1);
  for(const [message,count] of summary)lines.push('• '+message+' ('+count+')');
  return lines.join('\n')

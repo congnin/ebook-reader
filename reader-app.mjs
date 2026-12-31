@@ -101,7 +101,8 @@ $('quickModeSetting').onchange=e=>setQuickMode(e.target.checked);
 $('settingsBtn').onclick=()=>{$('readerSettings').hidden=!$('readerSettings').hidden};
 $('compactLibrary').onclick=()=>{ $('compactMenu').open=false;openLibraryExplicit() };$('compactQuick').onclick=()=> $('quickMode').click();$('compactSettings').onclick=()=> $('settingsBtn').click();$('settingsZoomOut').onclick=()=> $('minus').click();$('settingsZoomIn').onclick=()=> $('plus').click();
 for(const b of $('compactMenu').querySelectorAll('[data-proxy]'))b.onclick=()=>{ $('compactMenu').open=false;$(b.dataset.proxy).click() };document.addEventListener('pointerdown',e=>{if(!$('compactMenu').contains(e.target))$('compactMenu').open=false});
-$('closeSettings').onclick=()=>{$('readerSettings').hidden=true};
+$('closeSettings').onclick=$('pdfSettingsCloseTop').onclick=()=>{$('readerSettings').hidden=true};
+$('articleSettingsCloseTop').onclick=()=>{$('articleSettings').hidden=true};
 function setHighlights(on){updatePdfPrefs({highlights:on});saveSettings();$('articleHighlights').checked=on;drawHighlights()}
 $('toggleHighlights').onclick=()=>setHighlights(!prefs.highlights);
 $('highlightSetting').onchange=e=>setHighlights(e.target.checked);

@@ -318,3 +318,7 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
 #readerSettings .readerDataTools{margin:12px 0;border-top:1px solid #d8e1eb;padding-top:8px}
 #readerSettings .readerDataTools summary{cursor:pointer;padding:12px 0;font-weight:600}
 #closeSettings,#articleSettingsDone{width:100%;min-height:44px!important}
+
+/* Phase 3B: consistent quick close without scrolling the settings panel. */
+#readerSettings .readingSettingsHead,#articleSettings .readingSettingsHead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;color:#20334b;padding:0 0 6px;border-bottom:1px solid #d8e1eb}
+#pdfSettingsCloseTop,#articleSettingsCloseTop{min-width:44px;min-height:44px!important;font-size:22px;line-height:1;padding:4px}

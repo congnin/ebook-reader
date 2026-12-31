@@ -1,6 +1,7 @@
+import {notes,aiInbox,readingHistory,cloudState,pageNum,fileId,readingMode,toolbarMode,articleActive,articleMode,openingBook,rendering,selectionDraft,githubBusy,cloudRunning,cloudApplying,metadataSuspended,reviewBusy,prefs,articlePrefs,initializeLearningState,commitLearningMetadata,setSession,updatePdfPrefs,updateArticlePrefs,createControllerStateViews} from './data/app-state.mjs?v=1';
 import {createVocabulary,addVocabText} from './ui/vocabulary.mjs?v=1';
 import {vocabEntries as entriesForBook,vocabRef,vocabTime} from './data/vocabulary-model.mjs?v=1';
-import {createArticleReader,restoreRich} from './ui/article-reader.mjs?v=1';
+import {createArticleReader,restoreRich} from './ui/article-reader.mjs?v=2';
 import {createPdfReader} from './ui/pdf-reader.mjs?v=1';
 import {createArticleEditor} from './ui/article-editor.mjs?v=1';
 import {toolbarCycle,normalizeToolbarMode,renderToolbar,renderReaderTheme,renderReaderSettings,pdfToolbarOffset as measurePdfToolbarOffset,setReadingTitle as renderReadingTitle,updateArticleViewport as renderArticleViewport} from './ui/reader-chrome.mjs?v=1';
@@ -31,7 +32,7 @@ import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const $=id=>document.getElementById(id);
 const metadataRepository=new ActiveMetadataRepository(localStorage);
-let metadataTail=Promise.resolve(),metadataPending=0,metadataSuspended=false;
+let metadataTail=Promise.resolve(),metadataPending=0;
 function enqueueMetadata(task){if(metadataSuspended)return Promise.reject(Error('Storage transition in progress; reload first.'));metadataPending++;const result=metadataTail.then(task).finally(()=>metadataPending--);metadataTail=result.catch(()=>{});return result}
 let initialMetadata;
 try{initialMetadata=await metadataRepository.load()}catch(e){
@@ -44,7 +45,8 @@ try{initialMetadata=await metadataRepository.load()}catch(e){
 function showHelp(){hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('helpScreen').hidden=false;$('helpScreen').scrollTop=0;$('helpCopyStatus').textContent=''}
 $('helpBtn').onclick=showHelp;$('inboxHelp').onclick=showHelp;$('closeHelp').onclick=()=>{$('helpScreen').hidden=true};
 $('copyHelpPrompt').onclick=async()=>{const value=$('helpPrompt').textContent;try{await navigator.clipboard.writeText(value);$('helpCopyStatus').textContent='✓ Copied'}catch(e){const range=document.createRange();range.selectNodeContents($('helpPrompt'));const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);$('helpCopyStatus').textContent='Copy the selected instructions.'}};
-let doc,pageNum=1,fileId='',notes=initialMetadata.notes,selected='',rects=[],rendering=false;
+initializeLearningState(initialMetadata);
+let doc,selected='',rects=[];
 let smartRecallEnabled=true,recallSource=null,recallIndex=null;
 try{smartRecallEnabled=localStorage.getItem('reader-smart-recall-v1')!=='off'}catch{}
 function recallIndexForNotes(){if(recallSource!==notes){recallSource=notes;recallIndex=buildRecallIndex(Object.keys(notes).flatMap(book=>vocabEntries(book).map(({key,n})=>({book,key,n}))))}return recallIndex}
@@ -59,13 +61,12 @@ function syncSmartRecallControls(){$('pdfSmartRecall').checked=smartRecallEnable
 function setSmartRecall(value){smartRecallEnabled=value;try{localStorage.setItem('reader-smart-recall-v1',value?'on':'off')}catch{}syncSmartRecallControls();drawHighlights()}
 
 const SETTINGS_KEY='pdf-reader-settings-v1';
-let prefs={highlights:true,swipe:true,zoom:1,noteLang:"en",quickAdd:false};
 const READER_MODE_KEY='pdf-reader-mode-v1';
 const desktopReader=matchMedia('(hover: hover) and (pointer: fine)').matches&&innerWidth>=720;
-let readingMode=localStorage.getItem(READER_MODE_KEY);
-if(readingMode!=='scroll'&&readingMode!=='page')readingMode=desktopReader?'scroll':'page';
+const savedReadingMode=localStorage.getItem(READER_MODE_KEY);
+setSession({readingMode:['scroll','page'].includes(savedReadingMode)?savedReadingMode:desktopReader?'scroll':'page'});
 const TOOLBAR_MODE_KEY='pdf-toolbar-display-v1';
-let toolbarMode=normalizeToolbarMode(localStorage.getItem(TOOLBAR_MODE_KEY));
+setSession({toolbarMode:normalizeToolbarMode(localStorage.getItem(TOOLBAR_MODE_KEY))});
 let readerTheme='light';try{if(localStorage.getItem('reader-theme-v1')==='dark')readerTheme='dark'}catch{}
 function syncToolbar(){renderToolbar(document,toolbarMode)}
 function setToolbarMode(mode){
@@ -74,7 +75,7 @@ function setToolbarMode(mode){
  const scrollAnchor=inArticle?null:currentScrollAnchor();
  const anchor=inArticle?null:scrollAnchor?pdfReader.slot(scrollAnchor.page):readingMode==='page'&&doc&&$('libraryScreen').hidden?$('page'):null;
  preserveViewportPosition(anchor,()=>{
-  toolbarMode=mode;try{localStorage.setItem(TOOLBAR_MODE_KEY,mode)}catch{}
+  setSession({toolbarMode:mode});try{localStorage.setItem(TOOLBAR_MODE_KEY,mode)}catch{}
   $('compactMenu').open=false;syncToolbar();
   if(mode==='hide'){$('readerSettings').hidden=true;$('articleSettings').hidden=true}
  });
@@ -88,26 +89,26 @@ $('toolbarDisplaySetting').onchange=e=>setToolbarMode(e.target.value);
 $('readerTheme').onchange=e=>changeReaderTheme(e.target.value);applyReaderTheme();
 function pdfToolbarOffset(){return measurePdfToolbarOffset(document,toolbarMode)}
 
-try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');if(typeof saved.quickAdd==='boolean')prefs.quickAdd=saved.quickAdd;if(saved.noteLang==='vi'||saved.noteLang==='en')prefs.noteLang=saved.noteLang;if(typeof saved.highlights==='boolean')prefs.highlights=saved.highlights;if(typeof saved.swipe==='boolean')prefs.swipe=saved.swipe;if(Number.isFinite(saved.zoom))prefs.zoom=Math.max(.65,Math.min(3,saved.zoom))}catch{}
+try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');if(typeof saved.quickAdd==='boolean')updatePdfPrefs({quickAdd:saved.quickAdd});if(saved.noteLang==='vi'||saved.noteLang==='en')updatePdfPrefs({noteLang:saved.noteLang});if(typeof saved.highlights==='boolean')updatePdfPrefs({highlights:saved.highlights});if(typeof saved.swipe==='boolean')updatePdfPrefs({swipe:saved.swipe});if(Number.isFinite(saved.zoom))updatePdfPrefs({zoom:Math.max(.65,Math.min(3,saved.zoom))})}catch{}
 function syncSettings(){renderReaderSettings(document,readingMode,prefs,toolbarMode)}
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(prefs))}catch(e){console.warn('Settings not persisted',e)}syncSettings()}
 syncSettings();$('pdfSmartRecall').onchange=e=>setSmartRecall(e.target.checked);
-function setQuickMode(value){prefs.quickAdd=value;saveSettings();for(const el of document.querySelectorAll('.smartRecallPdf')){el.style.pointerEvents=value?'none':'auto';el.tabIndex=value?-1:0}toast(value?'Quick Add on · Tap a word':'Quick Add off')}
+function setQuickMode(value){updatePdfPrefs({quickAdd:value});saveSettings();for(const el of document.querySelectorAll('.smartRecallPdf')){el.style.pointerEvents=value?'none':'auto';el.tabIndex=value?-1:0}toast(value?'Quick Add on · Tap a word':'Quick Add off')}
 $('quickMode').onclick=()=>setQuickMode(!prefs.quickAdd);
 $('quickModeSetting').onchange=e=>setQuickMode(e.target.checked);
 $('settingsBtn').onclick=()=>{$('readerSettings').hidden=!$('readerSettings').hidden};
 $('compactLibrary').onclick=()=>{ $('compactMenu').open=false;openLibraryExplicit() };$('compactQuick').onclick=()=> $('quickMode').click();$('compactSettings').onclick=()=> $('settingsBtn').click();$('settingsZoomOut').onclick=()=> $('minus').click();$('settingsZoomIn').onclick=()=> $('plus').click();
 for(const b of $('compactMenu').querySelectorAll('[data-proxy]'))b.onclick=()=>{ $('compactMenu').open=false;$(b.dataset.proxy).click() };document.addEventListener('pointerdown',e=>{if(!$('compactMenu').contains(e.target))$('compactMenu').open=false});
 $('closeSettings').onclick=()=>{$('readerSettings').hidden=true};
-function setHighlights(on){prefs.highlights=on;saveSettings();$('articleHighlights').checked=on;drawHighlights()}
+function setHighlights(on){updatePdfPrefs({highlights:on});saveSettings();$('articleHighlights').checked=on;drawHighlights()}
 $('toggleHighlights').onclick=()=>setHighlights(!prefs.highlights);
 $('highlightSetting').onchange=e=>setHighlights(e.target.checked);
-$('swipeSetting').onchange=e=>{prefs.swipe=e.target.checked;saveSettings()};
+$('swipeSetting').onchange=e=>{updatePdfPrefs({swipe:e.target.checked});saveSettings()};
 async function setReadingMode(mode){
  if(mode!=='page'&&mode!=='scroll'||mode===readingMode)return;
  if(readingMode==='scroll')flushScrollPosition();
  if(fileId)forgetScrollAnchor(fileId);
- readingMode=mode;localStorage.setItem(READER_MODE_KEY,mode);hideNote();hideSelectionMenu(true);syncSettings();
+ setSession({readingMode:mode});localStorage.setItem(READER_MODE_KEY,mode);hideNote();hideSelectionMenu(true);syncSettings();
  if(doc){await render();if(mode==='page')window.scrollTo(0,0)}refreshReaderHint();updateNav()
 }
 $('readingModeSetting').onchange=e=>void setReadingMode(e.target.value);
@@ -115,7 +116,7 @@ $('modeBtn').onclick=()=>void setReadingMode(readingMode==='scroll'?'page':'scro
 function refreshReaderHint(){
  $('hint').textContent=readingMode==='scroll'?'Scroll vertically to read continuously. Select text to save a note. Use ← → to jump pages.':'Tap either side to turn pages or the center to toggle controls. Long-press text to select. Quick Add takes priority.'
 }
-async function setZoom(value){flushScrollPosition();prefs.zoom=Math.round(Math.max(.65,Math.min(3,value))*100)/100;saveSettings();if(doc)await render()}
+async function setZoom(value){flushScrollPosition();updatePdfPrefs({zoom:Math.round(Math.max(.65,Math.min(3,value))*100)/100});saveSettings();if(doc)await render()}
 $('fitWidth').onclick=()=>setZoom(1);$('resetWidth').onclick=()=>setZoom(1);
 const bookNotes=()=>notes[fileId]||{};
 function noteKeyFor(item,all=notes[item.book]||{}){return resolveNoteKey(item,all)}
@@ -123,8 +124,7 @@ function noteKeyFor(item,all=notes[item.book]||{}){return resolveNoteKey(item,al
 function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open('ebook-reader-pdf-v1',2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains('books'))db.createObjectStore('books')};r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('books')){db.close();reject(new Error('PDF book storage is missing'))}else resolve(db)};r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error('Close other reader tabs and retry'))})}
 async function storeBook(id,buffer,name){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction('books','readwrite');tx.objectStore('books').put({buffer,name},id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
 async function retrieveBook(id){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction('books');const r=tx.objectStore('books').get(id);r.onsuccess=()=>{db.close();resolve(r.result)};r.onerror=()=>{db.close();reject(r.error)}})}
-let readingHistory=initialMetadata.history;
-let currentBookName='',currentBookFingerprint='',openingBook=false,libraryRequest=0;
+let currentBookName='',currentBookFingerprint='',libraryRequest=0;
 function libraryIds(keys=[]){
  keys=[...keys].filter(id=>!removedBook(id));
  return [...new Set([...keys,...Object.keys(readingHistory),...Object.keys(notes).filter(k=>vocabEntries(k).length),...aiInbox.map(i=>i.book)])].filter(k=>typeof k==='string'&&k&&k!=='__last__'&&!isArticleBook(k))
@@ -152,7 +152,7 @@ function groupEditions(books){
 function detachBook(id){
  vocabulary.invalidateChapters(id);
  if(fileId!==id)return;
- const old=doc;doc=null;fileId='';pageNum=1;currentBookName='';currentBookFingerprint='';
+ const old=doc;doc=null;setSession({fileId:'',pageNum:1});currentBookName='';currentBookFingerprint='';
  clearContinuous();$('textLayer').replaceChildren();$('canvas').width=0;
  $('status').textContent='Choose a book from Library';$('backToReading').hidden=true;
  old?.destroy().catch(()=>{});
@@ -179,8 +179,8 @@ async function setTrash(id,trashed){
 }
 async function restoreBook(id){
  if(openingBook||rendering||cloudRunning)throw Error('Please retry after syncing or loading finishes.');
- openingBook=true;
- try{await setTrash(id,false)}finally{openingBook=false;await showLibrary()}
+ setSession({openingBook:true});
+ try{await setTrash(id,false)}finally{setSession({openingBook:false});await showLibrary()}
 }
 function appendTrash(list){
  const ids=Object.keys(readingHistory).filter(inTrash).sort((a,b)=>readingHistory[b].trashAt-readingHistory[a].trashAt);
@@ -221,7 +221,7 @@ async function saveShelf(mode,items){
    const value={name:'Library layout',page:1,total:1,metadataOnly:true,progressAt:0,layout:{mode,items:shared}};
    const record={value,at,rev:cloudDevice+':'+uid(),ancestors:old?[old.rev,...old.ancestors].slice(0,24):[]};
    const cloud=validateCloud({...cloudState,records:{...cloudState.records,[shelfKey]:record}});
-   await metadataRepository.commit({cloud});cloudState=cloud;markCloudPending()
+   await commitLearningMetadata(metadataRepository,{cloud});markCloudPending()
   });
   cloudNotify();localStorage.setItem(localShelfKey,JSON.stringify(local))
  }catch(e){toast('Could not save arrangement. '+e.message)}
@@ -319,8 +319,8 @@ function manageBook(book,local){
   btn.onclick=async()=>{
    if(openingBook||cloudRunning||rendering){dialog.close();toast('Please retry when syncing or loading finishes.');return}
    if(inTrash(id)||!libraryIds(local?[id]:[]).includes(id)){dialog.close();return}
-   dialog.close();openingBook=true;
-   try{await fn()}catch(e){toast(e.message)}finally{openingBook=false;await showLibrary()}
+   dialog.close();setSession({openingBook:true});
+   try{await fn()}catch(e){toast(e.message)}finally{setSession({openingBook:false});await showLibrary()}
   }
  };
  shelfMenu(dialog,'book:'+id);
@@ -371,7 +371,7 @@ function locatePdf(id,key){
 }
 async function importPdf(f,target,key,asArticle=false){
  if(!f||openingBook||rendering)return;
- flushScrollPosition();openingBook=true;
+ flushScrollPosition();setSession({openingBook:true});
  try{
   const buffer=await f.arrayBuffer(),hash=await fingerprint(buffer);
   const keys=await indexCachedBooks(),ids=libraryIds(keys),legacy=f.name+'-'+f.size;
@@ -409,9 +409,9 @@ async function importPdf(f,target,key,asArticle=false){
   if(asArticle)await markArticlePdf(id);
   if(pdfAutoEnabled())await tryUploadPdf(id,buffer);
   if(!target&&matches.length)toast('Already in Library · resumed '+bookName(id));
-  if(key){openingBook=false;await openVocabPage(id,key)}
+  if(key){setSession({openingBook:false});await openVocabPage(id,key)}
  }catch(err){$('status').textContent=err.message;toast(err.message)}
- finally{openingBook=false}
+ finally{setSession({openingBook:false})}
 }
 
 const PDF_CLOUD_AUTO='reader-pdf-cloud-auto-v1';
@@ -425,7 +425,7 @@ async function pdfRequest(path,method='GET',buffer){
 async function markArticlePdf(id){await enqueueMetadata(async()=>{const h=readingHistory[id];if(!h||h.articlePdfDate)return;const articlePdfDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());await commitCore({history:{...readingHistory,[id]:{...h,articlePdfDate}}})});cloudNotify()}
 async function markCloudPdf(id,value){await enqueueMetadata(async()=>{const h=readingHistory[id];if(!h)return;await commitCore({history:{...readingHistory,[id]:{...h,cloudPdf:value,cloudPdfAt:Math.max(Date.now(),(h.cloudPdfAt||0)+1)}}})});cloudNotify()}
 async function tryUploadPdf(id,buffer,manual=false){try{const h=readingHistory[id];if(!h?.sha256||h.cloudPdf&&!manual)return;if(buffer.byteLength>25000000)throw Error('PDF over 25 MB · kept locally');await pdfRequest('/'+h.sha256,'PUT',buffer);await markCloudPdf(id,true);toast('PDF uploaded privately')}catch(e){toast(e.message);if(manual)throw e}}
-async function openCloudPdf(id){if(openingBook||rendering)return;openingBook=true;try{const h=readingHistory[id];if(!h?.sha256)throw Error('PDF fingerprint unavailable');toast('Downloading PDF…');const res=await pdfRequest('/'+h.sha256),buffer=await res.arrayBuffer();if(buffer.byteLength>25000000||await fingerprint(buffer)!==h.sha256)throw Error('Cloud PDF fingerprint mismatch');showReader();await openBook(buffer,h.name,id,true,h.sha256)}catch(e){toast(e.message);if(confirm('Could not download PDF. Locate a local copy instead?'))locatePdf(id)}finally{openingBook=false}}
+async function openCloudPdf(id){if(openingBook||rendering)return;setSession({openingBook:true});try{const h=readingHistory[id];if(!h?.sha256)throw Error('PDF fingerprint unavailable');toast('Downloading PDF…');const res=await pdfRequest('/'+h.sha256),buffer=await res.arrayBuffer();if(buffer.byteLength>25000000||await fingerprint(buffer)!==h.sha256)throw Error('Cloud PDF fingerprint mismatch');showReader();await openBook(buffer,h.name,id,true,h.sha256)}catch(e){toast(e.message);if(confirm('Could not download PDF. Locate a local copy instead?'))locatePdf(id)}finally{setSession({openingBook:false})}}
 $('pdfCloudAuto').checked=pdfAutoEnabled();
 $('pdfCloudAuto').onchange=async()=>{const on=$('pdfCloudAuto').checked;if(on){if(!confirm('Auto-upload new PDFs to your private bucket? Only import files you have permission to store.')){$('pdfCloudAuto').checked=false;return}try{await pdfRequest('/status')}catch(e){$('pdfCloudAuto').checked=false;$('pdfCloudStatus').textContent=e.message;return}}try{localStorage.setItem(PDF_CLOUD_AUTO,on?'1':'0')}catch{}};
 $('pdfCloudCheck').onclick=async()=>{try{const data=await (await pdfRequest('/status')).json();$('pdfCloudStatus').textContent=(data.bytes/1e9).toFixed(2)+' / '+(data.capacity/1e9).toFixed(1)+' GB · '+data.reads+' downloads · '+data.writes+' writes'+(data.bytes>=8e9?' · Near limit':'')}catch(e){$('pdfCloudStatus').textContent=e.message;if(!realtimeSecret)$('realtimeSettings').open=true}};
@@ -470,7 +470,7 @@ async function showLibrary(){if(openingBook||rendering)return;flushScrollPositio
  if(book.total){const progress=document.createElement('span');progress.className='bookProgress';const bar=document.createElement('i');bar.style.width=Math.min(100,Math.max(0,book.page/book.total*100))+'%';progress.append(bar);info.append(progress)}const arrow=document.createElement('span');arrow.className='bookArrow';arrow.textContent='›';row.append(icon,info,arrow);row.onclick=async()=>{if(openingBook)return;
  if(!local){if(readingHistory[book.id]?.cloudPdf){await openCloudPdf(book.id);return}locatePdf(book.id);return}
  if(doc&&fileId===book.id){showReader();await render();if(flowState()?.active)await openFlow();return}
- openingBook=true;row.disabled=true;try{const saved=await retrieveBook(book.id);if(!saved)throw Error('Book not found on this device');showReader();await openBook(saved.buffer,saved.name,book.id,false);if(readingMode==='page')window.scrollTo(0,0)}catch(e){console.error(e);toast('Could not open book: '+e.message)}finally{openingBook=false;row.disabled=false}};if(book===group[0]){
+ setSession({openingBook:true});row.disabled=true;try{const saved=await retrieveBook(book.id);if(!saved)throw Error('Book not found on this device');showReader();await openBook(saved.buffer,saved.name,book.id,false);if(readingMode==='page')window.scrollTo(0,0)}catch(e){console.error(e);toast('Could not open book: '+e.message)}finally{setSession({openingBook:false});row.disabled=false}};if(book===group[0]){
   const key='book:'+book.id;shelfHandle(item,key,book.name);
   const entry={row:item,key,title:book.name,time:book.lastRead,added:readingHistory[book.id]?.addedAt||book.lastRead,ratio:book.total?book.page/book.total:0,available:local||!!readingHistory[book.id]?.cloudPdf};
   const h=readingHistory[book.id];if(h?.articlePdfDate){entry.article=true;entry.articleData={id:book.id,created_at:h.articlePdfDate};entry.filtered=libraryFilter==='articles'&&(!!$('libraryArticleCategory').value||!!$('libraryArticleState').value&&$('libraryArticleState').value!==(book.page>=book.total&&book.total?'finished':book.page>1?'reading':'unread'))}
@@ -491,12 +491,12 @@ async function openBook(buffer,name,id,shouldStore,hash,prepared,resume=true){
  hash=hash||await fingerprint(buffer);
  if(readingHistory[id]?.sha256&&readingHistory[id].sha256!==hash)throw Error('PDF does not match this library entry');
  const pdf=prepared||await pdfjsLib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;
- $('status').textContent='Opening…';let stored=true;if(shouldStore){try{await storeBook(id,buffer,name);await storeBook('__last__',new ArrayBuffer(0),id);if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){stored=false;console.warn('PDF cache failed',e)}}doc=pdf;fileId=id;
+ $('status').textContent='Opening…';let stored=true;if(shouldStore){try{await storeBook(id,buffer,name);await storeBook('__last__',new ArrayBuffer(0),id);if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){stored=false;console.warn('PDF cache failed',e)}}doc=pdf;setSession({fileId:id});
  currentBookFingerprint=hash;if(tutorReady)refreshTutor();
- name=readingHistory[id]?.name||name;currentBookName=name;vocabulary.invalidateChapters(id);pageNum=Math.max(1,Math.min(doc.numPages,metadataRepository.position(id)||readingHistory[id]?.page||1));if(readingMode==='scroll')pageNum=resumeScrollPage(rawScrollAnchor(id),pageNum,readingHistory[id]?.progressAt??0,doc.numPages);const savedFlow=resume&&flowState();
- if(savedFlow?.active)pageNum=resumeScrollPage({...savedFlow,offset:0},pageNum,readingHistory[id]?.progressAt??0,doc.numPages);
+ name=readingHistory[id]?.name||name;currentBookName=name;vocabulary.invalidateChapters(id);setSession({pageNum:Math.max(1,Math.min(doc.numPages,metadataRepository.position(id)||readingHistory[id]?.page||1))});if(readingMode==='scroll')setSession({pageNum:resumeScrollPage(rawScrollAnchor(id),pageNum,readingHistory[id]?.progressAt??0,doc.numPages)});const savedFlow=resume&&flowState();
+ if(savedFlow?.active)setSession({pageNum:resumeScrollPage({...savedFlow,offset:0},pageNum,readingHistory[id]?.progressAt??0,doc.numPages)});
  refreshReaderHint();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;updateNav();await render();await recordReading(true);rememberReadingTarget({kind:'pdf',id});if(savedFlow?.active)await openFlow();}
-let lookupSeq=0,selectedContext='',aiInbox=initialMetadata.inbox,selectionDraft=null,selectionTimer,toastTimer;
+let lookupSeq=0,selectedContext='',selectionTimer,toastTimer;
 var tutorReady;
 function updateInbox(){if(tutorReady)refreshTutor(); $('inbox').textContent='Translation Inbox ('+aiInbox.length+')';$('compactInbox').textContent='Translation Inbox ('+aiInbox.length+')'}
 async function persistInbox(next){const expected=aiInbox;if(next===expected)return;await enqueueMetadata(async()=>{if(aiInbox!==expected)throw Error('Inbox changed; retry');await commitCore({inbox:next})});updateInbox();cloudNotify()}
@@ -597,8 +597,8 @@ function noteActions(){
 }
 function setNoteEditing(editing){noteEditing=editing;noteOptions(false);$('noteOptions').hidden=editing;$('noteEditor').hidden=!editing;$('save').hidden=!editing;noteActions();renderNoteContent()}
 function showNote(phrase,existing,key,notePage=pageNum,draft=null,editing=false){activeArticleDraft=draft;selected=phrase;activeNotePage=existing?.page||notePage;activeNoteKey=key||noteKeyFor({book:fileId,page:activeNotePage,phrase,context:selectedContext,rects});lookupSeq++;activeNote=existing||null;activeFocus="";detailsExpanded=false;const meaning=existing?.meaning||'';const bilingual=hasBilingual(existing);$('phrase').textContent=phrase;$('meaning').value=bilingual?(existing.personalNote||''):meaning;$('delete').style.display=existing?'block':'none';$('panel').style.display='block';navReconcile();$('panel').setAttribute('aria-hidden','false');$('noteBackdrop').hidden=false;document.body.classList.add('note-open');$('panel').scrollTop=0;setNoteEditing(editing);if(existing)selectedContext=existing.context||selectedContext;}
-$('langEN').onclick=()=>{prefs.noteLang='en';saveSettings();renderNoteContent()};
-$('langVI').onclick=()=>{prefs.noteLang='vi';saveSettings();renderNoteContent()};
+$('langEN').onclick=()=>{updatePdfPrefs({noteLang:'en'});saveSettings();renderNoteContent()};
+$('langVI').onclick=()=>{updatePdfPrefs({noteLang:'vi'});saveSettings();renderNoteContent()};
 $('moreNote').onclick=()=>{detailsExpanded=!detailsExpanded;renderNoteContent()};
 $('editNote').onclick=()=>{setNoteEditing(true);$('meaning').focus()};
 $('noteBackdrop').addEventListener('click',hideNote);
@@ -618,7 +618,7 @@ for(const [value,label] of Object.entries(VOCAB_FOCUS)){if(value!=='translation'
 function paintImprove(){const focus=$('improveFocus').value;const saved=savedFocus(activeNote,focus);$('improveApply').textContent=saved?'View saved explanation':'Add to Inbox';const book=activeArticleDraft?.book||noteSource?.book||fileId;$('improveApply').disabled=!saved&&aiInbox.some(x=>x.book===book&&resolveNoteKey(x,notes[book]||{})===activeNoteKey);$('improveOriginal').hidden=!activeFocus}
 $('improveFocus').onchange=paintImprove;
 $('improveOriginal').onclick=()=>{activeFocus='';detailsExpanded=false;renderNoteContent();paintImprove()};
-$('improveApply').onclick=async()=>{const focus=$('improveFocus').value;if(savedFocus(activeNote,focus)){activeFocus=focus;if(focus==='vietnamese')prefs.noteLang='vi';detailsExpanded=true;renderNoteContent();paintImprove();return}await queueFocused(focus)};
+$('improveApply').onclick=async()=>{const focus=$('improveFocus').value;if(savedFocus(activeNote,focus)){activeFocus=focus;if(focus==='vietnamese')updatePdfPrefs({noteLang:'vi'});detailsExpanded=true;renderNoteContent();paintImprove();return}await queueFocused(focus)};
 $('queueAI').onclick=async()=>{if(hasBilingual(activeNote)){const menu=$('improveMenu');menu.hidden=!menu.hidden;paintImprove();return}await queueFocused()};
 async function queueFocused(focus){
  if(!selected||$('queueAI').disabled)return;
@@ -635,12 +635,12 @@ async function queueFocused(focus){
  }catch(e){toast(e.message)}finally{$('queueAI').disabled=false}
 }
 const AI_REPO='congnin/second-brain';
-let checkedInbox=new Set(),githubToken='',githubVerified=false,githubBusy=false;
+let checkedInbox=new Set(),githubToken='',githubVerified=false;
 const TOKEN_LOCAL_KEY='reading-github-token-local-v1',TOKEN_SESSION_KEY='reading-github-token-session-v1',RESULT_DIR='03-Resources/English/reading-tutor';
 try{githubToken=localStorage.getItem(TOKEN_LOCAL_KEY)||sessionStorage.getItem(TOKEN_SESSION_KEY)||'';$('rememberToken').checked=!!localStorage.getItem(TOKEN_LOCAL_KEY)||!githubToken}catch{}
 function connectionUI(){if(tutorReady)refreshTutor();const connected=!!githubToken;$('connectionState').textContent=connected?(githubVerified?'● Connected · second-brain':'● Token saved · verification pending'):'○ GitHub not connected';$('connectionState').dataset.connected=String(connected);$('connectionBtn').textContent=connected?'⚙ Connection':'⚙ Connect GitHub';$('disconnectGitHub').disabled=!connected}
 function showConnection(){ $('connectionPanel').hidden=false;$('connectionPanel').scrollIntoView({block:'nearest'});}
-function setGitHubBusy(value){githubBusy=value;if(tutorReady)paintTutor();for(const id of ['articleSync','articleRefreshNext','articleFullSync','articleSend','articleConnect','articleCancelEdit'])$(id).disabled=value;syncInboxButtons();for(const id of ['openSync','manualSend','manualSync','connectGitHub','disconnectGitHub'])$(id).disabled=value||(id==='disconnectGitHub'&&!githubToken)}
+function setGitHubBusy(value){setSession({githubBusy:value});if(tutorReady)paintTutor();for(const id of ['articleSync','articleRefreshNext','articleFullSync','articleSend','articleConnect','articleCancelEdit'])$(id).disabled=value;syncInboxButtons();for(const id of ['openSync','manualSend','manualSync','connectGitHub','disconnectGitHub'])$(id).disabled=value||(id==='disconnectGitHub'&&!githubToken)}
 async function ghRequest(endpoint,{method='GET',body,allow404=false,token=githubToken,conditional=false,etag=null}={}){
  if(!token)throw Error('Connect GitHub first.');
  let response;try{response=await fetch('https://api.github.com/repos/'+AI_REPO+endpoint,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(conditional&&etag?{'If-None-Match':etag}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?AbortSignal.timeout(25000):undefined});}catch(e){const error=Error('Network request failed or timed out.');error.cloudNetwork=true;throw error}
@@ -1038,15 +1038,9 @@ function drawHighlights(){
  }
 }
 // PDF rendering is a controller; the composition root retains shared reading state.
+const controllerState=createControllerStateViews({getDocument:()=>doc,getToken:()=>githubToken,isVerified:()=>githubVerified,position:id=>metadataRepository.position(id)});
 const pdfReader=createPdfReader({
- state:{
-  get doc(){return doc},get pageNum(){return pageNum},set pageNum(value){pageNum=value},
-  get fileId(){return fileId},get readingMode(){return readingMode},get toolbarMode(){return toolbarMode},
-  get zoom(){return prefs.zoom},get rendering(){return rendering},set rendering(value){rendering=value},
-  get openingBook(){return openingBook},get cloudApplying(){return cloudApplying},
-  get metadataSuspended(){return metadataSuspended},get selectionDraft(){return selectionDraft},
-  history:id=>readingHistory[id],position:id=>metadataRepository.position(id)
- },pdfjsLib,hideSelectionMenu,recordReading,drawHighlights,updateNav,syncPdfPanMode,pdfToolbarOffset,captureSelection
+ state:controllerState.pdf,pdfjsLib,hideSelectionMenu,recordReading,drawHighlights,updateNav,syncPdfPanMode,pdfToolbarOffset,captureSelection
 });
 function render(){return pdfReader.render()}
 function populateText(...args){return pdfReader.populateText(...args)}
@@ -1090,12 +1084,12 @@ function updateNav(){
  $('pageSlider').max=String(doc.numPages);$('pageSlider').value=String(pageNum);const pageText=pageNum+' / '+doc.numPages;$('navLabel').textContent=pageText;$('counter').textContent=pageText;$('compactPage').textContent=pageText;
  $('navPrev').disabled=pageNum<=1;$('navNext').disabled=pageNum>=doc.numPages
 }
-async function turnPage(delta){if(!doc||rendering||cloudApplying||metadataSuspended)return;const next=pageNum+delta;if(next<1||next>doc.numPages)return;hideNote();if(readingMode==='scroll'){scrollToReaderPage(next);return}const left=document.querySelector('main').scrollLeft;pageNum=next;await render();window.scrollTo(0,0);document.querySelector('main').scrollLeft=prefs.zoom>1?left:0}
+async function turnPage(delta){if(!doc||rendering||cloudApplying||metadataSuspended)return;const next=pageNum+delta;if(next<1||next>doc.numPages)return;hideNote();if(readingMode==='scroll'){scrollToReaderPage(next);return}const left=document.querySelector('main').scrollLeft;setSession({pageNum:next});await render();window.scrollTo(0,0);document.querySelector('main').scrollLeft=prefs.zoom>1?left:0}
 $('prev').onclick=()=>turnPage(-1);$('next').onclick=()=>turnPage(1);
 $('navPrev').onclick=()=>turnPage(-1);$('navNext').onclick=()=>turnPage(1);
-$('compactPage').onclick=async()=>{if(!doc||rendering||openingBook)return;const raw=prompt('Go to page (1–'+doc.numPages+')',String(pageNum));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n>doc.numPages){toast('Enter a valid page number');return}hideNote();if(readingMode==='scroll')scrollToReaderPage(n);else{pageNum=n;await render();window.scrollTo(0,0)}};
+$('compactPage').onclick=async()=>{if(!doc||rendering||openingBook)return;const raw=prompt('Go to page (1–'+doc.numPages+')',String(pageNum));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n>doc.numPages){toast('Enter a valid page number');return}hideNote();if(readingMode==='scroll')scrollToReaderPage(n);else{setSession({pageNum:n});await render();window.scrollTo(0,0)}};
 $('pageSlider').oninput=e=>{$('navLabel').textContent=e.target.value+' / '+(doc?.numPages||0)};
-$('pageSlider').onchange=e=>{const n=Number(e.target.value);if(!doc||rendering)return;if(readingMode==='scroll')scrollToReaderPage(n);else{pageNum=n;void render()}};
+$('pageSlider').onchange=e=>{const n=Number(e.target.value);if(!doc||rendering)return;if(readingMode==='scroll')scrollToReaderPage(n);else{setSession({pageNum:n});void render()}};
 $('minus').onclick=()=>setZoom(prefs.zoom-.15);$('plus').onclick=()=>setZoom(prefs.zoom+.15);
 // Mac/desktop: leave horizontal trackpad gestures to the browser; use native vertical scrolling, keyboard and navigation bar.
 function canNavigateReader(){
@@ -1265,8 +1259,8 @@ function captureSelection(){
  if(!rects.length)return null;
  return {phrase,context,rects,bounds,page:notePage,book:fileId};
 }
-function hideSelectionMenu(clear=false){clearTimeout(selectionTimer);$('selectionMenu').style.display='none';selectionDraft=null;if(clear)window.getSelection()?.removeAllRanges()}
-function showSelectionMenu(){if($('panel').style.display==='block'){hideSelectionMenu();return}const draft=captureSelection();if(!draft){hideSelectionMenu();return}selectionDraft=draft;const menu=$('selectionMenu'),r=draft.bounds;
+function hideSelectionMenu(clear=false){clearTimeout(selectionTimer);$('selectionMenu').style.display='none';setSession({selectionDraft:null});if(clear)window.getSelection()?.removeAllRanges()}
+function showSelectionMenu(){if($('panel').style.display==='block'){hideSelectionMenu();return}const draft=captureSelection();if(!draft){hideSelectionMenu();return}setSession({selectionDraft:draft});const menu=$('selectionMenu'),r=draft.bounds;
  if(r.bottom<0||r.top>window.innerHeight){hideSelectionMenu();return}
  menu.style.display='flex';const w=menu.offsetWidth,h=menu.offsetHeight;
  const x=Math.max(8,Math.min(window.innerWidth-w-8,(r.left+r.right-w)/2));
@@ -1333,25 +1327,25 @@ async function openVocabPage(book,key,edit=false){
  if(inTrash(book)){toast('Restore this book from Library → Trash first.');return}
  if(openingBook||rendering)return;
  const n=notes[book]?.[key];if(!n){toast('This note no longer exists');void renderVocab();return}
- openingBook=true;
+ setSession({openingBook:true});
  try{
   hideNote();hideSelectionMenu(true);if(!$('articleScreen').hidden){closeArticleReader();$('articleScreen').hidden=true}
   if(book!==fileId||!doc){let cached=await retrieveBook(book);if(!cached&&readingHistory[book]?.cloudPdf){const h=readingHistory[book],res=await pdfRequest('/'+h.sha256),buffer=await res.arrayBuffer();if(buffer.byteLength>25000000||await fingerprint(buffer)!==h.sha256)throw Error('Cloud PDF fingerprint mismatch');await storeBook(book,buffer,h.name);cached={buffer,name:h.name}}if(!cached){locatePdf(book,key);return}$('vocabScreen').hidden=true;showReader();await openBook(cached.buffer,cached.name,book,false,null,null,false)}
   else{$('vocabScreen').hidden=true;showReader()}
-  const target=Math.min(Math.max(1,n.page),doc.numPages);pageNum=target;await render();
+  const target=Math.min(Math.max(1,n.page),doc.numPages);setSession({pageNum:target});await render();
   if(readingMode==='scroll'){await pdfReader.ensureNearbyPages(target);scrollToReaderPage(target)}
   else{window.scrollTo(0,0);document.querySelector('main').scrollLeft=0}
-  pageNum=target;await recordReading();updateNav();
+  setSession({pageNum:target});await recordReading();updateNav();
   const root=readingMode==='scroll'?pdfReader.slot(target)?.querySelector('.scrollPage'):$('page');
   const focused=target===n.page&&vocabulary.focusWord(root,n);
   if(!focused)toast('Opened page '+target+' · exact word position unavailable');
   if(edit){rects=n.rects||[];selectedContext=n.context||'';showNote(n.phrase,n,key,n.page);setNoteEditing(true)}
  }catch(e){$('vocabScreen').hidden=false;$('vocabSummary').textContent='Unable to open page: '+e.message;toast('Unable to open page: '+e.message)}
- finally{openingBook=false}
+ finally{setSession({openingBook:false})}
 }
 
 const vocabulary=createVocabulary({
- state:{get notes(){return notes},get inbox(){return aiInbox},get fileId(){return fileId},get doc(){return doc},get openingBook(){return openingBook},get githubBusy(){return githubBusy},get cloudRunning(){return cloudRunning},get reviewBusy(){return reviewBusy},get githubToken(){return githubToken},get githubVerified(){return githubVerified},get readingMode(){return readingMode}},
+ state:controllerState.vocabulary,
  pdfjsLib,pdfContentsFor,retrieveBook,vocabEntries,vocabAllEntries,vocabSourceName,vocabTopicFor,persistVocabularyState,openVocabPage,viewSavedNote,toast,hideNote,hideSelectionMenu,navReconcile,loadArticleCache,showLibrary,verifyGitHub,ghRequest,articleJSON,onClose:()=>{vocabRequest++}
 });
 function renderVocab(){return vocabulary.render()}
@@ -1364,7 +1358,7 @@ var realtimeProvider=null,realtimeHint=null,realtimeSecret='',realtimeWasReady=f
 const CLOUD_PATH='01-Projects/My-Reading-Space/cloud-state-v1.json';
 const cloudReader=createCloudReader(etag=>ghRequest('/contents/'+CLOUD_PATH,{allow404:true,conditional:true,etag}),decodeCloud);
 const CLOUD_DEVICE='reader-cloud-device-v1',CLOUD_AUTO='reader-cloud-auto-v1';
-let cloudDevice=uid(),cloudState=initialMetadata.cloud,cloudAuto=false,cloudTimer=null,cloudRunning=false,cloudApplying=false,cloudLast=0;
+let cloudDevice=uid(),cloudAuto=false,cloudTimer=null,cloudLast=0;
 let cloudConfirmed=null,syncCenterResolving=false;
 let cloudRuntime=readSyncRuntime(localStorage),runtimeSaved=true;
 cloudLast=cloudRuntime.lastSuccess;
@@ -1415,14 +1409,12 @@ function buildCloudState(localNotes,localInbox,localHistory,base=cloudState){
 }
 async function commitCore(fields={},positions=[],extra={}){
  const nextNotes=fields.notes??notes,nextInbox=stageInboxIds(fields.inbox??aiInbox,uid),nextHistory=fields.history??readingHistory,nextCloud=buildCloudState(nextNotes,nextInbox,nextHistory);
- await metadataRepository.commit({notes:nextNotes,inbox:nextInbox,history:nextHistory,cloud:nextCloud},positions,extra);
- if(!equalCloud(cloudState,nextCloud))markCloudPending();
- notes=nextNotes;aiInbox=nextInbox;readingHistory=nextHistory;cloudState=nextCloud;return nextCloud
+ await commitLearningMetadata(metadataRepository,{notes:nextNotes,inbox:nextInbox,history:nextHistory,cloud:nextCloud},positions,extra,()=>{if(!equalCloud(cloudState,nextCloud))markCloudPending()});return nextCloud
 }
 function captureCloud(){return enqueueMetadata(()=>commitCore())}
 function mergeCloud(a,b){return mergeCloudRecords(a,b,()=>cloudDevice+':'+uid())}
 async function applyCloud(state,expectedCloud=null){
- cloudApplying=true;
+ setSession({cloudApplying:true});
  try{
   const {changed,removed,applied}=await enqueueMetadata(async()=>{
    const localInbox=stageInboxIds(aiInbox,uid),latest=buildCloudState(notes,localInbox,readingHistory);
@@ -1434,8 +1426,8 @@ async function applyCloud(state,expectedCloud=null){
    }if(kind==='note'){(nextNotes[id]||(nextNotes[id]=Object.create(null)))[k]=v}else if(kind==='inbox'){nextInbox.push(v)}else{const old=nextHistory[id];nextHistory[id]={...v,addedAt:old?.addedAt||v.progressAt,lastRead:Math.max(old?.lastRead||0,v.progressAt)};positions.push([id,v.page])}}
    nextInbox.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))||a.id.localeCompare(b.id));
    const last=metadataRepository.get('pdf-last-book');if(last&&(removed.includes(last)||nextHistory[last]?.trashed))extra['pdf-last-book']=null;
-   await metadataRepository.commit({notes:nextNotes,inbox:nextInbox,history:nextHistory,cloud:applied},positions,extra);
-   const changed=!equalCloud(notes,nextNotes);if(!equalCloud(cloudState,applied))markCloudPending();notes=nextNotes;aiInbox=nextInbox;readingHistory=nextHistory;cloudState=applied;
+   const changed=!equalCloud(notes,nextNotes);
+   await commitLearningMetadata(metadataRepository,{notes:nextNotes,inbox:nextInbox,history:nextHistory,cloud:applied},positions,extra,()=>{if(!equalCloud(cloudState,applied))markCloudPending()});
    return {changed,removed,applied}
   });
   checkedInbox=new Set(aiInbox.map(x=>x.id));updateInbox();if(!$('aiScreen').hidden)renderInbox();
@@ -1444,10 +1436,10 @@ async function applyCloud(state,expectedCloud=null){
   renderLibraryArticles();renderArticleCatalog();renderAdaptiveReadings();
   if(doc&&inTrash(fileId))detachBook(fileId);
   if(doc&&readingHistory[fileId]){currentBookName=readingHistory[fileId].name;syncReadingTitles()}
-  if(doc){const p=metadataRepository.position(fileId);if(p>=1&&p<=doc.numPages&&p!==pageNum){pageNum=p;await render();if(readingMode==='page')window.scrollTo(0,0)}else if(changed)drawHighlights()}
+  if(doc){const p=metadataRepository.position(fileId);if(p>=1&&p<=doc.numPages&&p!==pageNum){setSession({pageNum:p});await render();if(readingMode==='page')window.scrollTo(0,0)}else if(changed)drawHighlights()}
   if(!$('articleScreen').hidden&&$('articleScreen').classList.contains('article-reading'))drawArticleMarks();if(!$('libraryScreen').hidden)await showLibrary();if(!$('vocabScreen').hidden)await renderVocab();
   return applied
- }finally{cloudApplying=false}
+ }finally{setSession({cloudApplying:false})}
 }
 async function runCloud(manual,enableAuto=manual){
  if(cloudRunning)return;
@@ -1457,7 +1449,7 @@ async function runCloud(manual,enableAuto=manual){
  if(gate==='disabled'||gate==='blocked')return;
  if(gate==='backoff'){cloudStatus('retry allowed after '+new Date(cloudRuntime.retryAt).toLocaleTimeString());scheduleCloud(0);return}
  if(githubBusy||(tutorReady&&tutorChecking)||syncCenterResolving||!cloudSafe()){if(manual)cloudStatus('finish the current action, then retry');else scheduleCloud();return}
- clearTimeout(cloudTimer);cloudTimer=null;realtimeHint?.consume();cloudRunning=true;setGitHubBusy(true);cloudStatus('syncing notes and progress…');
+ clearTimeout(cloudTimer);cloudTimer=null;realtimeHint?.consume();setSession({cloudRunning:true});setGitHubBusy(true);cloudStatus('syncing notes and progress…');
  try{
   await metadataRepository.assertCurrent();
   await verifyGitHub();
@@ -1479,7 +1471,7 @@ async function runCloud(manual,enableAuto=manual){
   cloudStatus((moreChanges?'more local changes pending':'Synced '+new Date(cloudLast).toLocaleTimeString())+' · '+count+' records'+(wrote?' · '+changedRecords+' updated':' · no upload')+(conflicts?' · '+conflicts+' conflict backup(s)':'') ,moreChanges?'':'ok');
   if(moreChanges)scheduleCloud();
  }catch(e){cloudReader.clear();Object.assign(cloudRuntime,retryDecision(e,cloudRuntime,Date.now()));persistCloudRuntime();addSyncHistory(cloudRuntime.blocked==='action'?'Sync paused · action required':'Sync failed · temporary error');cloudStatus(e.message+(cloudRuntime.blocked==='action'?' · review error before retrying':cloudAuto?' · local data retained; retry scheduled':' · local data retained; use Sync now'),'error');scheduleCloud(0)}
- finally{cloudRunning=false;setGitHubBusy(false);$('cloudBtn').disabled=false;$('cloudBtn').textContent='☁ Cloud Sync';refreshSyncCenter();refreshRealtime();if(realtimeHint?.pending&&realtimeActive()&&!cloudTimer)scheduleCloud(800)}
+ finally{setSession({cloudRunning:false});setGitHubBusy(false);$('cloudBtn').disabled=false;$('cloudBtn').textContent='☁ Cloud Sync';refreshSyncCenter();refreshRealtime();if(realtimeHint?.pending&&realtimeActive()&&!cloudTimer)scheduleCloud(800)}
 }
 $('cloudBtn').onclick=()=>runCloud(true);
 $('autoCloud').checked=cloudAuto;$('autoCloud').onchange=e=>{cloudAuto=e.target.checked;localStorage.setItem(CLOUD_AUTO,cloudAuto?'1':'0');if(cloudAuto){if(cloudGate()==='blocked')cloudStatus('sync paused · use Sync now after resolving the error','error');else if(cloudGate()==='offline')cloudStatus('offline · waiting for network');else scheduleCloud(0)}else{clearTimeout(cloudTimer);cloudTimer=null;cloudStatus('auto sync off · use Cloud Sync manually')}refreshRealtime()};
@@ -1568,10 +1560,10 @@ cloudReady=true;if(cloudAuto&&githubToken){if(cloudGate()==='blocked')cloudStatu
 function articleBytes(file){if(file?.encoding!=='base64'||typeof file.content!=='string')throw Error('Cannot decode GitHub file');return Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))}
 function articleJSON(file){return JSON.parse(new TextDecoder().decode(articleBytes(file)))}
 function articleEndpoint(path){return '/contents/'+path.split('/').map(encodeURIComponent).join('/')}
-let articleRows=[],articleActive=null,articleMode='tap',articleCacheLoaded=false,articleRequestId='',articleEditingIssue=null,articleFromLibrary=false,articleCachePromise=null,articleSyncMeta=Object.create(null);
-let libraryFilter='all',articlePrefs={font:19,line:1.7,images:true},articlePositions={};
-try{const p=JSON.parse(localStorage.getItem('reader-article-display-v1')||'{}');if(Number.isFinite(p.font))articlePrefs.font=Math.max(15,Math.min(30,p.font));if([1.45,1.7,2].includes(p.line))articlePrefs.line=p.line;if(typeof p.images==='boolean')articlePrefs.images=p.images;const saved=JSON.parse(metadataRepository.get('reader-article-positions-v1')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))articlePositions=saved}catch{}
-try{const mode=localStorage.getItem('reader-article-language-v1');if(['tap','en','vi','both'].includes(mode))articlePrefs.language=articleMode=mode}catch{}
+let articleRows=[],articleCacheLoaded=false,articleRequestId='',articleEditingIssue=null,articleFromLibrary=false,articleCachePromise=null,articleSyncMeta=Object.create(null);
+let libraryFilter='all',articlePositions={};
+try{const p=JSON.parse(localStorage.getItem('reader-article-display-v1')||'{}');if(Number.isFinite(p.font))updateArticlePrefs({font:Math.max(15,Math.min(30,p.font))});if([1.45,1.7,2].includes(p.line))updateArticlePrefs({line:p.line});if(typeof p.images==='boolean')updateArticlePrefs({images:p.images});const saved=JSON.parse(metadataRepository.get('reader-article-positions-v1')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))articlePositions=saved}catch{}
+try{const mode=localStorage.getItem('reader-article-language-v1');if(['tap','en','vi','both'].includes(mode)){updateArticlePrefs({language:mode});setSession({articleMode:mode})}}catch{}
 function articleCacheDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open('reader-articles-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('cache');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Close other reader tabs and retry'))})}
 async function articleCacheRead(){const db=await articleCacheDB();try{return await new Promise((resolve,reject)=>{const r=db.transaction('cache','readonly').objectStore('cache').get('catalog');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}finally{db.close()}}
 async function articleCacheWrite(data){const db=await articleCacheDB();try{await new Promise((resolve,reject)=>{const tx=db.transaction('cache','readwrite');tx.objectStore('cache').put(data,'catalog');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Article cache write aborted'))})}finally{db.close()}}
@@ -1667,7 +1659,7 @@ async function changeArticleVisibility(a,state,undo=false){
      const value=state==='deleted'?null:{name:a.title.en,page:1,total:1,metadataOnly:true,progressAt:0,trashAt:at,trashed:state==='trash'};
      const record={value,at,rev:cloudDevice+':'+uid(),ancestors:old?[old.rev,...old.ancestors].slice(0,24):[]};
      const cloud=validateCloud({...base,records:{...base.records,[key]:record}});
-     await metadataRepository.commit({cloud});cloudState=cloud;markCloudPending()
+     await commitLearningMetadata(metadataRepository,{cloud});markCloudPending()
     });
     cloudNotify()
    }
@@ -1683,7 +1675,7 @@ function renderArticlePdfs(){
  const rows=Object.entries(readingHistory).filter(([id,h])=>h.articlePdfDate&&!inTrash(id)&&!removedBook(id)&&!$('articleCategory').value&&(!q||h.name.toLowerCase().includes(q))).sort((a,b)=>b[1].articlePdfDate.localeCompare(a[1].articlePdfDate));
  for(const [id,h] of rows){const button=articleAdd(root,'button','articleCard',h.name.replace(/\.pdf$/i,'')+' · PDF');button.type='button';button.onclick=()=>void openArticlePdf(id)}
 }
-async function openArticlePdf(id){if(openingBook||rendering)return;let saved=await retrieveBook(id).catch(()=>null);if(!saved){if(readingHistory[id]?.cloudPdf){await openCloudPdf(id);return}locatePdf(id);return}openingBook=true;try{showReader();await openBook(saved.buffer,saved.name,id,false)}catch(e){toast(e.message)}finally{openingBook=false}}
+async function openArticlePdf(id){if(openingBook||rendering)return;let saved=await retrieveBook(id).catch(()=>null);if(!saved){if(readingHistory[id]?.cloudPdf){await openCloudPdf(id);return}locatePdf(id);return}setSession({openingBook:true});try{showReader();await openBook(saved.buffer,saved.name,id,false)}catch(e){toast(e.message)}finally{setSession({openingBook:false})}}
 function renderArticleCatalog(){
  renderArticlePdfs();
  const root=$('articleList'),category=$('articleCategory').value,q=$('articleSearch').value.trim().toLowerCase();root.replaceChildren();
@@ -1694,7 +1686,7 @@ function renderArticleCatalog(){
 }
 // Article content controller; data workflows stay in the composition root.
 const articleReader=createArticleReader({
- state:{get active(){return articleActive},get mode(){return articleMode},get prefs(){return articlePrefs},get toolbarMode(){return toolbarMode},get highlights(){return prefs.highlights},get githubToken(){return githubToken},get notes(){return notes},get inbox(){return aiInbox}},
+ state:controllerState.article,
  articleAdd,articleLink,articleError,ghRequest,articleEndpoint,articleBytes,syncSmartRecallControls,syncToolbar,applyReaderTheme,
  saveProgress(id,a){rememberReadingTarget({kind:'article',id,anchor:a});void enqueueMetadata(async()=>{const next={...articlePositions,[id]:a};await metadataRepository.commit({},[],{'reader-article-positions-v1':JSON.stringify(next)});articlePositions=next;if(!articleActive&&!$('libraryScreen').hidden)renderLibraryArticles()}).catch(e=>toast('Article progress not saved: '+e.message))},
  async queueParagraphTranslation(item,n){const {book,noteKey:key}=item;let added;if(hasBilingual(n)){const staged=stageRegenerate(notes,aiInbox,book,key,uid,new Date().toISOString(),'translation');added=staged.added;if(added)await persistVocabularyState(notes,staged.inbox)}else added=await addToInbox(item);return added},
@@ -1706,8 +1698,8 @@ function restoreArticleAnchor(anchor){return articleReader.restoreAnchor(anchor)
 function updateArticleProgress(save=true){return articleReader.updateProgress(save)}
 function changeArticlePrefs(patch,rerender=false){return articleReader.changePrefs(patch,rerender)}
 function renderArticleReader(){return articleReader.render()}
-function openArticle(a,fromLibrary=false){if(articleVisibility(a)!=='active'){toast('Article unavailable. Check Library → Trash.');return}articleReader.cancelPositionTimer();const anchor=latestArticleAnchor(a.id,readReadingTarget());articleActive=a;setReadingTitle('articleReadingTitle',a.title.en);rememberReadingTarget({kind:'article',id:a.id,anchor});if(tutorReady)refreshTutor();articleFromLibrary=fromLibrary;articleMode=articlePrefs.language||'tap';$('articleScreen').hidden=false;$('articleScreen').classList.add('article-reading');updateArticleViewport();$('articleCatalog').hidden=true;$('articleReader').hidden=false;$('articleCatalogTitle').hidden=true;$('articleReadingTools').hidden=false;$('articleToolbarToggle').hidden=false;$('articleBack').textContent=fromLibrary?'← Library':'← Articles';$('articleSettings').hidden=true;renderArticleReader();restoreArticleAnchor(anchor)}
-function closeArticleReader(){hideNote();hideSelectionMenu(true);$('articleNoteActions').open=false;articleReader.finishReading();articleActive=null;setReadingTitle('articleReadingTitle','',false);if(tutorReady)refreshTutor();$('articleBody').replaceChildren();$('articleScreen').classList.remove('article-reading');$('articleReader').hidden=true;$('articleSettings').hidden=true;$('articleReadingTools').hidden=true;$('articleToolbarToggle').hidden=true;$('articleCatalogTitle').hidden=false;$('articleBack').textContent='← Library';$('articleCatalog').hidden=false;renderArticleCatalog();$('articleScreen').scrollTop=0}
+function openArticle(a,fromLibrary=false){if(articleVisibility(a)!=='active'){toast('Article unavailable. Check Library → Trash.');return}articleReader.cancelPositionTimer();const anchor=latestArticleAnchor(a.id,readReadingTarget());setSession({articleActive:a});setReadingTitle('articleReadingTitle',a.title.en);rememberReadingTarget({kind:'article',id:a.id,anchor});if(tutorReady)refreshTutor();articleFromLibrary=fromLibrary;setSession({articleMode:articlePrefs.language||'tap'});$('articleScreen').hidden=false;$('articleScreen').classList.add('article-reading');updateArticleViewport();$('articleCatalog').hidden=true;$('articleReader').hidden=false;$('articleCatalogTitle').hidden=true;$('articleReadingTools').hidden=false;$('articleToolbarToggle').hidden=false;$('articleBack').textContent=fromLibrary?'← Library':'← Articles';$('articleSettings').hidden=true;renderArticleReader();restoreArticleAnchor(anchor)}
+function closeArticleReader(){hideNote();hideSelectionMenu(true);$('articleNoteActions').open=false;articleReader.finishReading();setSession({articleActive:null});setReadingTitle('articleReadingTitle','',false);if(tutorReady)refreshTutor();$('articleBody').replaceChildren();$('articleScreen').classList.remove('article-reading');$('articleReader').hidden=true;$('articleSettings').hidden=true;$('articleReadingTools').hidden=true;$('articleToolbarToggle').hidden=true;$('articleCatalogTitle').hidden=false;$('articleBack').textContent='← Library';$('articleCatalog').hidden=false;renderArticleCatalog();$('articleScreen').scrollTop=0}
 function syncLibraryTabs(){for(const b of $('libraryTabs').querySelectorAll('[data-library-filter]'))b.setAttribute('aria-pressed',String(b.dataset.libraryFilter===libraryFilter));for(const el of $('libraryArticlesSection').querySelectorAll('.libraryArticleHead,.articleActions'))el.hidden=libraryFilter!=='articles';renderLibraryArticles()}
 function renderLibraryArticles(){
  renderLibraryTrash();
@@ -1861,14 +1853,14 @@ async function saveOriginal(e){
   const sameSource=a=>a.local_original&&articleVisibility(a)==='active'&&(key?canonicalArticleURL(a.source?.url)===key:!a.source?.url&&a.title.en===title.trim());
   const existing=articleRows.find(a=>sameSource(a)&&a.title.en===title.trim()&&!blocks.some(b=>b.image?.localBlob&&!b.image.url)&&!a.blocks.some(b=>b.image?.localBlob&&!b.image.url)&&comparable(a.blocks)===comparable(blocks));
   const newRevision=!existing&&articleRows.some(sameSource);
-  if(existing){if(existing.blocks.some(b=>b.type==='image')&&!articlePrefs.images){articlePrefs.images=true;try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}}articleError('Duplicate article: identical content already exists. Opening saved copy; notes are preserved.');$('originalReaderForm').hidden=true;setArticleOptions(false);$('originalReaderForm').reset();openArticle(existing);return true}
+  if(existing){if(existing.blocks.some(b=>b.type==='image')&&!articlePrefs.images){updateArticlePrefs({images:true});try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}}articleError('Duplicate article: identical content already exists. Opening saved copy; notes are preserved.');$('originalReaderForm').hidden=true;setArticleOptions(false);$('originalReaderForm').reset();openArticle(existing);return true}
   const a=makeLocalOriginal({id:'local-original-'+uid(),title,url:sourceURL,author,published:extracted?.published,category:$('originalCategory').value,blocks,date:new Date().toISOString()});
   validateArticle(a,{id:a.id,category:a.category,kind:a.kind});let share=$('shareOriginal').checked,syncFailure='';
   if(share&&!githubToken){share=false;syncFailure='Saved on this device only. Connect your private library to sync.'}
   if(share&&blocks.some(b=>b.image&&!pasteSource(b.image.url))){share=false;syncFailure='Saved on this device only. A pasted image has no public link.'}
   // Commit local text, image references and clipboard blobs before any network request.
   const next=[...articleRows,a],meta=Object.assign(Object.create(null),articleSyncMeta,{[a.id]:{addedAt:Date.now(),updatedAt:0}});
-  await articleCacheWrite({schema_version:1,articles:next,syncMeta:meta});articleRows=next;articleSyncMeta=meta;saved=a;shareAfterSave=share;originalStatus('Saved locally · no processing request');$('originalReaderForm').hidden=true;setArticleOptions(false);originalExtracted=null;$('originalReaderForm').reset();const pictures=blocks.filter(b=>b.type==='image');if(pictures.length&&!articlePrefs.images){articlePrefs.images=true;try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}}openArticle(a);if(syncFailure)articleError(syncFailure,null);else if(newRevision)toast('Same URL, changed content · new copy saved; older notes kept',null,'info');else toast(share?'Saved locally · sync follows':'Saved locally');return true;
+  await articleCacheWrite({schema_version:1,articles:next,syncMeta:meta});articleRows=next;articleSyncMeta=meta;saved=a;shareAfterSave=share;originalStatus('Saved locally · no processing request');$('originalReaderForm').hidden=true;setArticleOptions(false);originalExtracted=null;$('originalReaderForm').reset();const pictures=blocks.filter(b=>b.type==='image');if(pictures.length&&!articlePrefs.images){updateArticlePrefs({images:true});try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}}openArticle(a);if(syncFailure)articleError(syncFailure,null);else if(newRevision)toast('Same URL, changed content · new copy saved; older notes kept',null,'info');else toast(share?'Saved locally · sync follows':'Saved locally');return true;
  }catch(e){articleError('Save failed: '+e.message)}
  finally{
   originalSetBusy(false);$('originalSave').textContent='Save & read';localOriginalSave=null;completeSave();
@@ -2052,7 +2044,7 @@ $('articleShowImages').onchange=e=>changeArticlePrefs({images:e.target.checked},
 $('articleFontSize').onchange=e=>changeArticlePrefs({font:Number(e.target.value)});
 $('articleFontSize').oninput=e=>{$('articleFontValue').textContent=e.target.value+'px'};
 $('articleLineSpacing').onchange=e=>changeArticlePrefs({line:Number(e.target.value)});
-$('articleLegacyLanguage').onchange=e=>{const anchor=captureArticleAnchor();articlePrefs.language=articleMode=e.target.value;try{localStorage.setItem('reader-article-language-v1',articleMode)}catch{}renderArticleReader();restoreArticleAnchor(anchor)};
+$('articleLegacyLanguage').onchange=e=>{const anchor=captureArticleAnchor();updateArticlePrefs({language:e.target.value});setSession({articleMode:e.target.value});try{localStorage.setItem('reader-article-language-v1',articleMode)}catch{}renderArticleReader();restoreArticleAnchor(anchor)};
 $('articleScreen').addEventListener('scroll',articleReader.onScroll,{passive:true});
 window.addEventListener('pagehide',articleReader.onPageHide);
 $('articleZoomClose').onclick=()=>$('articleZoom').close();$('articleZoom').addEventListener('close',()=>$('articleZoomImage').removeAttribute('src'));
@@ -2116,7 +2108,7 @@ async function goToArticleNote(book,key,edit=false){
  hideNote();hideSelectionMenu(true);$('vocabScreen').hidden=true;vocabRequest++;$('aiScreen').hidden=true;
  if(articleActive)closeArticleReader();
  if($('libraryScreen').hidden)await showLibrary();
- openArticle(a,true);if(n.anchor.language==='vi'){articleMode='vi';renderArticleReader()}
+ openArticle(a,true);if(n.anchor.language==='vi'){setSession({articleMode:'vi'});renderArticleReader()}
  requestAnimationFrame(()=>requestAnimationFrame(()=>{const el=[...$('articleBody').querySelectorAll('.articleSelectable')].find(x=>x.dataset.noteBlock===n.anchor.blockId&&x.dataset.noteLang===n.anchor.language);
  if(!el||el.textContent.slice(n.anchor.start,n.anchor.end)!==n.phrase){toast('Article changed · exact phrase unavailable');if(edit)openArticleNote({...n,book,noteKey:key},true);return}
  const details=el.closest('details');if(details)details.open=true;const mark=[...el.querySelectorAll('mark')].find(x=>x.dataset.noteKey===key);(mark||el).scrollIntoView({block:'center',behavior:'auto'});if(mark)mark.animate?.([{outline:'3px solid #31577d'},{outline:'3px solid transparent'}],{duration:1800});if(edit)openArticleNote({...n,book,noteKey:key},true);updateArticleProgress()
@@ -2164,7 +2156,7 @@ async function jumpBookContents(n){
  $('readingTitleDialog').close();hideNote();hideSelectionMenu(true);
  if(!flowView.hidden){await openFlow(0,n);return}
  if(readingMode==='scroll')scrollToReaderPage(n);
- else{pageNum=n;await render();window.scrollTo(0,0);document.querySelector('main').scrollLeft=0}
+ else{setSession({pageNum:n});await render();window.scrollTo(0,0);document.querySelector('main').scrollLeft=0}
 }
 for(const id of ['compactReadingTitle','fullReadingTitle','flowReadingTitle','navLabel','flowCount'])$(id).onclick=()=>void openBookContents();
 $('bookContentsSearch').oninput=renderBookContents;
@@ -2207,7 +2199,6 @@ $('articleHighlights').onchange=e=>setHighlights(e.target.checked);
 
 
 /* Review and Adaptive Reading — shared tracker, explicit self-rating, local review. */
-var reviewBusy=false;
 let reviewTracker=null,reviewQueue=[],reviewIndex=0,reviewCurrent=null,reviewAnswered=null,reviewRevealed=false,reviewSaved=0,reviewOpenedFrom=null,reviewReady=false,reviewArticleId=null;
 const REVIEW_ENDPOINT='/contents/03-Resources/English/review-tracker.json',ADAPTIVE_DRAFT_KEY='reader-adaptive-draft-v1';
 let adaptiveDraft=null;try{adaptiveDraft=JSON.parse(metadataRepository.get(ADAPTIVE_DRAFT_KEY)||'null')}catch{}
@@ -2247,7 +2238,7 @@ function reviewNotesMap(){
  const map=new Map();for(const {n} of vocabAllEntries().sort((a,b)=>vocabTime(b.n)-vocabTime(a.n))){const k=normalizeWord(n.phrase);if(k&&!n.pending&&(n.en?.meaning||n.meaning)&&!map.has(k))map.set(k,n)}return map
 }
 function reviewSetBusy(on){
- reviewBusy=on;$('reviewClose').disabled=on;$('reviewRefresh').disabled=on;$('reviewStart').disabled=on||!reviewReady;$('reviewAdaptive').disabled=on;$('adaptiveRequest').disabled=on||!reviewReady||!reviewQueue.length;$('adaptiveSync').disabled=on;$('reviewSkip').disabled=on;$('reviewEnd').disabled=on;
+ setSession({reviewBusy:on});$('reviewClose').disabled=on;$('reviewRefresh').disabled=on;$('reviewStart').disabled=on||!reviewReady;$('reviewAdaptive').disabled=on;$('adaptiveRequest').disabled=on||!reviewReady||!reviewQueue.length;$('adaptiveSync').disabled=on;$('reviewSkip').disabled=on;$('reviewEnd').disabled=on;
  for(const b of $('reviewRatings').querySelectorAll('button'))b.disabled=on||!reviewReady
 }
 function reviewMessage(msg){$('reviewStatus').textContent=msg}
@@ -2468,8 +2459,8 @@ $('dataBackupFile').onchange=async e=>{
 $('dataBackupRestore').onclick=async()=>{
  if(backupBusy||!backupSelected||githubBusy||cloudRunning||reviewBusy||openingBook||rendering)return;
  if(!confirm('Restore this verified backup into the empty local metadata store? No PDF files or remote data will be changed. Auto Cloud Sync will be disabled.'))return;
- try{metadataSuspended=true;clearTimeout(cloudTimer);cloudAuto=false;refreshRealtime();$('autoCloud').checked=false;await metadataTail;await metadataRepository.restoreEmpty(backupSelected.raw,backupExpected);clearTimeout(cloudTimer);cloudAuto=false;cloudReady=false;metadataRepository.failed=true;$('dataBackupRestore').disabled=true;backupStatus('Restore verified. Reloading…');location.reload()}
- catch(e){metadataSuspended=false;if(/rollback failed/i.test(e.message)){metadataRepository.failed=true;cloudAuto=false;clearTimeout(cloudTimer)}backupStatus('Restore failed: '+e.message);$('dataBackupRestore').disabled=true}
+ try{setSession({metadataSuspended:true});clearTimeout(cloudTimer);cloudAuto=false;refreshRealtime();$('autoCloud').checked=false;await metadataTail;await metadataRepository.restoreEmpty(backupSelected.raw,backupExpected);clearTimeout(cloudTimer);cloudAuto=false;cloudReady=false;metadataRepository.failed=true;$('dataBackupRestore').disabled=true;backupStatus('Restore verified. Reloading…');location.reload()}
+ catch(e){setSession({metadataSuspended:false});if(/rollback failed/i.test(e.message)){metadataRepository.failed=true;cloudAuto=false;clearTimeout(cloudTimer)}backupStatus('Restore failed: '+e.message);$('dataBackupRestore').disabled=true}
 };
 $('dataBackupDialog').addEventListener('cancel',e=>{if(backupBusy)e.preventDefault()});
 
@@ -2509,9 +2500,9 @@ $('dataStorageSwitch').onclick=async()=>{
  if(backupBusy||metadataPending||metadataSuspended||githubBusy||cloudRunning||reviewBusy)return;
  const rollback=metadataRepository.mode==='indexeddb';
  if(!confirm(rollback?'Return to localStorage using the latest committed IndexedDB snapshot? Close other reader tabs first. Automatic cloud sync will be disabled.':'Activate IndexedDB using the latest legacy metadata? Close other reader tabs first.'))return;
- backupBusy=true;metadataSuspended=true;clearTimeout(cloudTimer);cloudAuto=false;refreshRealtime();
+ backupBusy=true;setSession({metadataSuspended:true});clearTimeout(cloudTimer);cloudAuto=false;refreshRealtime();
  try{localStorage.setItem(CLOUD_AUTO,'0');await metadataTail;if(rollback)await metadataRepository.rollback();else await metadataRepository.activate();cloudReady=false;backupStatus('Storage switched and verified. Reloading…');location.reload()}
- catch(e){metadataSuspended=false;backupBusy=false;backupStatus('Storage switch failed: '+e.message+' · export recovery copies before retrying.')}
+ catch(e){setSession({metadataSuspended:false});backupBusy=false;backupStatus('Storage switch failed: '+e.message+' · export recovery copies before retrying.')}
 };
 
 // Keep the same compact action on PDF, reflowed text and articles.

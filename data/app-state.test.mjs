@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import * as app from './app-state.mjs';
+export async function runAppStateTests(){
+ const oldNotes={book:{word:{phrase:'word'}}},oldInbox=[{id:'old'}],oldHistory={book:{page:1}},oldCloud={version:1,records:{},conflicts:{}};
+ app.initializeLearningState({notes:oldNotes,inbox:oldInbox,history:oldHistory,cloud:oldCloud});
+ const doc={numPages:10};let token='fixture',verified=false;
+ const views=app.createControllerStateViews({getDocument:()=>doc,getToken:()=>token,isVerified:()=>verified,position:()=>4});
+ assert.ok(Object.isFrozen(views)&&Object.isFrozen(views.pdf)&&Object.isFrozen(views.article)&&Object.isFrozen(views.vocabulary));
+ assert.equal(views.pdf.doc,doc);assert.equal(views.vocabulary.doc,doc);assert.equal(views.pdf.position('book'),4);
+ app.setSession({pageNum:3,fileId:'book',readingMode:'scroll',toolbarMode:'compact',articleActive:{id:'a'},articleMode:'both',openingBook:true});
+ assert.equal(views.pdf.pageNum,3);assert.equal(views.vocabulary.fileId,'book');assert.equal(views.article.mode,'both');assert.equal(views.article.active.id,'a');
+ views.pdf.pageNum=5;views.pdf.rendering=true;assert.equal(app.pageNum,5);assert.equal(app.rendering,true);
+ assert.equal(views.vocabulary.openingBook,true);assert.equal(views.article.toolbarMode,'compact');
+ assert.throws(()=>app.setSession({pageNum:6,readingMode:'invalid'}),/Invalid state field/);assert.equal(app.pageNum,5);
+ assert.throws(()=>app.setSession({unknown:true}),/Invalid state field/);
+ assert.throws(()=>{views.vocabulary.notes={}},TypeError);
+ app.updatePdfPrefs({zoom:1.5,highlights:false});assert.equal(views.pdf.zoom,1.5);assert.equal(views.article.highlights,false);assert.ok(Object.isFrozen(app.prefs));
+ assert.throws(()=>app.updatePdfPrefs({zoom:9}),/Invalid state field/);assert.equal(app.prefs.zoom,1.5);
+ views.article.updatePrefs({images:false,font:21});assert.equal(app.articlePrefs.images,false);assert.equal(views.article.prefs.font,21);
+ assert.throws(()=>{views.article.prefs.images=true},TypeError);
+ token='next';verified=true;assert.equal(views.article.githubToken,'next');assert.equal(views.vocabulary.githubVerified,true);
+ const next={notes:{book:{word:{phrase:'word',meaning:'new'}}},inbox:[],history:{book:{page:5}},cloud:{version:1,records:{next:1},conflicts:{}}};
+ const before=app.learningSnapshot();assert.equal(before.notes,oldNotes);assert.equal(before.inbox,oldInbox);
+ let resolve,called=false,hook=false;
+ const committing=app.commitLearningMetadata({commit(fields,positions,extra){called=true;assert.equal(fields,next);assert.deepEqual(positions,[['book',5]]);assert.deepEqual(extra,{marker:'fixture'});return new Promise(r=>{resolve=r})}},next,[['book',5]],{marker:'fixture'},()=>{hook=true;assert.equal(app.notes,oldNotes)});
+ assert.equal(called,true);assert.equal(views.article.notes,oldNotes);assert.equal(views.vocabulary.inbox,oldInbox);
+ resolve();await committing;assert.equal(hook,true);
+ assert.equal(app.notes,next.notes);assert.equal(views.vocabulary.notes,next.notes);assert.equal(views.article.inbox,next.inbox);assert.equal(views.pdf.history('book'),next.history.book);assert.equal(app.cloudState,next.cloud);
+ await assert.rejects(app.commitLearningMetadata({commit:async()=>{throw Error('failed write')}},{notes:{},inbox:[]}),/failed write/);assert.equal(app.notes,next.notes);assert.equal(app.aiInbox,next.inbox);
+ const cloudOnly={version:1,records:{new:2},conflicts:{}};await app.commitLearningMetadata({commit:async()=>{}},{cloud:cloudOnly});assert.equal(app.cloudState,cloudOnly);assert.equal(app.notes,next.notes);
+ await assert.rejects(app.commitLearningMetadata({commit:async()=>assert.fail('Unknown fields must not reach repository')},{credential:'no'}),/Unknown learning field/);
+ assert.equal(Object.hasOwn(app.learningSnapshot(),'githubToken'),false);
+ return 'App state: live controller views, validated session/preferences, atomic publication after commit, failure isolation and credential boundary passed';
+}

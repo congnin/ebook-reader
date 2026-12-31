@@ -19,7 +19,7 @@ export async function runArticleReaderControllerTests(){
  {id:'p1',type:'paragraph',en:'Hello world.'},
  {id:'photo',type:'image',image:{caption:{en:'Caption'},credit:'Fixture',rights:'Test',localBlob:new Blob(['image'],{type:'image/png'}),url:'https://example.org/photo.png'}},
  {id:'caption',type:'paragraph',en:'Caption',caption:true}
- ]},mode:'tap',prefs:{font:19,line:1.7,images:true},highlights:true,toolbarMode:'sticky',githubToken:'fixture',notes:{},inbox:[]};
+ ]},mode:'tap',prefs:{font:19,line:1.7,images:true},updatePrefs(patch){this.prefs={...this.prefs,...patch}},highlights:true,toolbarMode:'sticky',githubToken:'fixture',notes:{},inbox:[]};
  const realURL=globalThis.URL;class FakeURL extends realURL{static createObjectURL(){const url='blob:fixture/'+(++seq);created.push(url);return url}static revokeObjectURL(url){revoked.push(url)}}
  try{
   for(const [key,value] of Object.entries({document:doc,URL:FakeURL,localStorage:{setItem:(k,v)=>store.set(k,v)},requestAnimationFrame:fn=>frames.push(fn),setTimeout:fn=>{timers.set(++seq,fn);return seq},clearTimeout:id=>timers.delete(id)})){

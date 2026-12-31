@@ -1,3 +1,4 @@
+import {runAppStateTests} from './app-state.test.mjs';
 import './vocabulary-model.test.mjs';
 import {runVocabularyControllerTests} from './vocabulary-controller.test.mjs';
 import {runArticleReaderControllerTests} from './article-reader-controller.test.mjs';
@@ -33,3 +34,5 @@ console.log(await runPdfReaderControllerTests());
 console.log(await runArticleReaderControllerTests());
 
 console.log(await runVocabularyControllerTests());
+
+console.log(await runAppStateTests());

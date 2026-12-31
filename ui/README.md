@@ -14,4 +14,6 @@ Phase 2D: `ui/article-reader.mjs` owns article content rendering, bilingual disp
 
 Phase 2E: `ui/vocabulary.mjs` owns vocabulary rendering, filters, selection, group expansion, PDF bookmark cache, review-status cache, pronunciation, focus marker and delete/undo orchestration. `data/vocabulary-model.mjs` owns pure grouping, filtering, tracker validation and reversible note/queue transformations. The app retains authoritative notes/inbox, atomic persistence and cross-reader navigation.
 
-Next: consolidate shared state in small tested steps. Do not rename existing DOM IDs, storage keys, note anchors or persisted schemas during refactoring. Run `node data/run-regression.mjs` and the complete Reading Space regression workflow for each change.
+Phase 2F: `data/app-state.mjs` owns shared session fields, immutable preference snapshots and live committed learning references (notes, inbox, history, cloud). The three controllers receive narrow live state views rather than ad hoc getters in the app. Explicit session/preference updates validate patches. Learning data is published only after the existing serialized metadata transaction succeeds. Credentials, native PDF handle, controller-local state and DOM effects stay outside the store. No new persistence or automatic UI observer loop.
+
+Next: reduce remaining cross-controller coupling in small tested steps. Do not rename existing DOM IDs, storage keys, note anchors or persisted schemas during refactoring. Run `node data/run-regression.mjs` and the complete Reading Space regression workflow for each change.

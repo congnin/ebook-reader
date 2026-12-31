@@ -78,7 +78,7 @@ export function createArticleReader({state,articleAdd,articleLink,articleError,g
   const percent=max>0?Math.round(100*screen.scrollTop/max):100;$('articleProgress').textContent=Math.max(0,Math.min(100,percent))+'%';
   if(save&&!articleRestoring){const a=captureArticleAnchor();if(a){const id=state.active.id;saveProgress(id,a)}}
  }
- function changeArticlePrefs(patch,rerender=false){const anchor=captureArticleAnchor();Object.assign(state.prefs,patch);try{localStorage.setItem('reader-article-display-v1',JSON.stringify(state.prefs))}catch{}syncArticlePrefs();if(rerender)renderArticleReader();restoreArticleAnchor(anchor)}
+ function changeArticlePrefs(patch,rerender=false){const anchor=captureArticleAnchor();state.updatePrefs(patch);try{localStorage.setItem('reader-article-display-v1',JSON.stringify(state.prefs))}catch{}syncArticlePrefs();if(rerender)renderArticleReader();restoreArticleAnchor(anchor)}
  function renderArticleReader(){
   const a=state.active;if(!a)return;releaseArticleImages();const token=articleRenderToken,root=$('articleBody');root.replaceChildren();
   syncArticlePrefs();

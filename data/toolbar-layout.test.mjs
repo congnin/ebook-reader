@@ -1,12 +1,10 @@
+import {loadReaderFixture} from './reader-layout-fixture.mjs?v=1';
 import {capturePageAnchor,anchorScrollTop,viewportReadingLine,preserveViewportPosition} from './scroll-anchor.mjs?v=2';
 const check=(ok,message)=>{if(!ok)throw Error('Toolbar layout: '+message)};
 export async function runToolbarLayoutTests(){
  // Render the actual reader's CSS and toolbar markup with synthetic pages in an isolated iframe.
  // Do not execute reader scripts or touch the real library, localStorage, or cloud metadata.
- const reply=await fetch(new URL('../pdf.html',import.meta.url),{cache:'no-store'});
- if(!reply.ok)throw Error('Cannot load reader layout');
- const source=new DOMParser().parseFromString(await reply.text(),'text/html');
- const style=[...source.querySelectorAll('style')].map(x=>x.outerHTML).join('');
+ const {source,css:style}=await loadReaderFixture();
  const header=source.querySelector('header').outerHTML;
  let checks=0;
  for(const [width,height] of [[1100,780],[390,740],[740,390]]){

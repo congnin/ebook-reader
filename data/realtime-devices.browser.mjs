@@ -64,7 +64,7 @@ const server=createServer(async(req,res)=>{
    }
    res.end(JSON.stringify({ticket:await issueTicket(secret),expiresIn:60}));return;
   }
-  if(!/^\/(pdf\.html|data\/[\w.-]+\.mjs)$/.test(path)){res.writeHead(404).end();return}
+  if(!/^\/(pdf\.html|reader\.css|reader-app\.mjs|(?:data|ui)\/[\w.-]+\.mjs)$/.test(path)){res.writeHead(404).end();return}
   let data=await readFile('.'+path);
   if(path==='/data/realtime-provider.mjs'){
    // Only the served test copy changes endpoint; same actual browser provider,
@@ -74,7 +74,7 @@ const server=createServer(async(req,res)=>{
    data=source.replace('https://reading-space-api.congnc2406.workers.dev',origin)
     .replace('EVENT_ORIGIN.replace("https:","wss:")','EVENT_ORIGIN.replace("http:","ws:")');
   }
-  res.setHeader('Content-Type',path.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');
+  res.setHeader('Content-Type',path.endsWith('.html')?'text/html; charset=utf-8':path.endsWith('.css')?'text/css; charset=utf-8':'text/javascript');
   res.setHeader('Cache-Control','no-store');res.end(data);
  }catch(e){errors.push(e.message);res.writeHead(500).end()}
 });

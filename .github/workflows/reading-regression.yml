@@ -4,11 +4,17 @@ on:
     paths:
       - 'data/**'
       - 'pdf.html'
+      - 'reader-app.mjs'
+      - 'reader.css'
+      - 'ui/**'
       - '.github/workflows/reading-regression.yml'
   pull_request:
     paths:
       - 'data/**'
       - 'pdf.html'
+      - 'reader-app.mjs'
+      - 'reader.css'
+      - 'ui/**'
       - '.github/workflows/reading-regression.yml'
   workflow_dispatch:
 permissions:

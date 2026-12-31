@@ -26,8 +26,8 @@ function fixture(withContents=true){
 }
 const server=createServer(async(req,res)=>{
  const path=req.url.split('?')[0]
- if(!/^\/(pdf\.html|data\/[\w.-]+\.mjs)$/.test(path)){res.writeHead(404).end();return}
- try{res.setHeader('Content-Type',path.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');res.end(await readFile('.'+path))}catch{res.writeHead(404).end()}
+ if(!/^\/(pdf\.html|reader\.css|reader-app\.mjs|(?:data|ui)\/[\w.-]+\.mjs)$/.test(path)){res.writeHead(404).end();return}
+ try{res.setHeader('Content-Type',path.endsWith('.html')?'text/html; charset=utf-8':path.endsWith('.css')?'text/css; charset=utf-8':'text/javascript');res.end(await readFile('.'+path))}catch{res.writeHead(404).end()}
 })
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 const browser=await chromium.launch({channel:'chrome',headless:true})
@@ -341,6 +341,12 @@ try{
  await plain.addInitScript(()=>localStorage.setItem('pdf-reader-mode-v1','page'));
  await plain.goto('http://127.0.0.1:'+server.address().port+'/pdf.html');
  await plain.waitForSelector('#libraryScreen:not([hidden])');
+ const fixtureResults=await plain.evaluate(async()=>{
+  const {runToolbarLayoutTests}=await import('/data/toolbar-layout.test.mjs?v=2');
+  const {runPdfPanLayoutTests}=await import('/data/pdf-pan-layout.test.mjs?v=3');
+  return [await runToolbarLayoutTests(),await runPdfPanLayoutTests()];
+ });
+ console.log(...fixtureResults);
  await plain.setInputFiles('#file',{name:'plain.pdf',mimeType:'application/pdf',buffer:fixture(false)});
  await plain.waitForSelector('#page .textLayer span');
  await plain.click('#navLabel');

@@ -1,10 +1,8 @@
+import {loadReaderFixture} from './reader-layout-fixture.mjs?v=1';
 import {beginPdfPan,stepPdfPan,movePdfViewport} from './pdf-pan.mjs?v=1';
 export async function runPdfPanLayoutTests(){
  const check=(ok,message)=>{if(!ok)throw Error('PDF pan layout: '+message)};
- const response=await fetch(new URL('../pdf.html',import.meta.url),{cache:'no-store'});
- if(!response.ok)throw Error('Cannot load reader CSS');
- const source=new DOMParser().parseFromString(await response.text(),'text/html');
- const css=[...source.querySelectorAll('style')].map(x=>x.outerHTML).join('');
+ const {source,css:css}=await loadReaderFixture();
  const header=source.querySelector('header').outerHTML;
  let passes=0;
  for(const width of [390,740]){

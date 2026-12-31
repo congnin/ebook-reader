@@ -1,3 +1,5 @@
+import './vocabulary-model.test.mjs';
+import {runVocabularyControllerTests} from './vocabulary-controller.test.mjs';
 import {runArticleReaderControllerTests} from './article-reader-controller.test.mjs';
 import {runPdfReaderControllerTests} from './pdf-reader-controller.test.mjs';
 import './article-editor-blocks.test.mjs';
@@ -29,3 +31,5 @@ console.log('All pure-data regression suites passed. Real IndexedDB/browser test
 console.log(await runPdfReaderControllerTests());
 
 console.log(await runArticleReaderControllerTests());
+
+console.log(await runVocabularyControllerTests());

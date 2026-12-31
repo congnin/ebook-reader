@@ -1,3 +1,5 @@
+import {createVocabulary,addVocabText} from './ui/vocabulary.mjs?v=1';
+import {vocabEntries as entriesForBook,vocabRef,vocabTime} from './data/vocabulary-model.mjs?v=1';
 import {createArticleReader,restoreRich} from './ui/article-reader.mjs?v=1';
 import {createPdfReader} from './ui/pdf-reader.mjs?v=1';
 import {createArticleEditor} from './ui/article-editor.mjs?v=1';
@@ -148,7 +150,7 @@ function groupEditions(books){
  return [...groups.values()]
 }
 function detachBook(id){
- vocabChapterCache.delete(id);
+ vocabulary.invalidateChapters(id);
  if(fileId!==id)return;
  const old=doc;doc=null;fileId='';pageNum=1;currentBookName='';currentBookFingerprint='';
  clearContinuous();$('textLayer').replaceChildren();$('canvas').width=0;
@@ -491,7 +493,7 @@ async function openBook(buffer,name,id,shouldStore,hash,prepared,resume=true){
  const pdf=prepared||await pdfjsLib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;
  $('status').textContent='Opening…';let stored=true;if(shouldStore){try{await storeBook(id,buffer,name);await storeBook('__last__',new ArrayBuffer(0),id);if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){stored=false;console.warn('PDF cache failed',e)}}doc=pdf;fileId=id;
  currentBookFingerprint=hash;if(tutorReady)refreshTutor();
- name=readingHistory[id]?.name||name;currentBookName=name;vocabChapterCache.delete(id);pageNum=Math.max(1,Math.min(doc.numPages,metadataRepository.position(id)||readingHistory[id]?.page||1));if(readingMode==='scroll')pageNum=resumeScrollPage(rawScrollAnchor(id),pageNum,readingHistory[id]?.progressAt??0,doc.numPages);const savedFlow=resume&&flowState();
+ name=readingHistory[id]?.name||name;currentBookName=name;vocabulary.invalidateChapters(id);pageNum=Math.max(1,Math.min(doc.numPages,metadataRepository.position(id)||readingHistory[id]?.page||1));if(readingMode==='scroll')pageNum=resumeScrollPage(rawScrollAnchor(id),pageNum,readingHistory[id]?.progressAt??0,doc.numPages);const savedFlow=resume&&flowState();
  if(savedFlow?.active)pageNum=resumeScrollPage({...savedFlow,offset:0},pageNum,readingHistory[id]?.progressAt??0,doc.numPages);
  refreshReaderHint();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;updateNav();await render();await recordReading(true);rememberReadingTarget({kind:'pdf',id});if(savedFlow?.active)await openFlow();}
 let lookupSeq=0,selectedContext='',aiInbox=initialMetadata.inbox,selectionDraft=null,selectionTimer,toastTimer;
@@ -1310,39 +1312,13 @@ function pdfContentsFor(pdf){
  }
  return pdfContentsCache.get(pdf)
 }
-const vocabChapterCache=new Map();let vocabRequest=0,vocabSelecting=false,vocabType='all',vocabLimit=60;const vocabSelectedKeys=new Set(),vocabOpenGroups=new Set();let vocabTracker=null,vocabTrackerLoading=false;const VOCAB_TRACKER_KEY='reader-vocab-review-cache-v1';
-function vocabEntries(book){
- return Object.entries(notes[book]||{}) .filter(([,n])=>n&&!n.translationOnly&&typeof n.phrase==='string'&&(isArticleBook(book)?validArticleNoteAnchor(n.anchor):Number.isInteger(n.page))).map(([key,n])=>({key,n}))
-}
-function vocabCounts(entries){
- const counts=new Map();for(const {n} of entries){const key=normalizeWord(n.phrase);counts.set(key,(counts.get(key)||0)+1)}return counts
-}
-async function vocabChapters(book){
- if(vocabChapterCache.has(book))return vocabChapterCache.get(book);
- let pdf=null,dispose=false;try{
-  if(book===fileId&&doc)pdf=doc;
-  else{const cached=await retrieveBook(book);if(!cached){vocabChapterCache.set(book,[]);return []}pdf=await pdfjsLib.getDocument({data:new Uint8Array(cached.buffer.slice(0))}).promise;dispose=true}
-  const {entries:chapters}=await pdfContentsFor(pdf);
-  const ordered=[...chapters];
-  ordered.sort((a,b)=>a.page-b.page||a.depth-b.depth);
-  vocabChapterCache.set(book,ordered);return ordered
- }catch(e){console.warn('PDF chapter bookmarks unavailable',e);return []}
- finally{if(dispose&&pdf)await pdf.destroy().catch(()=>{})}
-}
-function chapterAt(chapters,page){
- let name='Pages (no chapter bookmarks)';
- if(chapters.length)name='Before first PDF bookmark';
- for(const ch of chapters){if(ch.page>page)break;name=ch.title}
- return name
-}
-function addVocabText(parent,tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value;parent.append(el);return el}
-function updateVocabSelection(){
- $('vocabSelect').textContent=vocabSelecting?'Cancel':'Select';
- $('vocabSelect').setAttribute('aria-pressed',String(vocabSelecting));
- $('vocabSelected').hidden=!vocabSelecting;$('vocabDeleteSelected').hidden=!vocabSelecting;
- $('vocabSelected').textContent=vocabSelectedKeys.size+' selected';
- $('vocabDeleteSelected').disabled=!vocabSelectedKeys.size;
-}
+// Vocabulary screen state is private to the controller; shared notes remain authoritative here.
+let vocabRequest=0;
+function vocabEntries(book){return entriesForBook(notes,book)}
+function vocabAllEntries(){return Object.keys(notes).flatMap(book=>vocabEntries(book).map(({key,n})=>({book,key,n,ref:vocabRef(book,key)})))}
+function vocabSourceName(book,n){return isArticleBook(book)?(articleRows.find(a=>articleBook(a.id)===book)?.title.en||n?.articleTitle||book.slice(8)):(readingHistory[book]?.name||book.replace(/-\d+$/,''))}
+function vocabTopicFor(book){return isArticleBook(book)?(articleRows.find(a=>articleBook(a.id)===book)?.category||'unclassified'):'unclassified'}
+
 function persistVocabChanges(book,nextBook,nextInbox){return persistVocabularyState({...notes,[book]:nextBook},nextInbox)}
 async function persistVocabularyState(nextNotes,nextInbox){
  const expectedNotes=notes,expectedInbox=aiInbox;
@@ -1351,122 +1327,7 @@ async function persistVocabularyState(nextNotes,nextInbox){
  updateInbox();cloudNotify();drawHighlights();if(!$('aiScreen').hidden)renderInbox();if(!$('vocabScreen').hidden)void renderVocab()
 }
 
-function vocabRef(book,key){return JSON.stringify([book,key])}
-function vocabAllEntries(){return Object.keys(notes).flatMap(book=>vocabEntries(book).map(({key,n})=>({book,key,n,ref:vocabRef(book,key)})))}
-function vocabSourceName(book,n){return isArticleBook(book)?(articleRows.find(a=>articleBook(a.id)===book)?.title.en||n?.articleTitle||book.slice(8)):(readingHistory[book]?.name||book.replace(/-\d+$/,''))}
-function vocabTopicFor(book){return isArticleBook(book)?(articleRows.find(a=>articleBook(a.id)===book)?.category||'unclassified'):'unclassified'}
-function vocabTime(n){return Date.parse(n.createdAt)||Date.parse(n.updatedAt)||0}
-function vocabMemoryMap(tracker){
- const map=new Map();for(const row of tracker?.expressions||[]){const key=normalizeWord(row.expression);if(!key)continue;if(map.has(key)&&map.get(key)!==row.status)map.set(key,'untracked');else if(!map.has(key))map.set(key,row.status)}return map
-}
-function buildVocabGroups(rows,filters,memory){
- const counts=new Map();for(const r of rows){const k=normalizeWord(r.n.phrase);counts.set(k,(counts.get(k)||0)+1)}
- const groups=new Map();
- for(const r of rows){const word=normalizeWord(r.n.phrase),status=memory.get(word)||'untracked',pending=!!r.n.pending;
-  if(filters.type==='books'&&r.type!=='books'||filters.type==='articles'&&r.type!=='articles'||filters.source&&r.book!==filters.source||filters.topic&&r.topic!==filters.topic||filters.status&&status!==filters.status||filters.repeated&&(counts.get(word)||0)<2||filters.pending&&!pending)continue;
-  if(filters.query&&!normalizeWord([r.n.phrase,r.n.context,r.n.en?.meaning,r.n.vi?.meaning,r.n.meaning,r.n.personalNote,r.source].filter(Boolean).join(' ')).includes(filters.query))continue;
-  const key=filters.view==='source'?JSON.stringify([r.book,word]):word;
-  if(!groups.has(key))groups.set(key,{key,word,status,rows:[],count:counts.get(word),time:0});
-  const g=groups.get(key);g.rows.push(r);g.time=Math.max(g.time,vocabTime(r.n))
- }
- const sort=(a,b)=>filters.sort==='alpha'?a.word.localeCompare(b.word):filters.sort==='repeat'?b.count-a.count||b.time-a.time:b.time-a.time||a.word.localeCompare(b.word);
- return [...groups.values()].map(g=>({...g,rows:g.rows.sort((a,b)=>vocabTime(b.n)-vocabTime(a.n)||a.ref.localeCompare(b.ref))})).sort((a,b)=>filters.view==='source'?a.rows[0].source.localeCompare(b.rows[0].source)||a.rows[0].book.localeCompare(b.rows[0].book)||sort(a,b):sort(a,b))
-}
-function collectVocabDeletion(currentNotes,currentInbox,refs){
- const removed=[],next={...currentNotes},keysByBook=new Map();
- for(const ref of new Set(refs)){let pair;try{pair=JSON.parse(ref)}catch{continue}if(!Array.isArray(pair)||pair.length!==2)continue;const [book,key]=pair;if(!Object.hasOwn(currentNotes,book)||!Object.hasOwn(currentNotes[book]||{},key))continue;
-  if(!keysByBook.has(book)){keysByBook.set(book,new Set());next[book]={...currentNotes[book]}}keysByBook.get(book).add(key);removed.push({book,key,n:currentNotes[book][key]});delete next[book][key]
- }
- const removedQueue=currentInbox.filter(x=>keysByBook.get(x.book)?.has(x.noteKey||noteKeyFor(x,currentNotes[x.book]||{})));
- const removedSet=new Set(removedQueue);return {next,queue:currentInbox.filter(x=>!removedSet.has(x)),removed,removedQueue}
-}
-function restoreVocabDeletion(currentNotes,currentInbox,removed,removedQueue,now){
- const next={...currentNotes},restored=new Set(),touched=new Set();
- for(const {book,key,n} of removed){if(!touched.has(book)){next[book]={...(currentNotes[book]||{})};touched.add(book)}if(!Object.hasOwn(next[book],key)){next[book][key]={...n,updatedAt:now};restored.add(vocabRef(book,key))}}
- const queue=[...currentInbox];for(const x of removedQueue){const k=x.noteKey||noteKeyFor(x,next[x.book]||{});if(restored.has(vocabRef(x.book,k))&&!queue.some(y=>x.id&&x.id===y.id||y.book===x.book&&noteKeyFor(y,next[x.book]||{})===k))queue.push(x)}
- return {next,queue}
-}
-async function deleteVocabOccurrences(refs){
- if(openingBook||githubBusy||cloudRunning){toast('Finish the current action first');return}
- try{const {next,queue,removed,removedQueue}=collectVocabDeletion(notes,aiInbox,refs);if(!removed.length)return;
-  await persistVocabularyState(next,queue);for(const {book,key} of removed)vocabSelectedKeys.delete(vocabRef(book,key));updateVocabSelection();
-  toast('Deleted '+removed.length+' note(s)',async()=>{if(githubBusy||cloudRunning)throw Error('Finish the current sync first');const restored=restoreVocabDeletion(notes,aiInbox,removed,removedQueue,new Date().toISOString());await persistVocabularyState(restored.next,restored.queue)})
- }catch(e){toast('Unable to delete: '+e.message);void renderVocab()}
-}
-function deleteVocabEntries(book,keys){deleteVocabOccurrences(keys.map(k=>vocabRef(book,k)))}
-$('vocabSelect').onclick=()=>{vocabSelecting=!vocabSelecting;vocabSelectedKeys.clear();updateVocabSelection();void renderVocab()};
-$('vocabDeleteSelected').onclick=()=>{if(vocabSelectedKeys.size&&confirm('Delete '+vocabSelectedKeys.size+' selected note occurrences and their highlights? This does not delete the source or review history.'))deleteVocabOccurrences([...vocabSelectedKeys])};
-function vocabFilterState(){return {type:vocabType,source:$('vocabBook').value,topic:$('vocabTopic').value,status:$('vocabMemory').value,repeated:$('vocabDuplicates').checked,pending:$('vocabPending').checked,query:normalizeWord($('vocabSearch').value),sort:$('vocabSort').value,view:$('vocabView').value}}
-function rebuildVocabSourceOptions(){
- const select=$('vocabBook'),prior=select.value;select.replaceChildren();const all=document.createElement('option');all.value='';all.textContent='All sources';select.append(all);
- for(const book of Object.keys(notes).filter(b=>vocabEntries(b).length&&(vocabType==='all'||vocabType===(isArticleBook(b)?'articles':'books'))).sort((a,b)=>vocabSourceName(a,vocabEntries(a)[0]?.n).localeCompare(vocabSourceName(b,vocabEntries(b)[0]?.n)))){
-  const o=document.createElement('option');o.value=book;o.textContent=(isArticleBook(book)?'Article · ':'Book · ')+vocabSourceName(book,vocabEntries(book)[0]?.n);select.append(o)
- }
- if([...select.options].some(o=>o.value===prior))select.value=prior
-}
-function vocabSpeak(phrase){if(!('speechSynthesis' in window)){toast('Speech unavailable on this device');return}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(phrase);u.lang='en-US';u.rate=.85;window.speechSynthesis.speak(u)}
-function vocabAction(parent,label,action){const b=addVocabText(parent,'button','',label);b.type='button';b.onclick=action;return b}
-function renderVocabOccurrence(parent,r){
- const {book,key,n,ref}=r,section=addVocabText(parent,'div','vocabOccurrence');const row=addVocabText(section,'div','vocabRow');
- if(vocabSelecting){const pick=document.createElement('input');pick.type='checkbox';pick.className='vocabPick';pick.setAttribute('aria-label','Select '+n.phrase+' from '+r.source);pick.checked=vocabSelectedKeys.has(ref);pick.onchange=()=>{if(pick.checked)vocabSelectedKeys.add(ref);else vocabSelectedKeys.delete(ref);updateVocabSelection()};row.append(pick)}
- const content=addVocabText(row,'div','vocabDetails');const location=isArticleBook(book)?'Section '+n.anchor.blockId:(vocabChapterCache.has(book)&&vocabChapterCache.get(book).length?chapterAt(vocabChapterCache.get(book),n.page)+' · ':'')+'Page '+n.page;
- addVocabText(content,'p','vocabSourceLine',r.source+' · '+location+(r.topic==='unclassified'?'':' · '+(ARTICLE_CATEGORIES[r.topic]||r.topic)));
- addVocabText(content,'p','vocabMeaning',n.pending?'⏳ Waiting for translation':n.en?.meaning||n.meaning||'Personal note');
- if(n.ipa)addVocabText(content,'p','aiSmall',n.ipa);if(n.context)addVocabText(content,'p','vocabContext',n.context);if(n.personalNote)addVocabText(content,'p','vocabContext','My note: '+n.personalNote);
- const actions=addVocabText(content,'div','vocabActions');vocabAction(actions,'Go to word ↗',()=>openVocabPage(book,key));vocabAction(actions,'View note',()=>viewSavedNote(book,key));
- if(!vocabSelecting){const menu=addVocabText(row,'details','vocabMenu'),handle=addVocabText(menu,'summary','','⋮');handle.setAttribute('aria-label','Actions for '+n.phrase);const items=addVocabText(menu,'div','vocabMenuItems');vocabAction(items,'Personal Note',()=>{menu.open=false;viewSavedNote(book,key,true)});const del=vocabAction(items,'Delete',()=>{menu.open=false;deleteVocabEntries(book,[key])});del.className='vocabDanger';menu.ontoggle=()=>{if(menu.open)for(const m of $('vocabList').querySelectorAll('.vocabMenu[open]'))if(m!==menu)m.open=false}}
-}
-function renderVocab(){
- if($('vocabScreen').hidden)return;
- const root=$('vocabList'),f=vocabFilterState(),rows=vocabAllEntries().map(r=>({...r,type:isArticleBook(r.book)?'articles':'books',topic:vocabTopicFor(r.book),source:vocabSourceName(r.book,r.n)}));
- const existing=new Set(rows.map(r=>r.ref));for(const ref of vocabSelectedKeys)if(!existing.has(ref))vocabSelectedKeys.delete(ref);
- const groups=buildVocabGroups(rows,f,vocabMemoryMap(vocabTracker)),total=groups.reduce((n,g)=>n+g.rows.length,0),unique=new Set(groups.map(g=>g.word)).size;
- $('vocabSummary').textContent=unique+' expressions · '+total+' occurrences'+(vocabSelectedKeys.size?' · selections include other filters':'');$('vocabFilterCount').textContent=[f.source,f.topic,f.status,f.repeated,f.pending].filter(Boolean).length?'('+[f.source,f.topic,f.status,f.repeated,f.pending].filter(Boolean).length+')':'';updateVocabSelection();root.replaceChildren();
- if(f.status&&!vocabTracker){addVocabText(root,'p','vocabEmpty','Sync review status before filtering by memory.');return}
- if(!groups.length){addVocabText(root,'p','vocabEmpty',rows.length?'No matching expressions.':'Read a book or article and save a word to see it here.');return}
- let previousSource=null;
- for(const g of groups.slice(0,vocabLimit)){
-  const first=g.rows[0],n=first.n;
-  if(f.view==='source'&&previousSource!==first.book){addVocabText(root,'h3','vocabChapter',first.source);previousSource=first.book}
-  const group=addVocabText(root,'details','vocabGroup'),summary=addVocabText(group,'summary',''),main=addVocabText(summary,'div','vocabGroupMain');
-  addVocabText(main,'div','vocabGroupTitle',n.phrase);const meanings=[...new Set(g.rows.filter(x=>!x.n.pending).map(x=>x.n.en?.meaning||x.n.meaning).filter(Boolean))];addVocabText(main,'p','vocabGroupPreview',meanings.length>1?meanings[0]+' · More meanings inside':meanings[0]||(g.rows.every(x=>x.n.pending)?'⏳ Waiting for translation':'Personal note'));
-  const meta=addVocabText(main,'div','vocabGroupMeta');addVocabText(meta,'span','',g.rows.length===g.count?g.count+' occurrence(s)':g.rows.length+' / '+g.count+' occurrences');const topics=[...new Set(g.rows.map(x=>x.topic).filter(x=>x!=='unclassified'))];if(topics.length)addVocabText(meta,'span','',topics.map(x=>ARTICLE_CATEGORIES[x]||x).join(' · '));else if(g.rows.every(x=>x.book===first.book))addVocabText(meta,'span','',first.source);else addVocabText(meta,'span','',new Set(g.rows.map(x=>x.book)).size+' sources');
-  if(vocabTracker){const badge=addVocabText(meta,'span','vocabBadge',g.status==='untracked'?'Not tracked':g.status==='ignore'?'Ignored':g.status[0].toUpperCase()+g.status.slice(1));badge.dataset.state=g.status}
-  if(g.rows.some(x=>x.n.pending))addVocabText(meta,'span','vocabBadge','Pending translation');
-  const speak=addVocabText(summary,'button','vocabSpeak','🔊');speak.type='button';speak.setAttribute('aria-label','Pronounce '+n.phrase);speak.onclick=e=>{e.preventDefault();e.stopPropagation();vocabSpeak(n.phrase)};addVocabText(summary,'span','vocabGroupChevron','⌄');
-  group.open=vocabSelecting||vocabOpenGroups.has(g.key);group.ontoggle=()=>{if(vocabSelecting)return;if(group.open)vocabOpenGroups.add(g.key);else vocabOpenGroups.delete(g.key)};
-  for(const r of g.rows)renderVocabOccurrence(group,r);
- }
- if(groups.length>vocabLimit){const more=vocabAction(root,'Show more ('+(groups.length-vocabLimit)+')',()=>{vocabLimit+=60;renderVocab()});more.className='vocabMore'}
-}
-function validateVocabTracker(t){
- if(t?.schema_version!==1||!Array.isArray(t.expressions))throw Error('Invalid review tracker');
- const states=['new','learning','hard','known','mastered','ignore'];return {schema_version:1,updated_at:typeof t.updated_at==='string'?t.updated_at:null,expressions:t.expressions.filter(x=>x&&typeof x.expression==='string'&&states.includes(x.status)).map(x=>({expression:x.expression,status:x.status}))}
-}
-function updateVocabReviewStatus(message){$('vocabReviewStatus').textContent=message||(!vocabTracker?'Memory tracker not synced':'Cached review status · '+(vocabTracker.updated_at||'date unavailable'));$('vocabReviewSync').disabled=vocabTrackerLoading}
-async function syncVocabReviewStatus(manual=false){
- if(vocabTrackerLoading||reviewBusy)return;
- if(!githubToken){if(manual)toast('Connect GitHub in Translation Inbox first');updateVocabReviewStatus(vocabTracker?'Cached review status · connect GitHub to refresh':'Connect GitHub to sync review status');return}
- if(githubBusy){if(manual)toast('Finish the current sync first');return}
- const token=githubToken;vocabTrackerLoading=true;updateVocabReviewStatus('Syncing review status…');
- try{if(!githubVerified)await verifyGitHub(token);const file=await ghRequest('/contents/03-Resources/English/review-tracker.json',{token});const next=validateVocabTracker(articleJSON(file));if(token!==githubToken)return;vocabTracker=next;try{localStorage.setItem(VOCAB_TRACKER_KEY,JSON.stringify(next))}catch{}updateVocabReviewStatus('Review status synced · '+(next.updated_at||'date unavailable'));if(!$('vocabScreen').hidden)renderVocab()}
- catch(e){updateVocabReviewStatus('Review sync failed · '+(vocabTracker?'cached status kept':'status unavailable'));if(manual)toast(e.message)}
- finally{vocabTrackerLoading=false;$('vocabReviewSync').disabled=false}
-}
-function resetVocabFilters(){vocabType='all';for(const b of $('vocabSourceTabs').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.vocabType==='all'));rebuildVocabSourceOptions();for(const id of ['vocabBook','vocabTopic','vocabMemory','vocabSearch'])$(id).value='';$('vocabDuplicates').checked=false;$('vocabPending').checked=false;vocabLimit=60}
-let vocabFocusTimer;
-function focusVocabWord(root,n){
- const boxes=(n.rects||[]).filter(r=>r&&['x','y','w','h'].every(k=>Number.isFinite(r[k]))&&r.w>0&&r.h>0&&r.x>=0&&r.y>=0&&r.x<1&&r.y<1);
- if(!root||!boxes.length)return false;
- clearTimeout(vocabFocusTimer);document.querySelectorAll('.vocabFocus').forEach(el=>el.remove());
- for(const r of boxes){const el=document.createElement('div');el.className='vocabFocus';el.setAttribute('aria-hidden','true');Object.assign(el.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});root.append(el)}
- const box=root.getBoundingClientRect(),r=boxes[0],header=document.querySelector('header').getBoundingClientRect(),nav=$('readingNav').getBoundingClientRect(),top=Math.max(0,header.bottom),bottom=nav.height?nav.top:innerHeight;
- const anchor=readingMode==='scroll'?top+Math.max(80,innerHeight-top)*.36:top+Math.max(40,bottom-top)*.45;
- window.scrollTo({top:Math.max(0,window.scrollY+box.top+(r.y+r.h/2)*box.height-anchor),behavior:'auto'});
- const main=document.querySelector('main'),m=main.getBoundingClientRect();main.scrollLeft+=box.left+(r.x+r.w/2)*box.width-(m.left+m.width/2);
- vocabFocusTimer=setTimeout(()=>document.querySelectorAll('.vocabFocus').forEach(el=>el.remove()),2100);
- return true
-}
+
 async function openVocabPage(book,key,edit=false){
  if(isArticleBook(book)){await goToArticleNote(book,key,edit);return}
  if(inTrash(book)){toast('Restore this book from Library → Trash first.');return}
@@ -1482,27 +1343,20 @@ async function openVocabPage(book,key,edit=false){
   else{window.scrollTo(0,0);document.querySelector('main').scrollLeft=0}
   pageNum=target;await recordReading();updateNav();
   const root=readingMode==='scroll'?pdfReader.slot(target)?.querySelector('.scrollPage'):$('page');
-  const focused=target===n.page&&focusVocabWord(root,n);
+  const focused=target===n.page&&vocabulary.focusWord(root,n);
   if(!focused)toast('Opened page '+target+' · exact word position unavailable');
   if(edit){rects=n.rects||[];selectedContext=n.context||'';showNote(n.phrase,n,key,n.page);setNoteEditing(true)}
  }catch(e){$('vocabScreen').hidden=false;$('vocabSummary').textContent='Unable to open page: '+e.message;toast('Unable to open page: '+e.message)}
  finally{openingBook=false}
 }
-$('vocabBtn').onclick=()=>showVocabulary();
-function showVocabulary(){
- hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('articleSettings').hidden=true;$('vocabScreen').hidden=false;navReconcile();
- resetVocabFilters();$('vocabSort').value='recent';$('vocabView').value='words';$('vocabFilterPanel').open=false;
- vocabSelecting=false;vocabSelectedKeys.clear();vocabOpenGroups.clear();updateVocabSelection();
- try{if(!vocabTracker){const cached=JSON.parse(localStorage.getItem(VOCAB_TRACKER_KEY)||'null');if(cached)vocabTracker=validateVocabTracker(cached)}}catch{}
- updateVocabReviewStatus();renderVocab();void loadArticleCache().then(()=>{if(!$('vocabScreen').hidden){rebuildVocabSourceOptions();renderVocab()}});void syncVocabReviewStatus()
-}
-$('closeVocab').onclick=()=>{$('vocabScreen').hidden=true;vocabRequest++;if(!$('libraryScreen').hidden&&!$('articleScreen').classList.contains('article-reading'))void showLibrary()};
-for(const b of $('vocabSourceTabs').querySelectorAll('button'))b.onclick=()=>{vocabType=b.dataset.vocabType;for(const x of $('vocabSourceTabs').querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));$('vocabBook').value='';rebuildVocabSourceOptions();vocabLimit=60;renderVocab()};
-for(const id of ['vocabBook','vocabTopic','vocabMemory','vocabSort','vocabView','vocabDuplicates','vocabPending'])$(id).onchange=()=>{vocabLimit=60;renderVocab();const book=$('vocabBook').value;if(book&&!isArticleBook(book)&&$('vocabView').value==='source'&&!vocabChapterCache.has(book))void vocabChapters(book).then(()=>{if(!$('vocabScreen').hidden&&$('vocabBook').value===book)renderVocab()})};
-$('vocabSearch').oninput=()=>{vocabLimit=60;renderVocab()};
-$('vocabResetFilters').onclick=()=>{resetVocabFilters();renderVocab()};
-$('vocabReviewSync').onclick=()=>void syncVocabReviewStatus(true);
-document.addEventListener('pointerdown',e=>{for(const m of $('vocabList').querySelectorAll('.vocabMenu[open]'))if(!m.contains(e.target))m.open=false});
+
+const vocabulary=createVocabulary({
+ state:{get notes(){return notes},get inbox(){return aiInbox},get fileId(){return fileId},get doc(){return doc},get openingBook(){return openingBook},get githubBusy(){return githubBusy},get cloudRunning(){return cloudRunning},get reviewBusy(){return reviewBusy},get githubToken(){return githubToken},get githubVerified(){return githubVerified},get readingMode(){return readingMode}},
+ pdfjsLib,pdfContentsFor,retrieveBook,vocabEntries,vocabAllEntries,vocabSourceName,vocabTopicFor,persistVocabularyState,openVocabPage,viewSavedNote,toast,hideNote,hideSelectionMenu,navReconcile,loadArticleCache,showLibrary,verifyGitHub,ghRequest,articleJSON,onClose:()=>{vocabRequest++}
+});
+function renderVocab(){return vocabulary.render()}
+function showVocabulary(){return vocabulary.show()}
+function deleteVocabEntries(book,keys){return vocabulary.deleteEntries(book,keys)}
 
 // Cloud metadata replication. Record-level merge, deletion tombstones and optimistic GitHub SHA writes.
 var cloudReady=false;
@@ -2397,7 +2251,7 @@ function reviewSetBusy(on){
  for(const b of $('reviewRatings').querySelectorAll('button'))b.disabled=on||!reviewReady
 }
 function reviewMessage(msg){$('reviewStatus').textContent=msg}
-function cacheReviewStatus(t){vocabTracker=validateVocabTracker(t);try{localStorage.setItem(VOCAB_TRACKER_KEY,JSON.stringify(vocabTracker))}catch{}updateVocabReviewStatus('Review status synced · '+(t.updated_at||'date unavailable'));if(!$('vocabScreen').hidden)renderVocab()}
+function cacheReviewStatus(t){return vocabulary.cacheReviewStatus(t)}
 function renderAdaptiveReadings(){
  const root=$('adaptiveReadings');root.replaceChildren();
  const rows=visibleArticles().filter(a=>a.practice).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))||b.id.localeCompare(a.id));
@@ -2415,7 +2269,7 @@ function renderReviewHome(){
  renderAdaptiveReadings()
 }
 async function refreshReview(){
- if(reviewBusy||githubBusy||vocabTrackerLoading){reviewMessage('Another sync is running. Tap Refresh when it finishes.');return}
+ if(reviewBusy||githubBusy||vocabulary.isTrackerLoading()){reviewMessage('Another sync is running. Tap Refresh when it finishes.');return}
  reviewReady=false;reviewSetBusy(true);let ownsBusy=false;
  try{await loadArticleCache();if(!githubToken)throw Error('Connect GitHub in Translation Inbox first');if(githubBusy)throw Error('Another sync is running');setGitHubBusy(true);ownsBusy=true;await ensureGitHub();const file=await ghRequest(REVIEW_ENDPOINT);const t=articleJSON(file);reviewRows(t);reviewTracker=t;reviewReady=true;cacheReviewStatus(t);reviewMessage('Tracker loaded · '+(t.updated_at||'date unavailable'))}
  catch(e){reviewMessage('Review unavailable: '+e.message+' · no ratings saved')}
@@ -2427,7 +2281,7 @@ async function openReview(adaptive=false,articleId=null){
  reviewArticleId=articleId;reviewTracker=null;reviewReady=false;reviewCurrent=null;reviewQueue=[];reviewIndex=0;reviewSaved=0;$('reviewScreen').hidden=false;$('reviewScreen').scrollTop=0;$('adaptivePanel').hidden=!adaptive;
  if(adaptiveDraft?.topic&&[...$('adaptiveTopic').options].some(o=>o.value===adaptiveDraft.topic))$('adaptiveTopic').value=adaptiveDraft.topic;
  $('adaptiveStatus').textContent=adaptiveDraft?.issueNumber?'Last request · Issue #'+adaptiveDraft.issueNumber+' · sync after processing':'';
- renderReviewHome();if(vocabTrackerLoading){reviewMessage('Waiting for review status sync…');for(let i=0;i<60&&vocabTrackerLoading&&!$('reviewScreen').hidden;i++)await new Promise(r=>setTimeout(r,100))}if(!$('reviewScreen').hidden)await refreshReview()
+ renderReviewHome();if(vocabulary.isTrackerLoading()){reviewMessage('Waiting for review status sync…');for(let i=0;i<60&&vocabulary.isTrackerLoading()&&!$('reviewScreen').hidden;i++)await new Promise(r=>setTimeout(r,100))}if(!$('reviewScreen').hidden)await refreshReview()
 }
 function closeReview(){if(reviewBusy)return;$('reviewScreen').hidden=true;reviewCurrent=null;reviewReady=false}
 function startReview(){
@@ -2449,7 +2303,7 @@ function revealReview(){
  else $('reviewExplanation').textContent=n?.en?.meaning||n?.meaning||'No explanation is synced for this expression. Skip if you cannot judge your own understanding.';
 }
 async function saveReviewRating(status){
- const current=reviewCurrent;if(!current||!reviewRevealed||!reviewReady||reviewBusy||githubBusy||vocabTrackerLoading)return;
+ const current=reviewCurrent;if(!current||!reviewRevealed||!reviewReady||reviewBusy||githubBusy||vocabulary.isTrackerLoading())return;
  const sentence=$('reviewSentence').value.trim(),q=current.question,evidence=(q?(reviewAnswered===null?'Answer revealed without choice.':reviewAnswered===q.answer?'Context choice correct.':'Context choice incorrect.')+' Practice reading: '+q.articleId+'.':'Self-recall; self-assessed.')+(sentence?' Learner sentence (self-assessed): '+sentence:'')+' Learner confirmed '+status+'.';
  reviewSetBusy(true);setGitHubBusy(true);reviewMessage('Saving explicit rating…');
  try{await ensureGitHub();const file=await ghRequest(REVIEW_ENDPOINT);const latest=articleJSON(file),matches=reviewRows(latest).filter(r=>normalizeWord(r.expression)===current.key);

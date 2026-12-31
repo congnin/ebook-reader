@@ -436,6 +436,12 @@ try{
  await learnPage.click('#learningCourses .learningCard');await learnPage.waitForSelector('#learningLessons .learningLessonRow');
  await learnPage.locator('#learningLessons .learningLessonRow').first().click();await learnPage.waitForSelector('#learningLessonBody strong');
  await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody img')?.naturalWidth>0);
+ await learnPage.waitForSelector('#studyMap');
+ assert.equal(await learnPage.locator('#studyMap option').count(),2);
+ await learnPage.locator('#learningLessonBody strong').evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(range)});
+ learnPage.once('dialog',d=>d.accept('What was the key idea?'));
+ await learnPage.click('#studySave');
+ await learnPage.waitForFunction(()=>JSON.parse(localStorage.getItem('learning-recall-v1')||'[]').length===1);
  const modes=learnPage.locator('.learningMode');
  await modes.waitFor({state:'visible'});
  assert.equal(await modes.locator('button').count(),2);
@@ -475,6 +481,10 @@ try{
  const previousReads=reads.length;
  await learnPage.evaluate(()=>sessionStorage.removeItem('reading-github-token-session-v1'));await learnPage.reload();await learnPage.waitForSelector('#libraryScreen:not([hidden])');
  await learnPage.click('#libraryLearning');await learnPage.waitForSelector('#learningCourses .learningResume');
+ await learnPage.click('.studyBox .studyPrimary');
+ assert.equal(await learnPage.innerText('.studyBox blockquote'),'Concept');
+ await learnPage.getByRole('button',{name:'Got it · 3d'}).click();
+ assert.match(await learnPage.innerText('.studyBox'),/0 due/);
  await learnPage.click('#learningCourses .learningResume');await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody').textContent.includes('Another example'));
  assert.match(await learnPage.innerText('#learningLessonStatus'),/offline/);assert.equal(reads.length,previousReads);
  console.log('Learning: separate course catalog, Markdown/table/diagram/image, inert HTML, explicit completion, continue and offline cache passed');

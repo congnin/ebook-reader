@@ -428,6 +428,14 @@ try{
  await learnPage.click('#learningCourses .learningCard');await learnPage.waitForSelector('#learningLessons .learningLessonRow');
  await learnPage.locator('#learningLessons .learningLessonRow').first().click();await learnPage.waitForSelector('#learningLessonBody strong');
  await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody img')?.naturalWidth>0);
+ const lessonScroll=await learnPage.locator('#learningScreen').evaluate(el=>el.scrollTop);
+ await learnPage.click('#learningFocus');
+ assert.equal(await learnPage.getAttribute('#learningFocus','aria-pressed'),'true');
+ assert.equal(await learnPage.isVisible('#learningBack'),false);
+ await learnPage.click('#learningFocus');
+ assert.equal(await learnPage.getAttribute('#learningFocus','aria-pressed'),'false');
+ assert.equal(await learnPage.isVisible('#learningBack'),true);
+ assert.ok(Math.abs(await learnPage.locator('#learningScreen').evaluate(el=>el.scrollTop)-lessonScroll)<=2);
  assert.equal(await learnPage.locator('#learningLessonBody table').count(),1);
  assert.equal(await learnPage.locator('#learningLessonBody .learningDiagram').count(),1);
  await learnPage.click('#learningLessonBody summary');assert.ok(await learnPage.isVisible('#learningLessonBody details p'));

@@ -582,7 +582,7 @@ try{
   if(path==='/issues'&&req.method()==='POST'){mockIssue={...req.postDataJSON(),number:99,state:'open',labels:[]};return reply(mockIssue,201)}
   if(path==='/issues')return reply(mockIssue&&(!prepared||url.searchParams.get('state')==='all')?[mockIssue]:[]);
   const id=mockIssue?JSON.parse(mockIssue.body.slice(mockIssue.body.indexOf('\n\n')+2)).id:'test-article';
-  const a={id,schema_version:1,category:'other',kind:'original',title:{en:'A new reading'},source:{language:'en',name:'Demo'},created_at:'2026-12-22',blocks:[{type:'paragraph',id:'one',en:'A prepared article is ready.'}]};
+  const a={id,schema_version:1,category:'other',kind:'original',title:{en:'A new reading'},source:{language:'en',name:'Demo'},created_at:'2026-12-22',blocks:[{type:'paragraph',id:'one',en:'A prepared article is ready. '.repeat(90)}]};
   const articlePath=articleRoot+'/other/'+id+'/article.json';
   if(path==='/contents/'+articleRoot+'/index.json')return reply(jsonFile({schema_version:1,articles:prepared?[{id,category:a.category,kind:a.kind,title:a.title,created_at:a.created_at,path:articlePath}]:[]},'idx'));
   if(path==='/git/trees/main')return reply({truncated:false,tree:[{type:'blob',path:articleRoot+'/index.json',sha:'idx'},...(prepared?[{type:'blob',path:articlePath,sha:'article'}]:[])]});
@@ -592,6 +592,18 @@ try{
  await articlePage.addInitScript(()=>{sessionStorage.setItem('reading-github-token-session-v1','mock-article-reader');localStorage.setItem('reader-cloud-auto-v1','0')});
  await articlePage.goto('http://127.0.0.1:'+server.address().port+'/pdf.html');
  await articlePage.click('#libraryArticles');
+ const catalogSize=articlePage.viewportSize();
+ for(const width of [320,390]){
+  await articlePage.setViewportSize({width,height:740});
+  assert.ok(await articlePage.evaluate(()=>['#articleQuickForm','.articleMainActions','.articleFilters'].every(sel=>{
+   const el=document.querySelector(sel),r=el.getBoundingClientRect();
+   return r.left>=0&&r.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1;
+  })), 'Article controls fit '+width);
+ }
+ await articlePage.setViewportSize(catalogSize);
+ assert.ok(await articlePage.isVisible('#articleQuickURL'));
+ assert.ok(await articlePage.isVisible('#articleLatest'));
+ assert.equal(await articlePage.isVisible('#articleChoices'),false);
  assert.equal(await articlePage.innerText('#articleSync'),'↻ Refresh');
  assert.equal(await articlePage.isVisible('#articleFullSync'),false);
  await articlePage.click('#articleImportToggle');
@@ -610,10 +622,23 @@ try{
  assert.equal(await articlePage.locator('#articleList .feedCover img').count(),1);
  assert.match(await articlePage.innerText('#articleList .feedSummary'),/A prepared article is ready/);
  assert.match(await articlePage.innerText('#articleList .feedDate'),/22 Dec 2026/);
- await articlePage.selectOption('#articleReadFilter','finished');assert.equal(await articlePage.locator('#articleList .articleCard').count(),0);await articlePage.selectOption('#articleReadFilter','');
+ await articlePage.selectOption('#articleReadFilter','finished');assert.equal(await articlePage.locator('#articleList .articleCard').count(),0);assert.equal(await articlePage.innerText('#articleReadyTitle'),'Results (0)');
+ await articlePage.fill('#articleSearch','no-such-headline');
+ await articlePage.click('#articleClearFilters');
+ assert.equal(await articlePage.inputValue('#articleSearch'),'');
+ assert.equal(await articlePage.inputValue('#articleReadFilter'),'');
+ assert.equal(await articlePage.innerText('#articleReadyTitle'),'Ready to read (1)');
  await articlePage.click('#articleList .articleCard');
  await articlePage.waitForSelector('#articleReader:not([hidden])');
  assert.match(await articlePage.innerText('#articleBody'),/A prepared article is ready/);
+ await articlePage.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))));
+ const middle=await articlePage.locator('#articleScreen').evaluate(el=>{el.scrollTop=(el.scrollHeight-el.clientHeight)*0.45;return el.scrollTop});
+ assert.ok(middle>100);
+ await articlePage.click('#articleBack');
+ await articlePage.waitForSelector('#articleResume button');
+ assert.match(await articlePage.innerText('#articleResume'),/A new reading/);
+ await articlePage.click('#articleResume button');
+ await articlePage.waitForFunction(y=>Math.abs(document.querySelector('#articleScreen').scrollTop-y)<10,middle);
  await articlePage.close();console.log('Articles UX: request, next step, copy, refresh and read passed');
  // Original Reader: no GitHub/AI request, unchanged text, offline reload and safe HTML extraction.
  const originalPage=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});

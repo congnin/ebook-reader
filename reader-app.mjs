@@ -1845,25 +1845,43 @@ async function changeArticleVisibility(a,state,undo=false){
  }catch(e){if(undo)throw e;toast('Could not update article. '+e.message)}
 }
 
+function articlePdfStatus(h){
+ return h.total&&h.page>=h.total?'finished':h.page>1?'reading':'unread';
+}
 function renderArticlePdfs(){
  const root=$('articlePdfList');root.replaceChildren();const q=$('articleSearch').value.trim().toLowerCase();
- const rows=Object.entries(readingHistory).filter(([id,h])=>h.articlePdfDate&&!inTrash(id)&&!removedBook(id)&&!$('articleCategory').value&&(!q||h.name.toLowerCase().includes(q))).sort((a,b)=>b[1].articlePdfDate.localeCompare(a[1].articlePdfDate));
+ const rows=Object.entries(readingHistory).filter(([id,h])=>h.articlePdfDate&&!inTrash(id)&&!removedBook(id)&&!$('articleCategory').value&&(!$('articleReadFilter').value||articlePdfStatus(h)===$('articleReadFilter').value)&&(!q||h.name.toLowerCase().includes(q))).sort((a,b)=>b[1].articlePdfDate.localeCompare(a[1].articlePdfDate));
  for(const [id,h] of rows){const button=articleAdd(root,'button','articleCard',h.name.replace(/\.pdf$/i,'')+' · PDF');button.type='button';button.onclick=()=>void openArticlePdf(id)}
 }
 async function openArticlePdf(id){if(openingBook||rendering)return;let saved=await retrieveBook(id).catch(()=>null);if(!saved){if(readingHistory[id]?.cloudPdf){await openCloudPdf(id);return}locatePdf(id);return}setSession({openingBook:true});try{showReader();await openBook(saved.buffer,saved.name,id,false)}catch(e){toast(e.message)}finally{setSession({openingBook:false})}}
 function renderArticleCatalog(){
  renderArticlePdfs();
  const root=$('articleList'),category=$('articleCategory').value,q=$('articleSearch').value.trim().toLowerCase();root.replaceChildren();
- $('articleReadyTitle').textContent='Ready to read ('+(visibleArticles().length+Object.entries(readingHistory).filter(([id,h])=>h.articlePdfDate&&!inTrash(id)&&!removedBook(id)).length)+')';
+ const filtered=Boolean(category||q||$('articleReadFilter').value);
+ $('articleClearFilters').hidden=!filtered;
+ const resume=$('articleResume');resume.replaceChildren();resume.hidden=true;
+ if(!filtered){
+  const recent=visibleArticles().filter(a=>articleStatusKey(a)==='reading')
+   .sort((a,b)=>articlePositions[b.id].at-articlePositions[a.id].at)[0];
+  if(recent){
+   resume.hidden=false;
+   const link=articleAdd(resume,'button','articleContinue');
+   link.type='button';link.onclick=()=>openArticle(recent);
+   articleAdd(link,'small','', 'Continue reading · '+articleStateLabel(recent).split(' · ').pop());
+   articleAdd(link,'strong','',recent.title.en);
+  }
+ }
  const state=$('articleReadFilter').value;const rows=visibleArticles().filter(a=>(!category||a.category===category)&&(!state||(state==='unread'?['new','updated'].includes(articleStatusKey(a)):articleStatusKey(a)===state))&&(!q||(a.title.en+' '+(a.title.vi||'')+' '+a.source.name+' '+preview(a)).toLowerCase().includes(q))).sort(articleSort);
- if(!rows.length){if($('articlePdfList').childElementCount)return;articleAdd(root,'p','articleEmpty',visibleArticles().length?'No matching articles.':'No saved articles. Paste a link or explore latest news.');return}
+ const count=rows.length+$('articlePdfList').childElementCount;
+ $('articleReadyTitle').textContent=(filtered?'Results':'Ready to read')+' ('+count+')';
+ if(!rows.length){if($('articlePdfList').childElementCount)return;articleAdd(root,'p','articleEmpty',filtered?'No matching articles.':'No saved articles. Paste a link or explore latest news.');return}
  let prev='';for(const a of rows){const group=dateGroup(a);if(group!==prev){articleAdd(root,'h3','feedDate',group);prev=group}const card=articleAdd(articleShelfRow(root,a),'button','articleCard');card.type='button';feedCard(card,a);card.onclick=()=>openArticle(a)}
 }
 // Article content controller; data workflows stay in the composition root.
 const articleReader=createArticleReader({
  state:controllerState.article,
  articleAdd,articleLink,articleError,ghRequest,articleEndpoint,articleBytes,syncSmartRecallControls,syncToolbar,applyReaderTheme,
- saveProgress(id,a){rememberReadingTarget({kind:'article',id,anchor:a});void enqueueMetadata(async()=>{const next={...articlePositions,[id]:a};await metadataRepository.commit({},[],{'reader-article-positions-v1':JSON.stringify(next)});articlePositions=next;if(!articleActive&&!$('libraryScreen').hidden)renderLibraryArticles()}).catch(e=>toast('Article progress not saved: '+e.message))},
+ saveProgress(id,a){rememberReadingTarget({kind:'article',id,anchor:a});void enqueueMetadata(async()=>{const next={...articlePositions,[id]:a};await metadataRepository.commit({},[],{'reader-article-positions-v1':JSON.stringify(next)});articlePositions=next;if(!articleActive&&!$('articleScreen').hidden&&!$('articleCatalog').hidden)renderArticleCatalog();if(!articleActive&&!$('libraryScreen').hidden)renderLibraryArticles()}).catch(e=>toast('Article progress not saved: '+e.message))},
  async queueParagraphTranslation(item,n){const {book,noteKey:key}=item;let added;if(hasBilingual(n)){const staged=stageRegenerate(notes,aiInbox,book,key,uid,new Date().toISOString(),'translation');added=staged.added;if(added)await persistVocabularyState(notes,staged.inbox)}else added=await addToInbox(item);return added},
  toast,openReview,drawArticleMarks
 });
@@ -2211,6 +2229,10 @@ $('articleInputMode').onchange=articleInputChanged;$('articleNewsRange').onchang
 $('articleForm').onsubmit=sendArticleRequest;articleInputChanged();
 $('articleCopyPrompt').onclick=()=>void copyArticleInstructions();
 for(const b of $('libraryTabs').querySelectorAll('[data-library-filter]'))b.onclick=()=>{libraryFilter=b.dataset.libraryFilter;syncLibraryTabs()};$('libraryArticleCategory').onchange=renderLibraryArticles;$('libraryArticleState').onchange=renderLibraryArticles;$('libraryNewsSort').onchange=renderLibraryArticles;
+$('articleClearFilters').onclick=()=>{
+ for(const id of ['articleCategory','articleReadFilter','articleSearch'])$(id).value='';
+ renderArticleCatalog();$('articleSearch').focus({preventScroll:true});
+};
 $('articleCategory').onchange=renderArticleCatalog;$('articleReadFilter').onchange=renderArticleCatalog;$('articleSearch').oninput=renderArticleCatalog;
 $('articleSettingsBtn').onclick=()=>{$('articleSettings').hidden=!$('articleSettings').hidden};
 $('articleSettingsDone').onclick=()=>{$('articleSettings').hidden=true};

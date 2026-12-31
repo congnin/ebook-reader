@@ -6,7 +6,7 @@ import {vocabEntries as entriesForBook,vocabRef,vocabTime} from './data/vocabula
 import {createArticleReader,restoreRich} from './ui/article-reader.mjs?v=2';
 import {createPdfReader} from './ui/pdf-reader.mjs?v=1';
 import {createArticleEditor} from './ui/article-editor.mjs?v=1';
-import {toolbarCycle,normalizeToolbarMode,renderToolbar,renderReaderTheme,renderReaderSettings,pdfToolbarOffset as measurePdfToolbarOffset,setReadingTitle as renderReadingTitle,updateArticleViewport as renderArticleViewport} from './ui/reader-chrome.mjs?v=1';
+import {toolbarCycle,normalizeToolbarMode,renderToolbar,renderReaderTheme,renderReaderSettings,pdfToolbarOffset as measurePdfToolbarOffset,setReadingTitle as renderReadingTitle,updateArticleViewport as renderArticleViewport} from './ui/reader-chrome.mjs?v=2';
 import {ARTICLE_ROOT,ARTICLE_CATEGORIES,articleID,articleText,articlePair,articleKind,safeArticleURL,articlePath,articleImagePath,validArticleEntry,validateArticleIndex,validReadingPractice,validateArticle,raster,pasteSource} from './data/article-validation.mjs?v=1';
 import { resolveNoteKey, normalizeWord, hasBilingual, validResult, decodeResultFile, emptyCloud, plain, safeKey, canonical, equalCloud, idKey, uid, validateCloud, mergeCloudRecords, encodeCloud, decodeCloud, isArticleBook, articleBook, validArticleNoteAnchor, articleNoteKey, stageResults } from './data/core.mjs?v=5';
 import { stageQueue, stageQuickUndo, stageInboxIds, stageIssueNumbers, stageRegenerate } from './data/repository.mjs?v=4';
@@ -71,12 +71,22 @@ const TOOLBAR_MODE_KEY='pdf-toolbar-display-v1';
 setSession({toolbarMode:normalizeToolbarMode(localStorage.getItem(TOOLBAR_MODE_KEY))});
 let readerTheme='light';try{if(localStorage.getItem('reader-theme-v1')==='dark')readerTheme='dark'}catch{}
 function syncToolbar(){renderToolbar(document,toolbarMode)}
+const previousToolbarKey=TOOLBAR_MODE_KEY+'-previous';
+let previousToolbar=normalizeToolbarMode(localStorage.getItem(previousToolbarKey));
+function toggleReadingFocus(){
+ setToolbarMode(toolbarMode==='hide'?(previousToolbar==='hide'?'sticky':previousToolbar):'hide');
+}
 function setToolbarMode(mode){
  if(!Object.hasOwn(toolbarCycle,mode)||mode===toolbarMode)return;
  const inArticle=!$('articleScreen').hidden&&$('articleScreen').classList.contains('article-reading');const articleAnchor=inArticle?captureArticleAnchor():null;
  const scrollAnchor=inArticle?null:currentScrollAnchor();
  const anchor=inArticle?null:scrollAnchor?pdfReader.slot(scrollAnchor.page):readingMode==='page'&&doc&&$('libraryScreen').hidden?$('page'):null;
  preserveViewportPosition(anchor,()=>{
+  if(mode==='hide'){
+   previousToolbar=toolbarMode;
+   try{localStorage.setItem(previousToolbarKey,previousToolbar)}catch{}
+   $('articleNoteActions').open=false;
+  }
   setSession({toolbarMode:mode});try{localStorage.setItem(TOOLBAR_MODE_KEY,mode)}catch{}
   $('compactMenu').open=false;syncToolbar();
   if(mode==='hide'){$('readerSettings').hidden=true;$('articleSettings').hidden=true}
@@ -86,7 +96,7 @@ function setToolbarMode(mode){
 }
 function applyReaderTheme(){renderReaderTheme(document,readerTheme)}
 function changeReaderTheme(value){readerTheme=value==='dark'?'dark':'light';try{localStorage.setItem('reader-theme-v1',readerTheme)}catch{}applyReaderTheme()}
-$('toolbarToggle').onclick=()=>setToolbarMode(toolbarCycle[toolbarMode]);$('articleToolbarToggle').onclick=()=>setToolbarMode(toolbarCycle[toolbarMode]);$('articleToolbarMode').onchange=e=>setToolbarMode(e.target.value);$('articleTheme').onchange=e=>changeReaderTheme(e.target.value);
+$('toolbarToggle').onclick=toggleReadingFocus;$('articleToolbarToggle').onclick=toggleReadingFocus;$('articleToolbarMode').onchange=e=>setToolbarMode(e.target.value);$('articleTheme').onchange=e=>changeReaderTheme(e.target.value);
 $('toolbarDisplaySetting').onchange=e=>setToolbarMode(e.target.value);
 $('readerTheme').onchange=e=>changeReaderTheme(e.target.value);applyReaderTheme();
 function pdfToolbarOffset(){return measurePdfToolbarOffset(document,toolbarMode)}
@@ -991,8 +1001,7 @@ function installReadingTap(surface,flow){
   const x=e.clientX/innerWidth;
   if(x<.25||x>.75){if(!flow)void turnPage(x<.25?-1:1);return}
   if(flow)setFlowQuiet(!flowView.classList.contains('quiet'));
-  else if(toolbarMode==='hide')setToolbarMode(beforeTapHide);
-  else{beforeTapHide=toolbarMode;setToolbarMode('hide')}
+  else toggleReadingFocus();
  },{passive:true})
 }
 function setFlowQuiet(quiet){
@@ -1002,7 +1011,7 @@ function setFlowQuiet(quiet){
  button.textContent=quiet?'Show tools':'Focus';
 }
 $('flowImmersiveToggle').onclick=()=>setFlowQuiet(!flowView.classList.contains('quiet'));
-let beforeTapHide='compact';
+
 installReadingTap(flowText,true);installReadingTap($('page'),false);
 $('flowText').addEventListener('contextmenu',e=>{if(captureSelection()){e.preventDefault();scheduleSelection()}});
 $('contentFit').onclick=async()=>{

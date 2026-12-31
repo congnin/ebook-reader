@@ -70,6 +70,7 @@ try{
   await page.waitForSelector(root+' .textLayer span')
   await page.waitForTimeout(350)
   for(const toolbar of ['sticky','hide','full','compact']){
+   await page.locator('#toolbarDisplaySetting').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('change'))},toolbar)
    await page.waitForSelector('body[data-toolbar="'+toolbar+'"]')
    const before=await page.evaluate(()=>{
     const nav=document.querySelector('#readingNav'),btn=document.querySelector('#readerShortcut').getBoundingClientRect()
@@ -100,6 +101,13 @@ try{
    await page.click('#readingTitleClose')
    assert.ok(Math.abs(await page.evaluate(()=>scrollY)-before.y)<2)
    await page.tap('#toolbarToggle')
+   assert.equal(await page.getAttribute('body','data-toolbar'),toolbar==='hide'?'sticky':'hide')
+   if(toolbar!=='hide'){
+    assert.equal(await page.innerText('#toolbarToggle'),'Show tools')
+    await page.tap('#toolbarToggle')
+    assert.equal(await page.getAttribute('body','data-toolbar'),toolbar)
+   }
+   if(toolbar==='compact')await page.locator('#toolbarDisplaySetting').evaluate(el=>{el.value='sticky';el.dispatchEvent(new Event('change'))})
   }
   console.log(mode,'Reader shortcut and contents: sticky, hidden, full, compact passed')
   // Internal and named destinations, nested chapter, Reader Mode jump and numeric jump.
@@ -628,6 +636,7 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  for(const width of [360,390]){
   await originalPage.setViewportSize({width,height:780});
   for(const mode of ['sticky','hide','full','compact']){
+   await originalPage.locator('#articleToolbarMode').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('change'))},mode)
    await originalPage.waitForSelector('#articleScreen[data-toolbar="'+mode+'"]');
    if(mode!=='hide'){
     const clear=await originalPage.evaluate(()=>['#articleSettingsBtn','#articleNoteActions summary','#articleToolbarToggle'].every(selector=>{
@@ -639,7 +648,14 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
     await originalPage.waitForSelector('#articleSettings:not([hidden])');
     await originalPage.tap('#articleSettingsDone');
    }
-   await originalPage.tap('#articleToolbarToggle');
+   await originalPage.tap('#articleToolbarToggle')
+   assert.equal(await originalPage.getAttribute('body','data-toolbar'),mode==='hide'?'sticky':'hide')
+   if(mode!=='hide'){
+    assert.equal(await originalPage.innerText('#articleToolbarToggle'),'Show tools')
+    await originalPage.tap('#articleToolbarToggle')
+    assert.equal(await originalPage.getAttribute('body','data-toolbar'),mode)
+   }
+   if(mode==='compact')await originalPage.locator('#articleToolbarMode').evaluate(el=>{el.value='sticky';el.dispatchEvent(new Event('change'))});
   }
  }
  await originalPage.click('#articleSettingsBtn');await originalPage.selectOption('#articleLegacyLanguage','both');

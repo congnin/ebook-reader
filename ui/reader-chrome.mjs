@@ -1,8 +1,6 @@
 // Presentation only: no reader state, storage, network calls or listeners.
 // The app owns preferences, navigation and anchor-preserving transitions.
 export const toolbarCycle={full:'compact',compact:'sticky',sticky:'hide',hide:'full'};
-const toolbarNames={full:'Full',compact:'Compact',sticky:'Compact · Sticky',hide:'Immersive'};
-const toolbarShort={full:'Full',compact:'Compact',sticky:'Pinned',hide:'Show'};
 export function normalizeToolbarMode(value){
  if(value==='min')return 'sticky';
  if(value==='max')return 'full';
@@ -12,7 +10,7 @@ export function renderToolbar(document,toolbarMode){
  const $=id=>document.getElementById(id);
  document.body.dataset.toolbar=toolbarMode;$('articleScreen').dataset.toolbar=toolbarMode;
  $('toolbarDisplaySetting').value=toolbarMode;$('articleToolbarMode').value=toolbarMode;
- for(const id of ['toolbarToggle','articleToolbarToggle']){const b=$(id);b.textContent=toolbarShort[toolbarMode];b.title=toolbarNames[toolbarMode]+' → '+toolbarNames[toolbarCycle[toolbarMode]];b.setAttribute('aria-label',b.title)}
+ for(const id of ['toolbarToggle','articleToolbarToggle']){const b=$(id);const focused=toolbarMode==='hide';b.textContent=focused?'Show tools':'Focus';b.title=focused?'Show tools':'Focus';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(focused))}
 }
 export function renderReaderTheme(document,readerTheme){const $=id=>document.getElementById(id);document.body.dataset.readerTheme=readerTheme;$('readerTheme').value=readerTheme;$('articleTheme').value=readerTheme;$('articleScreen').dataset.theme=readerTheme}
 export function pdfToolbarOffset(document,toolbarMode){if(toolbarMode==='hide')return 0;const r=document.querySelector('header').getBoundingClientRect();return toolbarMode==='compact'?Math.max(0,Math.min(r.height,r.bottom)):r.height}

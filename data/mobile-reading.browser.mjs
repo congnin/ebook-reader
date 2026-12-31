@@ -436,6 +436,14 @@ try{
  await learnPage.click('#learningCourses .learningCard');await learnPage.waitForSelector('#learningLessons .learningLessonRow');
  await learnPage.locator('#learningLessons .learningLessonRow').first().click();await learnPage.waitForSelector('#learningLessonBody strong');
  await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody img')?.naturalWidth>0);
+ await learnPage.waitForSelector('#studyMap');
+ assert.equal(await learnPage.locator('#studyMap option').count(),2);
+ await learnPage.locator('#learningLessonBody strong').evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(range)});
+ await learnPage.click('#studyClip');
+ assert.equal(await learnPage.innerText('#studyExcerpt'),'Concept');
+ await learnPage.fill('#studyQuestion','What was the key idea?');
+ await learnPage.click('#studyForm button[type=submit]');
+ await learnPage.waitForFunction(()=>JSON.parse(localStorage.getItem('learning-recall-v1')||'[]').length===1);
  const modes=learnPage.locator('.learningMode');
  await modes.waitFor({state:'visible'});
  assert.equal(await modes.locator('button').count(),2);
@@ -465,6 +473,9 @@ try{
  assert.equal(await learnPage.locator('#learningLessonBody .learningDiagram').count(),1);
  await learnPage.click('#learningLessonBody summary');assert.ok(await learnPage.isVisible('#learningLessonBody details p'));
  assert.ok(!await learnPage.evaluate(()=>window.__lessonExecuted));assert.equal(external,0);
+ await learnPage.click('#studyPractice summary');
+ await learnPage.click('#studyPractice button:last-of-type');
+ assert.match(await learnPage.innerText('#studyPractice'),/concrete example/);
  await learnPage.click('#learningComplete');assert.match(await learnPage.innerText('#learningComplete'),/Completed/);
  await learnPage.click('#learningBack');await learnPage.waitForSelector('#learningLessons .learningResume');
  assert.match(await learnPage.innerText('#learningLessons .learningResume'),/Second lesson/);
@@ -475,6 +486,10 @@ try{
  const previousReads=reads.length;
  await learnPage.evaluate(()=>sessionStorage.removeItem('reading-github-token-session-v1'));await learnPage.reload();await learnPage.waitForSelector('#libraryScreen:not([hidden])');
  await learnPage.click('#libraryLearning');await learnPage.waitForSelector('#learningCourses .learningResume');
+ await learnPage.click('.studyBox .studyPrimary');
+ assert.equal(await learnPage.innerText('.studyBox blockquote'),'Concept');
+ await learnPage.getByRole('button',{name:'Got it · 3d'}).click();
+ assert.match(await learnPage.innerText('.studyBox'),/0 due/);
  await learnPage.click('#learningCourses .learningResume');await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody').textContent.includes('Another example'));
  assert.match(await learnPage.innerText('#learningLessonStatus'),/offline/);assert.equal(reads.length,previousReads);
  console.log('Learning: separate course catalog, Markdown/table/diagram/image, inert HTML, explicit completion, continue and offline cache passed');

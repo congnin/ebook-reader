@@ -1,4 +1,4 @@
-// Exercise the actual inline app orchestration with deterministic time/transport.
+// Exercise the actual reader app orchestration with deterministic time/transport.
 // No real GitHub, credentials, browser storage or assistant invocation.
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import {eventScopes,SyncHint} from './realtime-provider.mjs';
 import {TranslationSweep,translationPollInterval,translationFailure} from './translation-sync.mjs';
 import {stageResults,decodeResultFile} from './core.mjs';
-const html=readFileSync(new URL('../pdf.html',import.meta.url),'utf8');
-const slice=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i);return html.slice(i,j)};
+const source=readFileSync(new URL('../reader-app.mjs',import.meta.url),'utf8');
+const slice=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=0&&j>i);return source.slice(i,j)};
 function fixture(){
  let now=100000,seq=0,reads=[],writes=0,cloud=0,articles=0,safe=true;
  const timers=new Map(), files=new Map();

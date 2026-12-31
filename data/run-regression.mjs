@@ -1,3 +1,4 @@
+import './article-editor-blocks.test.mjs';
 import './frontend-boundaries.test.mjs';
 import './explanation-focus.test.mjs';
 import './article-dedupe.test.mjs';

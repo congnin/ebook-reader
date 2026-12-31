@@ -407,7 +407,7 @@ try{
  const aLesson={id:'demo-one',title:'First lesson',path:onePath,sha:'1'.repeat(40)},bLesson={id:'demo-two',title:'Second lesson',path:twoPath,sha:'2'.repeat(40)};
  const course={id:'demo',title:'Demo Course',category:'Technology',description:'Practice examples.',lessons:[aLesson,bLesson]};
  const fixtureCatalog={schema_version:1,courses:[course]},reads=[];let external=0;
- const learnText='# First lesson\n\n**Concept** from an example.\n\n![Diagram](figure.svg)\n\n![External](https://example.com/pixel.png)\n\n| A | B |\n|---|---|\n| One | Two |\n\n```mermaid\nflowchart LR\n A[Input] --> B[Output]\n```\n\n<details><summary>Answer</summary>\n\nCorrect answer.\n\n</details>\n\n<script>window.__lessonExecuted=true</script>';
+ const learnText='# First lesson\n\n## Quick Review\n\n**Concept** from an example.\n\n![Diagram](figure.svg)\n\n## Deep Learning\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\n![External](https://example.com/pixel.png)\n\n| A | B |\n|---|---|\n| One | Two |\n\n```mermaid\nflowchart LR\n A[Input] --> B[Output]\n```\n\n<details><summary>Answer</summary>\n\nCorrect answer.\n\n</details>\n\n<script>window.__lessonExecuted=true</script>';
  await learnPage.route('https://example.com/**',route=>{external++;return route.abort()});
  await learnPage.route('https://api.github.com/**',async route=>{
   const path=new URL(route.request().url()).pathname.replace('/repos/congnin/second-brain/contents/','');
@@ -428,7 +428,23 @@ try{
  await learnPage.click('#learningCourses .learningCard');await learnPage.waitForSelector('#learningLessons .learningLessonRow');
  await learnPage.locator('#learningLessons .learningLessonRow').first().click();await learnPage.waitForSelector('#learningLessonBody strong');
  await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody img')?.naturalWidth>0);
- assert.equal(await learnPage.locator('.learningMode').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).position==='static')),true);
+ const modes=learnPage.locator('.learningMode');
+ await modes.waitFor({state:'visible'});
+ assert.equal(await modes.locator('button').count(),2);
+ assert.equal(await modes.locator('button').first().getAttribute('aria-pressed'),'true');
+ await modes.locator('button').last().click();
+ assert.equal(await modes.locator('button').last().getAttribute('aria-pressed'),'true');
+ assert.equal(await modes.evaluate(el=>getComputedStyle(el).position),'static');
+ const screenArea=learnPage.locator('#learningScreen');
+ const beforeScroll=(await modes.boundingBox()).y;
+ const delta=await screenArea.evaluate(el=>{
+  const start=el.scrollTop;
+  el.scrollTop+=350;
+  return el.scrollTop-start;
+ });
+ assert.ok(delta>0);
+ assert.ok(Math.abs(beforeScroll-(await modes.boundingBox()).y-delta)<2);
+ await screenArea.evaluate(el=>{el.scrollTop=0});
  const lessonScroll=await learnPage.locator('#learningScreen').evaluate(el=>el.scrollTop);
  await learnPage.click('#learningFocus');
  assert.equal(await learnPage.getAttribute('#learningFocus','aria-pressed'),'true');

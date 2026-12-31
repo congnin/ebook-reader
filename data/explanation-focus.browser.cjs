@@ -118,7 +118,9 @@ assert.equal(imported.blocks[1].runs[0].marks[0],'bold');
 console.log('Mock private sync round trip preserved formatting and URLs without file bytes');
 await mobile.close();
 console.log('Article lookup, local save, reload, failed request and caching passed');
-await page.click('#libraryArticles');await page.click('#articlePdfStorage');assert.equal(await page.locator('#pdfCloudCheck').isVisible(),true);assert.equal(await page.locator('#realtimeSettings').getAttribute('open'),null);await page.click('#syncCenterClose');await page.click('#articleImportToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),false);await page.click('#originalReaderToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),true);
+await page.click('#libraryArticles');
+const openArticleOptions=async()=>{if(!await page.isVisible('#articleChoices'))await page.click('#articleImportToggle');await page.waitForSelector('#articleChoices:not([hidden])')};
+assert.equal(await page.isVisible('#articleChoices'),false);await openArticleOptions();await page.click('#articlePdfStorage');assert.equal(await page.locator('#pdfCloudCheck').isVisible(),true);assert.equal(await page.locator('#realtimeSettings').getAttribute('open'),null);await page.click('#syncCenterClose');await openArticleOptions();assert.equal(await page.locator('#originalReaderForm').isVisible(),false);await page.click('#originalReaderToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),true);
 await page.click('#originalDemo');await page.click('#originalSave');await page.waitForSelector('#articleReader:not([hidden])');await page.getByRole('button',{name:'Translate paragraph'}).first().click();
 await page.waitForFunction(()=>window.__testReader.inbox().length===1);const row=await page.evaluate(()=>window.__testReader.inbox()[0]);assert.equal(row.focus,'translation');
 await page.evaluate(id=>window.__testReader.applyResults([{id,en:{meaning:'A lesson'},vi:{meaning:'Bài học',context:'Bản dịch thử nghiệm.'}}]),row.id);
@@ -139,7 +141,7 @@ await page.route('https://example.org/preview.png',r=>r.fulfill({contentType:'im
 await page.route('https://example.org/blocked',r=>r.fulfill({status:403,headers:{'Access-Control-Allow-Origin':'*'},body:'Forbidden'}));
 await page.route('https://example.org/paywall',r=>r.fulfill({contentType:'text/html',headers:{'Access-Control-Allow-Origin':'*'},body:'<meta property="og:title" content="Restricted fixture"><script type="application/ld+json">{"isAccessibleForFree":false}</script><article><p>'+passage+'</p></article>'}));
 page.on('dialog',d=>d.accept());
-const read=async url=>{await page.fill('#articleQuickURL',url);await page.click('#articleQuickRead')};
+const read=async url=>{await openArticleOptions();await page.fill('#articleQuickURL',url);await page.click('#articleQuickRead')};
 await read('https://example.org/permitted');await page.waitForSelector('#articleReader:not([hidden])');assert.equal(await page.locator('#articleBody .articleParagraph').innerText(),passage);assert.equal(await page.locator('#articleBody figure').count(),1);assert.equal(loads,1);
 await page.click('#articleBack');await read('https://example.org/permitted');await page.waitForSelector('#articleReader:not([hidden])');assert.equal(loads,1);await page.click('#articleBack');
 for(const url of ['https://example.org/blocked','https://example.org/paywall']){await read(url);await page.waitForSelector('#articleQuickFallback:not([hidden])');assert.equal(await page.locator('#articleQuickSource').getAttribute('href'),url);assert.equal(await page.locator('#articleReader').isVisible(),false)}
@@ -148,7 +150,7 @@ assert.equal(apiPosts,0);assert.deepEqual(errors,[]);
 const content='BT /F1 16 Tf 50 700 Td (An original PDF article for testing.) Tj ET';
 const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 1 /Kids [3 0 R] >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream'];
 let pdf='%PDF-1.4\n',xref='0000000000 65535 f \n';objs.forEach((obj,i)=>{xref+=String(pdf.length).padStart(10,'0')+' 00000 n \n';pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'});const offset=pdf.length;pdf+='xref\n0 6\n'+xref+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+offset+'\n%%EOF';
-const picker=page.waitForEvent('filechooser');await page.click('#articlePdfImport');await (await picker).setFiles({name:'Article fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from(pdf)});
+await openArticleOptions();const picker=page.waitForEvent('filechooser');await page.click('#articlePdfImport');await (await picker).setFiles({name:'Article fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from(pdf)});
 await page.waitForSelector('#page .textLayer span');await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Saved'));
 await page.waitForFunction(()=>window.__testReader.articlePdfReady());await page.click(await page.locator('#compactLibrary').isVisible()?'#compactLibrary':'#libraryBtn');await page.waitForSelector('#libraryScreen:not([hidden])');await page.click('#libraryArticles');await page.waitForSelector('#articlePdfList button');assert.match(await page.locator('#articlePdfList button').first().innerText(),/Article fixture/);
 console.log('Mobile Chromium: original default, paragraph queue/import/display, focused variant save/reuse, original unchanged, RSS safety, quick import, duplicate prevention, blocked and paywall fallback passed.');

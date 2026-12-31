@@ -324,7 +324,7 @@ try{
   })
   await page.evaluate(()=>sessionStorage.setItem('reading-github-token-session-v1','mock-reader-test'))
   await page.reload();await atPage(2)
-  const queueWord=async offset=>{
+  const selectWord=async offset=>{
    await page.locator(second).evaluate((el,offset)=>{
     const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),range=document.createRange()
     let text=walk.nextNode();while(text&&offset>=text.length){offset-=text.length;text=walk.nextNode()}
@@ -332,10 +332,19 @@ try{
     document.querySelector('#flowView').scrollTop+=range.getBoundingClientRect().top-105
     const sel=getSelection();sel.removeAllRanges();sel.addRange(range)
    },offset)
+   await page.waitForSelector('#quickAdd')
+  }
+  const queueWord=async offset=>{
+   await selectWord(offset)
    await page.click('#quickAdd')
    await page.waitForSelector('#flowAI[data-state="send"]')
   }
   await queueWord(0)
+  await selectWord(0)
+  assert.equal(await page.innerText('#quickAdd'),'Pending')
+  await page.click('#quickAdd')
+  await page.waitForSelector('#panel')
+  await page.click('#close')
   const position=()=>page.locator(second).evaluate(el=>el.getBoundingClientRect().top)
   const beforeAI=await position()
   assert.ok(await page.locator('#flowAI').evaluate(el=>{

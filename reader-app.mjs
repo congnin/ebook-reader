@@ -1279,8 +1279,17 @@ function captureSelection(){
  return {phrase,context,rects,bounds,page:notePage,book:fileId};
 }
 function hideSelectionMenu(clear=false){clearTimeout(selectionTimer);$('selectionMenu').style.display='none';setSession({selectionDraft:null});if(clear)window.getSelection()?.removeAllRanges()}
+function selectedNoteState(item){
+ const all=notes[item.book]||{},key=noteKeyFor(item,all);
+ if(hasBilingual(all[key]))return 'View translation';
+ if(aiInbox.some(x=>x.book===item.book&&resolveNoteKey(x,all)===key))return 'Pending';
+ return '';
+}
 function showSelectionMenu(){if($('panel').style.display==='block'){hideSelectionMenu();return}const draft=captureSelection();if(!draft){hideSelectionMenu();return}setSession({selectionDraft:draft});const menu=$('selectionMenu'),r=draft.bounds;
  if(r.bottom<0||r.top>window.innerHeight){hideSelectionMenu();return}
+ const state=selectedNoteState(draft);
+ $('quickAdd').textContent=state||'＋ Inbox';
+ $('quickAdd').title=state==='Pending'?'View pending request':state||'Add to Translation Inbox';
  menu.style.display='flex';const w=menu.offsetWidth,h=menu.offsetHeight;
  const x=Math.max(8,Math.min(window.innerWidth-w-8,(r.left+r.right-w)/2));
  // Prefer below the selection, leaving room for Android selection handles.
@@ -1294,8 +1303,35 @@ $('textLayer').addEventListener('touchend',scheduleSelection,{passive:true});$('
 $('textLayer').addEventListener('contextmenu',e=>{if(captureSelection()){e.preventDefault();scheduleSelection()}});$('continuousPages').addEventListener('contextmenu',e=>{if(captureSelection()){e.preventDefault();scheduleSelection()}});
 $('selectionMenu').addEventListener('pointerdown',e=>e.preventDefault());
 $('selectionMenu').addEventListener('mousedown',e=>e.preventDefault());
-$('quickAdd').onclick=async()=>{const item=selectionDraft;if(!item||(!isArticleBook(item.book)&&item.book!==fileId))return;try{const added=await addToInbox(item);hideSelectionMenu(true);if(added&&!flowView.hidden)drawHighlights();toast(added?'✓ Added to Translation Inbox':'Already in Translation Inbox')}catch(e){toast('Unable to save — please retry')}};
-$('quickNote').onclick=()=>{const item=selectionDraft;if(!item||(!isArticleBook(item.book)&&item.book!==fileId))return;hideSelectionMenu(true);if(isArticleBook(item.book)){openArticleNote(item)}else{selectedContext=item.context;rects=item.rects;showNote(item.phrase,bookNotes()[noteKeyFor(item)],noteKeyFor(item),item.page)}noteOptions(true)};
+function openSelectedNote(action){
+ const item=selectionDraft;
+ if(!item||(!isArticleBook(item.book)&&item.book!==fileId))return;
+ const edit=action==='edit';
+ hideSelectionMenu(true);
+ if(isArticleBook(item.book))openArticleNote(item,edit);
+ else{
+  selectedContext=item.context;rects=item.rects;
+  const key=noteKeyFor(item);
+  showNote(item.phrase,bookNotes()[key],key,item.page,null,edit);
+ }
+ if(edit)$('meaning').focus({preventScroll:true});
+ if(action==='options')noteOptions(true);
+}
+$('quickWrite').onclick=()=>openSelectedNote('edit');
+$('quickNote').onclick=()=>openSelectedNote('options');
+$('quickAdd').onclick=async()=>{
+ const item=selectionDraft;
+ if(!item||(!isArticleBook(item.book)&&item.book!==fileId)||$('quickAdd').disabled)return;
+ if(selectedNoteState(item)){openSelectedNote('view');return}
+ $('quickAdd').disabled=true;
+ try{
+  const added=await addToInbox(item);
+  if(selectionDraft===item)hideSelectionMenu(true);
+  if(added&&!flowView.hidden)drawHighlights();
+  toast(added?'✓ Added to Translation Inbox':'Already in Translation Inbox');
+ }catch(e){toast(e.message||'Unable to save — please retry')}
+ finally{$('quickAdd').disabled=false}
+};
 window.addEventListener('scroll',()=>{if(selectionDraft)scheduleSelection()},{passive:true});
 window.addEventListener('resize',()=>{if(selectionDraft)scheduleSelection()});
 document.addEventListener('pointerdown',e=>{if(!$('selectionMenu').contains(e.target)&&!e.target.closest?.('.textLayer,.articleSelectable,#flowText'))hideSelectionMenu()});

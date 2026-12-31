@@ -176,14 +176,22 @@ try{
   await page.click('#openFlow')
   await page.waitForSelector('#flowView:not([hidden])')
   await page.click('#flowPlus')
-  const selected=await page.evaluate(()=>{
+  const selectReading=()=>page.evaluate(()=>{
    const body=document.querySelector('#flowText'),text=body.querySelector('.flowChunk[data-page="1"]').firstChild
    const range=document.createRange()
    range.setStart(text,0);range.setEnd(text,7)
    const sel=getSelection();sel.removeAllRanges();sel.addRange(range)
    return [body.scrollWidth<=body.clientWidth,sel.toString()]
   })
-  assert.deepEqual(selected,[true,'Reading'])
+  assert.deepEqual(await selectReading(),[true,'Reading'])
+  await page.waitForSelector('#quickWrite')
+  assert.ok(await page.locator('#selectionMenu').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  await page.click('#quickWrite')
+  assert.equal(await page.isVisible('#meaning'),true)
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'meaning')
+  assert.equal(await page.innerText('#phrase'),'Reading')
+  await page.click('#close')
+  await selectReading()
   await page.waitForSelector('#quickNote',{state:'visible'})
   await page.click('#quickNote')
   assert.equal(await page.isVisible('#meaning'),false)

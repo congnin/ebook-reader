@@ -370,3 +370,9 @@ body[data-reader-theme=dark] .studyBox{background:#24343e}
 #studyPractice button{margin:4px}
 #studyPractice small{display:block}
 #learningScreen.lesson-focus #studyClip{visibility:visible;pointer-events:auto}
+
+#selectionMenu{box-sizing:border-box}
+#selectionMenu button{min-height:44px;min-width:44px;padding-inline:10px}
+#selectionMenu #quickNote{min-width:44px}
+#selectionMenu #quickAdd{min-width:0;white-space:normal;line-height:1.2}
+#selectionMenu #quickWrite{border-radius:8px;background:#ffffff18}

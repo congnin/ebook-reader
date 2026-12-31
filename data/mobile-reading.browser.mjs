@@ -555,6 +555,24 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  assert.equal(await originalPage.innerText('.articleTranslation'),'Chào buổi sáng.');
  await originalPage.click('.revealVI');
  assert.equal(await originalPage.isVisible('.articleTranslation'),false);
+ // Reserve the fixed toolbar button's space: real pointer input must reach Aa and actions at phone widths.
+ for(const width of [360,390]){
+  await originalPage.setViewportSize({width,height:780});
+  for(const mode of ['sticky','hide','full','compact']){
+   await originalPage.waitForSelector('#articleScreen[data-toolbar="'+mode+'"]');
+   if(mode!=='hide'){
+    const clear=await originalPage.evaluate(()=>['#articleSettingsBtn','#articleNoteActions summary','#articleToolbarToggle'].every(selector=>{
+     const el=document.querySelector(selector),r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+     return r.width>0&&r.height>0&&el.contains(hit);
+    }));
+    assert.ok(clear,width+'px '+mode+': article toolbar controls must not overlap');
+    await originalPage.tap('#articleSettingsBtn');
+    await originalPage.waitForSelector('#articleSettings:not([hidden])');
+    await originalPage.tap('#articleSettingsDone');
+   }
+   await originalPage.tap('#articleToolbarToggle');
+  }
+ }
  await originalPage.click('#articleSettingsBtn');await originalPage.selectOption('#articleLegacyLanguage','both');
  await originalPage.waitForSelector('.articleTranslation');
  // Full save/read/reload regression: a real image blob survives clearing the draft.

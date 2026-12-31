@@ -309,3 +309,12 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
 #libraryScreen #libraryTabs{margin-top:0}
 #libraryScreen #libraryTabs button{min-height:44px}
 @media(min-width:720px){#libraryScreen .libraryHomeTile{min-height:68px;flex-direction:row;gap:8px;font-size:14px}#libraryScreen .libraryUtilityRow{align-items:flex-start}#libraryScreen #libraryTools{flex:0 1 220px}}
+
+/* Phase 3B.1: reading settings hierarchy and touch targets. */
+#readerSettings,#articleSettings{box-sizing:border-box;overscroll-behavior:contain}
+#readerSettings .readingSettingGroup,#articleSettings .readingSettingGroup{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#526b80;margin:16px 0 4px;padding-top:10px;border-top:1px solid #d8e1eb}
+#readerSettings label,#articleSettings label{min-height:44px;box-sizing:border-box}
+#readerSettings button,#articleSettings button,#readerSettings select,#articleSettings select{min-height:40px}
+#readerSettings .readerDataTools{margin:12px 0;border-top:1px solid #d8e1eb;padding-top:8px}
+#readerSettings .readerDataTools summary{cursor:pointer;padding:12px 0;font-weight:600}
+#closeSettings,#articleSettingsDone{width:100%;min-height:44px!important}

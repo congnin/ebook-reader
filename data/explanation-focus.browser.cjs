@@ -21,7 +21,7 @@ await mobile.route('https://api.dictionaryapi.dev/**',r=>{
 await mobile.goto(page.url());
 await mobile.tap('#libraryArticles');await mobile.tap('#quickPaste');
 await mobile.fill('#originalText','An unfamiliar reader makes a discovery. '+('Reading is a useful habit. '.repeat(20)));
-await mobile.check('#originalPermission');await mobile.tap('#originalSave');
+assert.equal(await mobile.isVisible('#originalPermission'),false);await mobile.tap('#originalSave');
 const tapWord=async word=>{
  const point=await mobile.locator('.articleParagraph').first().evaluate((el,w)=>{
  const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
@@ -73,7 +73,8 @@ await mobile.click('#articleBack');
 if(!await mobile.isVisible('#quickPaste'))await mobile.click('#libraryArticles');
 await mobile.click('#quickPaste');
 const pngBytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=','base64');
-await mobile.route('https://example.org/photo.png',r=>r.fulfill({body:pngBytes,contentType:'image/png',headers:{'Access-Control-Allow-Origin':'*'}}));
+const photoURL='https://example.org/photo.png';let imageRequests=0,photoPrefetches=0;
+await mobile.route(photoURL,r=>{if(r.request().resourceType()==='image')imageRequests++;else photoPrefetches++;return r.fulfill({body:pngBytes,contentType:'image/png',headers:{'Access-Control-Allow-Origin':'*'}})});
 await mobile.locator('#originalText').evaluate(el=>{
  const data=new DataTransfer();
  data.setData('text/html','<h1>Title</h1><p><strong>Before</strong> <em>the</em> <a href="https://example.org/story">picture.</a></p><figure><img src="https://example.org/photo.png"><figcaption>Original photo</figcaption></figure><p>After the picture.</p>');
@@ -82,21 +83,29 @@ await mobile.locator('#originalText').evaluate(el=>{
 await mobile.waitForSelector('#originalText img[data-photo]');
 assert.equal(await mobile.innerText('#originalText h1'),'Title');
 assert.equal(await mobile.innerText('#originalText strong'),'Before');
-await mobile.check('#originalPermission');await mobile.click('#originalSave');
-await mobile.waitForSelector('.articleFigure img');
-await mobile.route('https://example.org/photo.png',r=>r.abort());
+assert.equal(await mobile.isVisible('#originalPermission'),false);await mobile.click('#originalSave');
+await mobile.waitForSelector('.articleFigure img:not([hidden])');
+assert.equal(await mobile.locator('.articleFigure img').getAttribute('src'),photoURL);
+assert.ok(imageRequests>0);assert.equal(photoPrefetches,0);
+const blockPhoto=r=>r.abort();
+await mobile.route(photoURL,blockPhoto);
 await mobile.reload();
-await mobile.waitForSelector('.articleFigure img');
+await mobile.waitForFunction(()=>{const p=document.querySelector('.articleFigure .articleImageMissing');return p&&!p.hidden&&p.textContent.includes('Retry image')});
+assert.equal(await mobile.isVisible('.articleFigure img'),false);
+assert.equal(await mobile.locator('.articleFigure .articleImageMissing a').first().getAttribute('href'),photoURL);
 assert.equal(await mobile.innerText('.articleParagraph strong'),'Before');
 assert.equal(await mobile.innerText('.articleParagraph em'),'the');
 assert.equal(await mobile.getAttribute('.articleParagraph a','href'),'https://example.org/story');
 assert.equal(await mobile.innerText('.articleHeading'),'Title');
-assert.deepEqual(await mobile.locator('.articleParagraph,.articleFigure').evaluateAll(nodes=>nodes.map(n=>n.matches('figure')?'photo':n.textContent.trim())),['Before the picture.','photo','After the picture.']);
-assert.deepEqual(await mobile.locator('.articleFigure img').evaluate(async img=>{
- await img.decode();if(!img.src.startsWith('blob:'))return [];
- return Array.from(new Uint8Array(await (await fetch(img.src)).arrayBuffer()))
-}),Array.from(pngBytes));
-console.log('Image placement and byte-for-byte offline reload passed');
+assert.deepEqual(await mobile.locator('.articleParagraph,.articleFigure').evaluateAll(nodes=>nodes.map(n=>n.matches('figure')?'photo':n.textContent.trim())),['Before the picture.','photo','Original photo','After the picture.']);
+assert.equal(await mobile.locator('.articlePhotoCaption').innerText(),'Original photo');
+assert.equal(await mobile.locator('.articleFigure figcaption').count(),0);
+await mobile.unroute(photoURL,blockPhoto);
+await mobile.getByRole('button',{name:'Retry image',exact:true}).click();
+await mobile.waitForSelector('.articleFigure img:not([hidden])');
+assert.equal(await mobile.locator('.articleFigure img').getAttribute('src'),photoURL);
+assert.equal(photoPrefetches,0);
+console.log('Linked image placement, captions, offline fallback and retry passed');
 let transfer;
 await mobile.route('https://api.github.com/**',r=>{
  if(r.request().method()==='PUT')transfer=r.request().postDataJSON().content;

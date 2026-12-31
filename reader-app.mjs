@@ -537,7 +537,60 @@ const starterWords=new Map([
  ['memorize',['To learn something by heart.','Ghi nhớ, học thuộc','I memorized the route.']],
  ['encounter',['An unexpected meeting or experience.','Cuộc gặp gỡ, lần bắt gặp','A chance encounter changed my plans.']]
 ]);
-async function paintDictionary(){
+const wordRoots=new Map();
+for(const group of [
+ 'swear swore sworn swearing swears','go went gone goes going','catch caught catches catching',
+ 'write wrote written writing writes','child children','take took taken taking takes','see saw seen seeing sees',
+ 'speak spoke spoken speaking speaks','know knew known knowing knows','think thought thinks thinking',
+ 'say said says saying','give gave given giving gives','come came coming comes','run ran running runs',
+ 'do did done doing does','eat ate eaten eating eats','break broke broken breaking breaks','tell told telling tells',
+ 'bring brought bringing brings','leave left leaving leaves','find found finding finds','feel felt feeling feels',
+ 'buy bought buying buys','hear heard hearing hears','make made making makes','hold held holding holds'
+]){
+ const [root,...forms]=group.split(' ');
+ for(const form of forms)wordRoots.set(form,root);
+}
+for(const [word,meaning,vi,example] of [
+ ['swear','To make a serious promise or use offensive language.','Thề, cam đoan · chửi thề','He swore he would return.'],
+ ['go','To move or travel somewhere.','Đi, đến'],['catch','To grab or capture.','Bắt, chụp lấy'],
+ ['write','To put words on paper or a screen.','Viết'],['child','A young person.','Đứa trẻ'],
+ ['take','To pick up or carry.','Lấy, mang theo'],['see','To notice with your eyes.','Nhìn thấy'],
+ ['speak','To say something.','Nói'],['know','To have information about something.','Biết'],
+ ['think','To use your mind or form an opinion.','Suy nghĩ, cho rằng'],['say','To express in words.','Nói'],
+ ['give','To hand something to someone.','Đưa, cho'],['come','To move toward someone.','Đến'],
+ ['run','To move quickly on foot.','Chạy'],['do','To perform an action.','Làm'],
+ ['eat','To consume food.','Ăn'],['break','To damage or split.','Làm vỡ, gãy'],
+ ['tell','To give information to someone.','Nói, kể'],['bring','To carry something here.','Mang đến'],
+ ['leave','To go away.','Rời đi'],['find','To discover something.','Tìm thấy'],
+ ['feel','To experience a sensation.','Cảm thấy'],['buy','To purchase.','Mua'],
+ ['hear','To notice a sound.','Nghe thấy'],['make','To create.','Làm, tạo ra'],['hold','To keep in your hand.','Cầm, giữ']
+])starterWords.set(word,[meaning,vi,example]);
+function baseWord(word){
+ if(wordRoots.has(word))return wordRoots.get(word);
+ const candidates=[];
+ if(word.endsWith('ies'))candidates.push(word.slice(0,-3)+'y');
+ if(word.endsWith('ied'))candidates.push(word.slice(0,-3)+'y');
+ if(word.endsWith('s'))candidates.push(word.slice(0,-1));
+ if(word.endsWith('es'))candidates.push(word.slice(0,-2));
+ if(/(ed|ing)$/.test(word)){
+  const stem=word.replace(/(ed|ing)$/,'');
+  candidates.push(stem,stem+'e');
+  if(/([b-df-hj-np-tv-z])\1$/.test(stem))candidates.push(stem.slice(0,-1));
+ }
+ return candidates.find(x=>x.length>=3&&(starterWords.has(x)||dictionaryMeaning(offlineDictionary,x)));
+}
+async function englishEntry(word,controller){
+ if(instantCache.has(word))return instantCache.get(word);
+  const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(word),{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  if(!response.ok)throw Error(String(response.status));
+  const [entry]=await response.json(),m=entry?.meanings?.[0],d=m?.definitions?.[0];
+  if(typeof d?.definition!=='string'||!d.definition.trim())throw Error('404');
+  const value={label:[entry.phonetic||entry.phonetics?.find(p=>p.text)?.text,m.partOfSpeech,'Dictionary'].filter(Boolean).join(' · '),meaning:d.definition.slice(0,900),example:typeof d.example==='string'?d.example.slice(0,400):''};
+
+ if(instantCache.size>=300)instantCache.delete(instantCache.keys().next().value);
+ instantCache.set(word,value);return value
+}
+async function paintDictionary(explicit=false){
  const seq=++instantRequest;instantAbort?.abort();
  const el=$('dictionaryMeaning'),save=$('saveWord'),word=selected.trim().toLowerCase().replaceAll('’',"'"),local=dictionaryMeaning(offlineDictionary,selected);
  $('dictionaryClear').hidden=!Object.keys(offlineDictionary).length;
@@ -552,43 +605,91 @@ async function paintDictionary(){
   }
  }
  el.hidden=save.hidden=true;el.replaceChildren();save.onclick=null;save.disabled=false;
- if(noteEditing||hasBilingual(activeNote)||activeNote?.meaning)return;
+ if(noteEditing||(!explicit&&(hasBilingual(activeNote)||activeNote?.meaning)))return;
+
  const current=()=>seq===instantRequest&&$('panel').style.display==='block'&&!noteEditing;
+ const single=/^[a-z]+(?:['-][a-z]+)*$/.test(word)&&word.length<=64;
+ const tap=!!activeArticleDraft&&activeArticleDraft===wordTapDraft&&a?.language==='en'&&single&&!activeNote;
+ if(!explicit&&!tap&&!local)return;
+ const phrase=selected.trim();
+ el.hidden=false;
+ if(explicit&&!$('autoMeaning').classList.contains('pending'))$('autoMeaning').textContent='';
  const render=({label,meaning,vi,example})=>{
   if(!current())return;
-  el.hidden=false;el.replaceChildren();
-  articleAdd(el,'small','',label);articleAdd(el,'strong','',meaning);
+  el.replaceChildren();articleAdd(el,'small','',label);articleAdd(el,'strong','',meaning);
   if(vi)articleAdd(el,'div','',vi);
   if(example)articleAdd(el,'blockquote','',example);
-  if(!activeArticleDraft||activeNote)return;
-  save.hidden=false;save.textContent=selected.includes(' ')?'Save phrase':'Save word';
+  if(activeNote||(!explicit&&!tap))return;
+  save.hidden=false;save.textContent=single?'Save word':'Save phrase';
   save.onclick=async()=>{
-   if(!current()||save.disabled||!activeArticleDraft)return;
+   if(!current()||save.disabled)return;
+   const book=activeArticleDraft?.book||fileId;
+   if(notes[book]?.[activeNoteKey]){toast('Already saved');return}
    if(githubBusy||cloudRunning){toast('Sync in progress. Try again shortly.');return}
-   if(notes[activeArticleDraft.book]?.[activeNoteKey]){toast('Already saved');return}
    save.disabled=true;
-   try{await saveArticlePersonalNote([meaning,vi,example].filter(Boolean).join('\n'),seq)}
-   finally{if(current())save.disabled=false}
-  }
+   const value=[meaning,vi,example].filter(Boolean).join('\n');
+   try{
+    if(activeArticleDraft)await saveArticlePersonalNote(value,seq);
+    else{$('meaning').value=value;await $('save').onclick()}
+   }finally{if(current())save.disabled=false}
+  };
  };
+ if(activeNote?.vi?.meaning)return render({label:'Saved · Vietnamese',meaning:activeNote.vi.meaning});
  if(local)return render({label:'Offline dictionary',meaning:local});
- if(activeNote||activeArticleDraft!==wordTapDraft||a?.language!=='en'||!/^[a-z]+(?:['-][a-z]+)*$/.test(word)||word.length>64)return;
- if(starterWords.has(word)){const [meaning,vi,example]=starterWords.get(word);return render({label:'English · Vietnamese',meaning,vi,example})}
- if(instantCache.has(word))return render(instantCache.get(word));
- el.hidden=false;el.textContent='Looking up word…';
- const controller=new AbortController();instantAbort=controller;const timer=setTimeout(()=>controller.abort(),5000);
+ if(a?.language==='vi'){el.textContent='Select English text for Vietnamese translation.';return}
+ if(quickTranslations.has(phrase))return render({label:'MyMemory · EN → VI',meaning:quickTranslations.get(phrase)});
+ const root=single&&!starterWords.has(word)?baseWord(word):null;
+ const label=word==='swore'?'swear → swore → sworn · /swɔːr/':root?word+' → '+root:'English · Vietnamese';
+ const imported=root&&dictionaryMeaning(offlineDictionary,root);
+ if(imported)return render({label,meaning:imported});
+ const entry=starterWords.get(root||word);
+ if(entry){
+  const [meaning,vi,example]=entry;
+  return render({label,meaning,vi:word==='swore'?'Đã thề, cam đoan · đã chửi thề':vi,example})
+ }
+ if(new TextEncoder().encode(phrase).length>500){el.textContent='Select a shorter phrase or choose Explain.';return}
+ const ask=()=>{
+  articleAdd(el,'small','','Send only the selection to MyMemory for Vietnamese and single words to DictionaryAPI for English this session? Avoid private text.');
+  articleAdd(el,'button','','Allow this session').onclick=()=>{if(current()){allowTranslationLookup=true;void paintDictionary(true)}};
+ };
+ if(!allowTranslationLookup&&!tap){ask();return}
+ const controller=new AbortController();instantAbort=controller;
+ const timer=setTimeout(()=>controller.abort(),8500);
+ let unavailable=false;
  try{
-  const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(word),{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
-  if(!response.ok)throw Error(String(response.status));
-  const [entry]=await response.json(),m=entry?.meanings?.[0],d=m?.definitions?.[0];
-  if(typeof d?.definition!=='string'||!d.definition.trim())throw Error('404');
-  const value={label:[entry.phonetic||entry.phonetics?.find(p=>p.text)?.text,m.partOfSpeech,'Dictionary'].filter(Boolean).join(' · '),meaning:d.definition.slice(0,900),example:typeof d.example==='string'?d.example.slice(0,400):''};
-  if(instantCache.size>=300)instantCache.delete(instantCache.keys().next().value);
-  instantCache.set(word,value);render(value)
- }catch(error){
+  if(allowTranslationLookup){
+   el.textContent='Looking up Vietnamese…';
+   try{
+  const query=new URLSearchParams({q:phrase,langpair:'en|vi',mt:'0'});
+  const res=await fetch('https://api.mymemory.translated.net/get?'+query,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!res.ok)throw Error();
+  const data=await res.json();
   if(!current())return;
-  el.textContent=error.message==='404'?'No entry found. Use Explain for a contextual explanation.':'Dictionary unavailable. ';
-  if(error.message!=='404')articleAdd(el,'button','','Retry').onclick=()=>paintDictionary()
+  if(Number(data.responseStatus)!==200||data.quotaFinished)throw Error();
+  const match=data.matches?.find(m=>m.segment?.trim()===phrase&&typeof m.translation==='string'&&m.translation.trim()&&m['created-by']!=='MT!');
+
+    if(match){
+     const meaning=match.translation.trim();
+     if(quickTranslations.size>=100)quickTranslations.delete(quickTranslations.keys().next().value);
+     quickTranslations.set(phrase,meaning);return render({label:'MyMemory · EN → VI',meaning})
+    }
+   }catch{unavailable=true}
+  }
+  if(!current())return;
+  if(single){
+   el.textContent='Looking up English…';
+   try{
+    const value=await englishEntry(word,controller);
+    if(!current())return;
+    render(value);
+    if(!allowTranslationLookup)ask();
+    return
+   }catch(error){if(error.message!=='404')unavailable=true}
+  }
+  if(!current())return;
+  el.textContent=unavailable?'Lookup unavailable. ':'No exact match. Try a shorter phrase or choose Explain.';
+  if(unavailable)articleAdd(el,'button','','Retry').onclick=()=>{if(current())void paintDictionary(explicit)};
+  if(!allowTranslationLookup)ask()
  }finally{clearTimeout(timer)}
 }
 $('dictionaryLoad').onclick=()=>{if(confirm('Import an English-to-Vietnamese dictionary JSON you have permission to use? Format: {"word":"meaning"}. Replaces your local dictionary.'))$('dictionaryFile').click()};
@@ -1314,7 +1415,7 @@ function openSelectedNote(action){
   const key=noteKeyFor(item);
   showNote(item.phrase,bookNotes()[key],key,item.page,null,edit);
  }
- if(action==='translate')void quickTranslation();
+ if(action==='translate')void paintDictionary(true);
  if(action==='options')noteOptions(true);
 }
 $('quickTranslate').onclick=()=>openSelectedNote('translate');
@@ -1324,56 +1425,6 @@ $('copyPhrase').onclick=async()=>{
 };
 const quickTranslations=new Map();
 let allowTranslationLookup=false;
-async function quickTranslation(){
- const seq=++instantRequest,phrase=selected.trim(),box=$('dictionaryMeaning'),save=$('saveWord');
- instantAbort?.abort();
- const current=()=>seq===instantRequest&&!noteEditing&&$('panel').style.display==='block';
- box.hidden=false;box.replaceChildren();save.hidden=true;save.onclick=null;
- if(!$('autoMeaning').classList.contains('pending'))$('autoMeaning').textContent='';
- const display=(label,value)=>{
-  if(!current())return;
-  box.replaceChildren();articleAdd(box,'small','',label);articleAdd(box,'strong','',value);
-  if(activeNote)return;
-  save.hidden=false;save.textContent='Save';
-  save.onclick=async()=>{
-   if(!current()||save.disabled)return;
-   const book=activeArticleDraft?.book||fileId;
-   if(notes[book]?.[activeNoteKey]){toast('Already saved');return}
-   save.disabled=true;
-   try{$('meaning').value=value;await $('save').onclick()}
-   finally{if(current())save.disabled=false}
-  };
- };
- if(activeNote?.vi?.meaning)return display('Saved · Vietnamese',activeNote.vi.meaning);
- const local=dictionaryMeaning(offlineDictionary,phrase)||starterWords.get(phrase.toLowerCase())?.[1];
- if(local)return display('Offline · EN → VI',local);
- if(quickTranslations.has(phrase))return display('MyMemory · EN → VI',quickTranslations.get(phrase));
- if(activeArticleDraft?.anchor?.language==='vi'){box.textContent='Select English text for Vietnamese translation.';return}
- if(new TextEncoder().encode(phrase).length>500){box.textContent='Select a shorter phrase or choose Explain.';return}
- if(!allowTranslationLookup){
-  box.textContent='No offline match. Send only this selection to MyMemory for English → Vietnamese lookups this session? Avoid private text. ';
-  articleAdd(box,'button','','Allow this session').onclick=()=>{if(current()){allowTranslationLookup=true;void quickTranslation()}};
-  return;
- }
- box.textContent='Looking up Vietnamese…';
- const controller=new AbortController();instantAbort=controller;
- const timer=setTimeout(()=>controller.abort(),6500);
- try{
-  const query=new URLSearchParams({q:phrase,langpair:'en|vi',mt:'0'});
-  const res=await fetch('https://api.mymemory.translated.net/get?'+query,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
-  if(!res.ok)throw Error();
-  const data=await res.json();
-  if(!current())return;
-  if(Number(data.responseStatus)!==200||data.quotaFinished)throw Error();
-  const match=data.matches?.find(m=>m.segment?.trim()===phrase&&typeof m.translation==='string'&&m.translation.trim()&&m['created-by']!=='MT!');
-  if(!match){box.textContent='No exact translation found. Try a shorter phrase or choose Explain.';return}
-  const result=match.translation.trim();
-  if(quickTranslations.size>=100)quickTranslations.delete(quickTranslations.keys().next().value);
-  quickTranslations.set(phrase,result);display('MyMemory · EN → VI',result)
- }catch{
-  if(current()){box.textContent='Lookup unavailable. ';articleAdd(box,'button','','Retry').onclick=()=>{if(current())void quickTranslation()}}
- }finally{clearTimeout(timer)}
-}
 $('quickNote').onclick=()=>openSelectedNote('options');
 $('quickAdd').onclick=async()=>{
  const item=selectionDraft;

@@ -183,6 +183,21 @@ try{
    const sel=getSelection();sel.removeAllRanges();sel.addRange(range)
    return [body.scrollWidth<=body.clientWidth,sel.toString()]
   })
+  const selectFixtureWord=word=>page.evaluate(word=>{
+   const text=document.querySelector('#flowText .flowChunk[data-page="1"]').firstChild
+   text.replaceData(0,text.data.indexOf(' '),word)
+   const range=document.createRange();range.setStart(text,0);range.setEnd(text,word.length)
+   const sel=getSelection();sel.removeAllRanges();sel.addRange(range)
+  },word)
+  for(const [word,meaning] of [['swore','đã chửi thề'],['children','Đứa trẻ'],['written','Viết'],['habits','Thói quen']]){
+   await selectFixtureWord(word)
+   await page.click('#quickTranslate')
+   assert.equal(await page.innerText('#phrase'),word)
+   assert.ok((await page.innerText('#dictionaryMeaning')).includes(meaning))
+   if(word==='swore')assert.match(await page.innerText('#dictionaryMeaning'),/swear → swore → sworn/)
+   await page.click('#close')
+  }
+  await selectFixtureWord('Reading')
   assert.deepEqual(await selectReading(),[true,'Reading'])
   await page.waitForSelector('#quickTranslate')
   assert.ok(await page.locator('#selectionMenu').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
@@ -190,6 +205,7 @@ try{
   let lookups=0
   await page.route('https://api.mymemory.translated.net/**',async route=>{
    const q=new URL(route.request().url()).searchParams
+   if(q.get('q')==='lantern')return route.fulfill({json:{responseStatus:200,matches:[]},headers:{'Access-Control-Allow-Origin':'*'}})
    assert.equal(q.get('mt'),'0');assert.equal(q.get('q'),'Reading');assert.equal(q.get('langpair'),'en|vi')
    lookups++
    await route.fulfill({json:{responseStatus:200,matches:[{segment:'Reading more',translation:'wrong'},{segment:'Reading',translation:'Việc đọc'}]},headers:{'Access-Control-Allow-Origin':'*'}})
@@ -202,6 +218,20 @@ try{
   assert.equal(lookups,1)
   assert.ok(await page.isVisible('#saveWord'))
   await page.click('#close')
+  let dictionaryCalls=0
+  await page.route('https://api.dictionaryapi.dev/api/v2/entries/en/lantern',route=>{
+   dictionaryCalls++
+   return route.fulfill({json:[{meanings:[{partOfSpeech:'noun',definitions:[{definition:'A portable light.'}]}]}],headers:{'Access-Control-Allow-Origin':'*'}})
+  })
+  for(let n=0;n<2;n++){
+   await selectFixtureWord('lantern')
+   await page.click('#quickTranslate')
+   await page.waitForSelector('#dictionaryMeaning strong')
+   assert.equal(await page.innerText('#dictionaryMeaning strong'),'A portable light.')
+   await page.click('#close')
+  }
+  assert.equal(dictionaryCalls,1)
+  await selectFixtureWord('Reading')
   await selectReading()
   await page.waitForSelector('#quickNote',{state:'visible'})
   await page.click('#quickNote')

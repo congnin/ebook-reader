@@ -1,3 +1,4 @@
+import {runArticleReaderControllerTests} from './article-reader-controller.test.mjs';
 import {runPdfReaderControllerTests} from './pdf-reader-controller.test.mjs';
 import './article-editor-blocks.test.mjs';
 import './frontend-boundaries.test.mjs';
@@ -26,3 +27,5 @@ for(const run of [runCloudSyncTests,runCloudConflictTests,runCloudRuntimeTests,r
 console.log('All pure-data regression suites passed. Real IndexedDB/browser tests are separate.');
 
 console.log(await runPdfReaderControllerTests());
+
+console.log(await runArticleReaderControllerTests());

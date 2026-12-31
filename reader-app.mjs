@@ -1,3 +1,4 @@
+import {createArticleReader,restoreRich} from './ui/article-reader.mjs?v=1';
 import {createPdfReader} from './ui/pdf-reader.mjs?v=1';
 import {createArticleEditor} from './ui/article-editor.mjs?v=1';
 import {toolbarCycle,normalizeToolbarMode,renderToolbar,renderReaderTheme,renderReaderSettings,pdfToolbarOffset as measurePdfToolbarOffset,setReadingTitle as renderReadingTitle,updateArticleViewport as renderArticleViewport} from './ui/reader-chrome.mjs?v=1';
@@ -1713,8 +1714,8 @@ cloudReady=true;if(cloudAuto&&githubToken){if(cloudGate()==='blocked')cloudStatu
 function articleBytes(file){if(file?.encoding!=='base64'||typeof file.content!=='string')throw Error('Cannot decode GitHub file');return Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))}
 function articleJSON(file){return JSON.parse(new TextDecoder().decode(articleBytes(file)))}
 function articleEndpoint(path){return '/contents/'+path.split('/').map(encodeURIComponent).join('/')}
-let articleRows=[],articleActive=null,articleMode='tap',articleURLs=new Set(),articleRenderToken=0,articleCacheLoaded=false,articleRequestId='',articleEditingIssue=null,articleFromLibrary=false,articleCachePromise=null,articleSyncMeta=Object.create(null);
-let libraryFilter='all',articlePrefs={font:19,line:1.7,images:true},articlePositions={},articlePositionTimer=null,articleRestoring=false;
+let articleRows=[],articleActive=null,articleMode='tap',articleCacheLoaded=false,articleRequestId='',articleEditingIssue=null,articleFromLibrary=false,articleCachePromise=null,articleSyncMeta=Object.create(null);
+let libraryFilter='all',articlePrefs={font:19,line:1.7,images:true},articlePositions={};
 try{const p=JSON.parse(localStorage.getItem('reader-article-display-v1')||'{}');if(Number.isFinite(p.font))articlePrefs.font=Math.max(15,Math.min(30,p.font));if([1.45,1.7,2].includes(p.line))articlePrefs.line=p.line;if(typeof p.images==='boolean')articlePrefs.images=p.images;const saved=JSON.parse(metadataRepository.get('reader-article-positions-v1')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))articlePositions=saved}catch{}
 try{const mode=localStorage.getItem('reader-article-language-v1');if(['tap','en','vi','both'].includes(mode))articlePrefs.language=articleMode=mode}catch{}
 function articleCacheDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open('reader-articles-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('cache');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Close other reader tabs and retry'))})}
@@ -1837,105 +1838,22 @@ function renderArticleCatalog(){
  if(!rows.length){if($('articlePdfList').childElementCount)return;articleAdd(root,'p','articleEmpty',visibleArticles().length?'No matching articles.':'No saved articles. Paste a link or explore latest news.');return}
  let prev='';for(const a of rows){const group=dateGroup(a);if(group!==prev){articleAdd(root,'h3','feedDate',group);prev=group}const card=articleAdd(articleShelfRow(root,a),'button','articleCard');card.type='button';feedCard(card,a);card.onclick=()=>openArticle(a)}
 }
-function releaseArticleImages(){articleRenderToken++;if($('articleZoom').open)$('articleZoom').close();$('articleZoomImage').removeAttribute('src');for(const url of articleURLs)URL.revokeObjectURL(url);articleURLs.clear()}
-function articleLanguage(a){return articleMode==='vi'&&articleText(a.vi)?a.vi:a.en}
-function articleCaption(a){return articleMode==='both'&&articleText(a.vi)?a.en+'\n'+a.vi:articleLanguage(a)}
-function articleMime(path){const ext=path.split('.').pop().toLowerCase();return ({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif'})[ext]}
-let articleImageErrorToken=-1;
-async function loadArticleImage(a,i,img,placeholder,token){
- const current=()=>token===articleRenderToken&&img.isConnected;
- const fail=message=>{if(!current())return;if(articleImageErrorToken!==token){articleImageErrorToken=token;articleError('Some images could not be loaded. Use Retry image below the affected photo.',null)}img.hidden=true;placeholder.hidden=false;placeholder.replaceChildren();articleAdd(placeholder,'div','',message);
- const retry=articleAdd(placeholder,'button','','Retry image');retry.type='button';retry.onclick=()=>{articleImageErrorToken=-1;void loadArticleImage(a,i,img,placeholder,token)};
- if(i.url){placeholder.append(document.createTextNode(' · '));articleLink(placeholder,i.url,'Open original image ↗','articleSource')}
- if(i.source_url){placeholder.append(document.createTextNode(' · '));articleLink(placeholder,i.source_url,'Open article source ↗','articleSource')}
- };
- if(!current())return;img.onload=null;img.onerror=null;img.removeAttribute('src');img.hidden=true;placeholder.hidden=false;placeholder.textContent='Loading image…';
- try{let src;if(a.local_original&&raster(i.localBlob)){src=URL.createObjectURL(i.localBlob);articleURLs.add(src)}else if(i.path){if(!githubToken)throw Error('Connect GitHub to load this private image');const file=await ghRequest(articleEndpoint(i.path));const bytes=articleBytes(file);if(bytes.length>700000)throw Error('Image exceeds 700 KB');if(!current())return;src=URL.createObjectURL(new Blob([bytes],{type:articleMime(i.path)}));articleURLs.add(src)}else src=safeArticleURL(i.url);
- if(!current())return;if(!src)throw Error('No valid image URL');
- const loaded=()=>{if(current()&&img.naturalWidth>0){img.hidden=false;placeholder.hidden=true}};
- img.onload=loaded;let triedSource=false;img.onerror=()=>{if(!current())return;const fallback=safeArticleURL(i.url);if(!triedSource&&src.startsWith('blob:')&&fallback){triedSource=true;img.src=fallback;return}fail('The browser could not display this image. The source may still open separately.')};
- img.src=src;
- if(img.complete&&img.naturalWidth>0)loaded()
- }catch(e){fail(i.path?'Private image could not be loaded: '+e.message:'Image could not be loaded.')}
-}
-function syncArticlePrefs(){
- const screen=$('articleScreen');screen.style.setProperty('--article-font',articlePrefs.font+'px');screen.style.setProperty('--article-line',String(articlePrefs.line));
- $('articleFontSize').value=String(articlePrefs.font);$('articleFontValue').textContent=articlePrefs.font+'px';$('articleLineSpacing').value=String(articlePrefs.line);
- $('articleHighlights').checked=prefs.highlights;syncSmartRecallControls();$('articleShowImages').checked=articlePrefs.images;$('articleImages').setAttribute('aria-pressed',String(articlePrefs.images));$('articleImages').title=articlePrefs.images?'Hide images':'Show images';
- $('articleLegacyLanguageLabel').hidden=!articleActive?.blocks.some(b=>articleText(b.vi))&&!articleText(articleActive?.title?.vi);$('articleLegacyLanguage').value=articleMode;syncToolbar();applyReaderTheme()
-}
-function articleViewportTop(){const screen=$('articleScreen'),r=screen.getBoundingClientRect(),bar=$('articleBack').parentElement.getBoundingClientRect();return r.top+Math.max(0,Math.min(bar.bottom-r.top,bar.height))+8}
-function captureArticleAnchor(){
- if(!articleActive||$('articleScreen').hidden)return null;
- const screen=$('articleScreen'),top=articleViewportTop(),children=[...$('articleBody').querySelectorAll('[data-block-id]')].filter(b=>!b.closest('details:not([open])'));const block=children.find(b=>b.getBoundingClientRect().bottom>top)||children.at(-1);
- const r=block?.getBoundingClientRect(),max=Math.max(0,screen.scrollHeight-screen.clientHeight);
- return {blockId:block?.dataset.blockId||null,offset:r?Math.max(0,Math.min(1,(top-r.top)/Math.max(1,r.height))):0,ratio:max>0?Math.max(0,Math.min(1,screen.scrollTop/max)):1,at:Date.now()}
-}
-function restoreArticleAnchor(anchor){
- const screen=$('articleScreen'),active=articleActive;if(!active)return;articleRestoring=true;
- requestAnimationFrame(()=>{if(articleActive!==active){articleRestoring=false;return}const target=[...$('articleBody').querySelectorAll('[data-block-id]')].find(b=>b.dataset.blockId===anchor?.blockId&&!b.closest('details:not([open])'));
- if(!anchor||anchor.ratio<=0)screen.scrollTop=0;
- else if(target){const r=target.getBoundingClientRect(),top=screen.getBoundingClientRect().top+(['sticky','full'].includes(toolbarMode)?$('articleBack').parentElement.clientHeight:0)+8;screen.scrollTop+=r.top-top+Math.min(1,Math.max(0,Number(anchor.offset)||0))*r.height}
- else screen.scrollTop=(Number(anchor.ratio)||0)*Math.max(0,screen.scrollHeight-screen.clientHeight);
- requestAnimationFrame(()=>{articleRestoring=false;updateArticleProgress(false)})
- })
-}
-function updateArticleProgress(save=true){
- if(!articleActive||$('articleScreen').hidden)return;const screen=$('articleScreen'),max=screen.scrollHeight-screen.clientHeight;
- const percent=max>0?Math.round(100*screen.scrollTop/max):100;$('articleProgress').textContent=Math.max(0,Math.min(100,percent))+'%';
- if(save&&!articleRestoring){const a=captureArticleAnchor();if(a){const id=articleActive.id;rememberReadingTarget({kind:'article',id,anchor:a});void enqueueMetadata(async()=>{const next={...articlePositions,[id]:a};await metadataRepository.commit({},[],{'reader-article-positions-v1':JSON.stringify(next)});articlePositions=next;if(!articleActive&&!$('libraryScreen').hidden)renderLibraryArticles()}).catch(e=>toast('Article progress not saved: '+e.message))}}
-}
-function changeArticlePrefs(patch,rerender=false){const anchor=captureArticleAnchor();Object.assign(articlePrefs,patch);try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}syncArticlePrefs();if(rerender)renderArticleReader();restoreArticleAnchor(anchor)}
-function renderArticleReader(){
- const a=articleActive;if(!a)return;releaseArticleImages();const token=articleRenderToken,root=$('articleBody');root.replaceChildren();
- syncArticlePrefs();
- articleAdd(root,'div','articleBadge',ARTICLE_CATEGORIES[a.category]+' · '+(a.local_original?'Original Reader':a.practice?'Adaptive reading':a.kind));
- articleAdd(root,'h1','',articleLanguage(a.title));if(a.source.url)articleLink(root,a.source.url,'Official source ↗','articleSource');if(articleMode==='both'&&articleText(a.title.vi))articleAdd(root,'p','articleTranslation',a.title.vi);
- if(articleMode!=='vi')articleAdd(root,'p','lookupHint','Tap a word for its meaning. Hold to select a phrase.');
- const info=articleAdd(root,'details','articleInfo');articleAdd(info,'summary','','Article Info');const meta=articleAdd(info,'p','articleMeta',a.source.name+(a.source.published_at?' · '+a.source.published_at:'')+(a.kind==='summary'?' · Summary (not full article)':a.kind==='adaptation'?' · English study adaptation (not full translation)':a.kind==='original'?(a.local_original&&!a.sharedOriginal?' · Original text (local only)':' · Original practice reading'):' · Translation'));
- if(a.source.author)articleAdd(info,'p','','Author / credit: '+a.source.author);
- if(a.source.url){meta.append(document.createTextNode(' · '));articleLink(meta,a.source.url,'Read source ↗','articleSource')}
- if(a.source.requested_url&&a.source.requested_url!==a.source.url){const p=articleAdd(info,'p','','Requested source was not used directly. ');articleLink(p,a.source.requested_url,'Requested URL ↗','articleSource')}
- const imageCount=a.blocks.filter(b=>b.type==='image').length;const imageInfo=articleAdd(info,'p','',imageCount===0?'No images supplied for this reading.':imageCount+' image'+(imageCount===1?'':'s')+' supplied · '+(articlePrefs.images?'Show images is on':'Show images is off'));if(imageCount&&!articlePrefs.images){const show=articleAdd(root,'button','articleSource','Show '+imageCount+' images');show.type='button';show.onclick=()=>changeArticlePrefs({images:true},true)}
- if(a.local_original&&imageCount){const saved=a.blocks.filter(b=>b.type==='image'&&raster(b.image.localBlob)).length;articleAdd(info,'p','',(imageCount-saved)+' linked images · '+saved+' local image files.')}
- if(a.editorial?.note)articleAdd(info,'p','',a.editorial.note);
- if(Array.isArray(a.sources))for(const src of a.sources){if(src?.url&&src.url!==a.source.url){const p=articleAdd(info,'p','');articleLink(p,src.url,src.name||'Additional source','articleSource')}}
- for(const [blockIndex,b] of a.blocks.entries()){if(['paragraph','heading','code'].includes(b.type)){const group=articleAdd(b.role==='provenance'?info:root,'section','articleTextBlock');group.dataset.blockId=b.id;if(b.type==='code'){const pre=articleAdd(group,'pre','articleCode');articleSelectable(pre,'code','',b.en,b.id,'en')}else{const lang=articleMode==='vi'&&articleText(b.vi)?'vi':'en';const richLine=articleSelectable(group,b.type==='heading'?'h2':'p',b.type==='heading'?'articleHeading':'articleParagraph',articleLanguage(b),b.id,lang);
- if(a.local_original&&lang==='en'){
-  richLine.richBlock=b;
-  if(b.caption){richLine.classList.add('articlePhotoCaption');if(Number.isFinite(b.captionSize)&&b.captionSize>=11&&b.captionSize<=18)richLine.style.setProperty('--caption-size',b.captionSize+'px')}
-  if(['left','center','right','justify'].includes(b.align))richLine.style.textAlign=b.align;
-  if(b.bullet){richLine.classList.add('richItem');richLine.dataset.bullet=b.bullet}
-  if(b.quote)richLine.classList.add('richQuote');
-  if(b.type==='heading'&&Number.isInteger(b.level)&&b.level>=1&&b.level<=6){richLine.dataset.headingLevel=String(b.level)}
- }
- if(articleMode==='both'&&articleText(b.vi))articleSelectable(group,'p','articleTranslation',b.vi,b.id,'vi');
- if(a.local_original&&!b.caption&&b.type==='paragraph'&&!articleText(b.vi)&&articleText(b.en)&&b.en.length<=2000){
- const phrase=b.en.trim(),start=b.en.indexOf(phrase),anchor={blockId:b.id,language:'en',start,end:start+phrase.length},book=articleBook(a.id),key=articleNoteKey(anchor,phrase),n=notes[book]?.[key],saved=savedFocus(n,'translation');
- const pending=aiInbox.some(x=>x.book===book&&x.noteKey===key);
- const toggle=articleAdd(group,'button','revealVI',saved?'Show translation':pending?'Translation pending':'Translate paragraph');toggle.type='button';toggle.passageKey=key;toggle.passageState=JSON.stringify([saved,pending]);
- if(saved){const vi=articleAdd(group,'p','articleTranslation',saved.vi.context);vi.hidden=articleMode!=='both'&&articleMode!=='vi';toggle.textContent=vi.hidden?'Show translation':'Hide translation';toggle.onclick=()=>{vi.hidden=!vi.hidden;toggle.textContent=vi.hidden?'Show translation':'Hide translation'}}
- else if(!pending)toggle.onclick=async()=>{toggle.disabled=true;try{const item={book,articleTitle:a.title.en,phrase,context:'',anchor,noteKey:key,focus:'translation'};let added;if(hasBilingual(n)){const staged=stageRegenerate(notes,aiInbox,book,key,uid,new Date().toISOString(),'translation');added=staged.added;if(added)await persistVocabularyState(notes,staged.inbox)}else added=await addToInbox(item);toggle.textContent='Translation pending';toast(added?'Added to Translation Inbox':'Already in Translation Inbox')}catch(e){toast(e.message);toggle.disabled=false}};else toggle.disabled=true;
- }
- if(articleMode==='tap'&&articleText(b.vi)){
-  const toggle=articleAdd(group,'button','revealVI','Show translation'),vi=articleSelectable(group,'p','articleTranslation',b.vi,b.id,'vi');
-  vi.lang='vi';vi.hidden=true;toggle.type='button';toggle.setAttribute('aria-expanded','false');
-  toggle.onclick=()=>{vi.hidden=!vi.hidden;toggle.textContent=vi.hidden?'Show translation':'Hide translation';toggle.setAttribute('aria-expanded',String(!vi.hidden))}
- }}}
- else if(articlePrefs.images){const i=b.image,fig=articleAdd(root,'figure','articleFigure'),placeholder=articleAdd(fig,'div','articleImageMissing','Image unavailable or not loaded'),img=articleAdd(fig,'img','');fig.dataset.blockId=b.id;img.alt=articleLanguage(i.caption);img.hidden=true;img.referrerPolicy='no-referrer';img.decoding='async';img.loading='eager';img.tabIndex=0;
-  const zoom=()=>{if(img.hidden||!img.src)return;$('articleZoomImage').src=img.src;$('articleZoomImage').alt=img.alt;$('articleZoomCaption').textContent=articleCaption(i.caption);$('articleZoom').showModal()};img.onclick=zoom;img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zoom()}};
-  const following=a.blocks[blockIndex+1],captionText=articleCaption(i.caption);
-  // The caption paragraph already follows the photo; do not render the same caption twice.
-  if(a.local_original&&following?.caption)fig.classList.add('hasFollowingCaption');
-  // Pasted captions already exist as selectable blocks; alt text is not a visible caption.
-  if(i.showCaption!==false&&!(a.local_original&&following?.caption&&(!captionText||captionText==='Article image'||captionText.replace(/\s+/g,' ').trim()===following.en.replace(/\s+/g,' ').trim())))articleAdd(fig,'figcaption','',captionText);
-  const credit=articleAdd(a.local_original?info:fig,'div','articleCredit',i.credit+' · '+(a.local_original?(raster(i.localBlob)?'Local image':'Original image link'):i.rights));if(i.source_url){credit.append(document.createTextNode(' · '));articleLink(credit,i.source_url,'Image source ↗','articleSource')}void loadArticleImage(a,i,img,placeholder,token)}
- }
- if(a.practice){const btn=articleAdd(root,'button','reviewReading','Practice these expressions');btn.type='button';btn.onclick=()=>void openReview(false,a.id)}
- drawArticleMarks()
-}
-function openArticle(a,fromLibrary=false){if(articleVisibility(a)!=='active'){toast('Article unavailable. Check Library → Trash.');return}clearTimeout(articlePositionTimer);const anchor=latestArticleAnchor(a.id,readReadingTarget());articleActive=a;setReadingTitle('articleReadingTitle',a.title.en);rememberReadingTarget({kind:'article',id:a.id,anchor});if(tutorReady)refreshTutor();articleFromLibrary=fromLibrary;articleMode=articlePrefs.language||'tap';$('articleScreen').hidden=false;$('articleScreen').classList.add('article-reading');updateArticleViewport();$('articleCatalog').hidden=true;$('articleReader').hidden=false;$('articleCatalogTitle').hidden=true;$('articleReadingTools').hidden=false;$('articleToolbarToggle').hidden=false;$('articleBack').textContent=fromLibrary?'← Library':'← Articles';$('articleSettings').hidden=true;renderArticleReader();restoreArticleAnchor(anchor)}
-function closeArticleReader(){hideNote();hideSelectionMenu(true);$('articleNoteActions').open=false;clearTimeout(articlePositionTimer);if(!articleRestoring)updateArticleProgress();releaseArticleImages();articleActive=null;setReadingTitle('articleReadingTitle','',false);if(tutorReady)refreshTutor();articleRestoring=false;$('articleBody').replaceChildren();$('articleScreen').classList.remove('article-reading');$('articleReader').hidden=true;$('articleSettings').hidden=true;$('articleReadingTools').hidden=true;$('articleToolbarToggle').hidden=true;$('articleCatalogTitle').hidden=false;$('articleBack').textContent='← Library';$('articleCatalog').hidden=false;renderArticleCatalog();$('articleScreen').scrollTop=0}
+// Article content controller; data workflows stay in the composition root.
+const articleReader=createArticleReader({
+ state:{get active(){return articleActive},get mode(){return articleMode},get prefs(){return articlePrefs},get toolbarMode(){return toolbarMode},get highlights(){return prefs.highlights},get githubToken(){return githubToken},get notes(){return notes},get inbox(){return aiInbox}},
+ articleAdd,articleLink,articleError,ghRequest,articleEndpoint,articleBytes,syncSmartRecallControls,syncToolbar,applyReaderTheme,
+ saveProgress(id,a){rememberReadingTarget({kind:'article',id,anchor:a});void enqueueMetadata(async()=>{const next={...articlePositions,[id]:a};await metadataRepository.commit({},[],{'reader-article-positions-v1':JSON.stringify(next)});articlePositions=next;if(!articleActive&&!$('libraryScreen').hidden)renderLibraryArticles()}).catch(e=>toast('Article progress not saved: '+e.message))},
+ async queueParagraphTranslation(item,n){const {book,noteKey:key}=item;let added;if(hasBilingual(n)){const staged=stageRegenerate(notes,aiInbox,book,key,uid,new Date().toISOString(),'translation');added=staged.added;if(added)await persistVocabularyState(notes,staged.inbox)}else added=await addToInbox(item);return added},
+ toast,openReview,drawArticleMarks
+});
+function releaseArticleImages(){return articleReader.releaseImages()}
+function captureArticleAnchor(){return articleReader.captureAnchor()}
+function restoreArticleAnchor(anchor){return articleReader.restoreAnchor(anchor)}
+function updateArticleProgress(save=true){return articleReader.updateProgress(save)}
+function changeArticlePrefs(patch,rerender=false){return articleReader.changePrefs(patch,rerender)}
+function renderArticleReader(){return articleReader.render()}
+function openArticle(a,fromLibrary=false){if(articleVisibility(a)!=='active'){toast('Article unavailable. Check Library → Trash.');return}articleReader.cancelPositionTimer();const anchor=latestArticleAnchor(a.id,readReadingTarget());articleActive=a;setReadingTitle('articleReadingTitle',a.title.en);rememberReadingTarget({kind:'article',id:a.id,anchor});if(tutorReady)refreshTutor();articleFromLibrary=fromLibrary;articleMode=articlePrefs.language||'tap';$('articleScreen').hidden=false;$('articleScreen').classList.add('article-reading');updateArticleViewport();$('articleCatalog').hidden=true;$('articleReader').hidden=false;$('articleCatalogTitle').hidden=true;$('articleReadingTools').hidden=false;$('articleToolbarToggle').hidden=false;$('articleBack').textContent=fromLibrary?'← Library':'← Articles';$('articleSettings').hidden=true;renderArticleReader();restoreArticleAnchor(anchor)}
+function closeArticleReader(){hideNote();hideSelectionMenu(true);$('articleNoteActions').open=false;articleReader.finishReading();articleActive=null;setReadingTitle('articleReadingTitle','',false);if(tutorReady)refreshTutor();$('articleBody').replaceChildren();$('articleScreen').classList.remove('article-reading');$('articleReader').hidden=true;$('articleSettings').hidden=true;$('articleReadingTools').hidden=true;$('articleToolbarToggle').hidden=true;$('articleCatalogTitle').hidden=false;$('articleBack').textContent='← Library';$('articleCatalog').hidden=false;renderArticleCatalog();$('articleScreen').scrollTop=0}
 function syncLibraryTabs(){for(const b of $('libraryTabs').querySelectorAll('[data-library-filter]'))b.setAttribute('aria-pressed',String(b.dataset.libraryFilter===libraryFilter));for(const el of $('libraryArticlesSection').querySelectorAll('.libraryArticleHead,.articleActions'))el.hidden=libraryFilter!=='articles';renderLibraryArticles()}
 function renderLibraryArticles(){
  renderLibraryTrash();
@@ -2014,29 +1932,6 @@ async function pullOriginals(revisions,old,next,meta){
   if(a.blocks.some(b=>b.image&&!pasteSource(b.image.url)))continue;
   next.push(a);meta[id]={path,sha,addedAt:Date.parse(a.created_at)||Date.now()};count++
  }return count
-}
-function restoreRich(el){
- const b=el.richBlock;if(!b||!Array.isArray(b.runs)||!b.runs.length)return;
- const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);
- let pos=0,index=0;
- for(const node of nodes){
-  const end=pos+node.length,frag=document.createDocumentFragment();
-  while(index<b.runs.length&&b.runs[index].end<=pos)index++;
-  for(let j=index;j<b.runs.length&&b.runs[j].start<end;j++){
-   const r=b.runs[j];if(r.end<=pos)continue;
-   if(r.start>pos)frag.append(b.en.slice(pos,r.start));
-   let inner=document.createTextNode(b.en.slice(Math.max(pos,r.start),Math.min(end,r.end)));
-   for(const m of r.marks){
-    const type=({bold:'strong',italic:'em',strike:'s',underline:'u',code:'code'})[m];
-    if(typeof type!=='string'&&!safeArticleURL(m))continue;
-    const wrap=document.createElement(type||'a');
-    if(!type){wrap.href=safeArticleURL(m);wrap.target='_blank';wrap.rel='noopener noreferrer'}
-    wrap.append(inner);inner=wrap
-   }
-   frag.append(inner);pos=Math.min(end,r.end)
-  }
-  if(pos<end)frag.append(b.en.slice(pos,end));pos=end;node.replaceWith(frag)
- }
 }
 function originalStatus(message){$('originalStatus').textContent=message}
 function originalSetBusy(on){if(on)articleEditor.stopTrim();originalBusy=on;$('trimStart').disabled=on;$('trimUndo').disabled=on;articleEditor.setEditable(!on);$('shareOriginal').disabled=on;$('articleQuickRead').disabled=on;$('articleQuickURL').disabled=on;for(const id of ['originalLoad','originalSave','originalDemo','originalCancel','originalURL','originalTitle','originalAuthor','originalCategory','originalText','originalPermission','originalAutoLoad'])$(id).disabled=on}
@@ -2304,14 +2199,13 @@ $('articleFontSize').onchange=e=>changeArticlePrefs({font:Number(e.target.value)
 $('articleFontSize').oninput=e=>{$('articleFontValue').textContent=e.target.value+'px'};
 $('articleLineSpacing').onchange=e=>changeArticlePrefs({line:Number(e.target.value)});
 $('articleLegacyLanguage').onchange=e=>{const anchor=captureArticleAnchor();articlePrefs.language=articleMode=e.target.value;try{localStorage.setItem('reader-article-language-v1',articleMode)}catch{}renderArticleReader();restoreArticleAnchor(anchor)};
-$('articleScreen').addEventListener('scroll',()=>{if(!articleActive||articleRestoring)return;updateArticleProgress(false);clearTimeout(articlePositionTimer);articlePositionTimer=setTimeout(()=>updateArticleProgress(),150)},{passive:true});
-window.addEventListener('pagehide',()=>{if(!articleRestoring)updateArticleProgress()});
+$('articleScreen').addEventListener('scroll',articleReader.onScroll,{passive:true});
+window.addEventListener('pagehide',articleReader.onPageHide);
 $('articleZoomClose').onclick=()=>$('articleZoom').close();$('articleZoom').addEventListener('close',()=>$('articleZoomImage').removeAttribute('src'));
 
 
 /* Article annotations: source-specific text anchors, never fake PDF pages. */
 var activeArticleDraft=null;
-function articleSelectable(parent,tag,cls,text,id,lang){const el=articleAdd(parent,tag,(cls?cls+' ':'')+'articleSelectable',text);el.dataset.noteBlock=id;el.dataset.noteLang=lang;return el}
 function captureArticleSelection(sel){
  if(!articleActive||!$('aiScreen').hidden||!$('vocabScreen').hidden||!$('helpScreen').hidden)return null;
  const r=sel.getRangeAt(0),element=n=>n.nodeType===1?n:n.parentElement;

@@ -10,4 +10,6 @@ Phase 2B: `ui/article-editor.mjs` owns the Tiptap instance, formatting, local dr
 
 Phase 2C: `ui/pdf-reader.mjs` owns PDF canvas/text rendering, virtual scroll slots, render coalescing, scroll anchors and page-cache lifecycle. It receives live state accessors and callbacks for progress, highlights and navigation. The app retains shared reading state, PDF document lifecycle, gestures, reflow and note flows. No raw virtual-page collections exposed.
 
-Next: extract article reader controller, then vocabulary and shared state in small tested steps. Do not rename existing DOM IDs, storage keys, note anchors or persisted schemas during refactoring. Run `node data/run-regression.mjs` and the complete Reading Space regression workflow for each change.
+Phase 2D: `ui/article-reader.mjs` owns article content rendering, bilingual display, images and object URL lifecycle, rich formatting, reading anchors, display preferences and progress debounce. The app keeps article catalog, active article, navigation, note annotations, persistence and translation queue; callbacks retain existing data workflows. No image request or progress timer state exposed.
+
+Next: extract vocabulary controller and shared state in small tested steps. Do not rename existing DOM IDs, storage keys, note anchors or persisted schemas during refactoring. Run `node data/run-regression.mjs` and the complete Reading Space regression workflow for each change.

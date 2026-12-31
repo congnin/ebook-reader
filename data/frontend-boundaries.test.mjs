@@ -18,7 +18,7 @@ const entry={...a,path:ARTICLE_ROOT+'/other/sample/article.json'};
 assert.equal(validateArticle(a,entry),a);assert.deepEqual(validateArticleIndex({schema_version:1,articles:[entry]}),[entry]);assert.throws(()=>validateArticleIndex({schema_version:1,articles:[entry,entry]}));assert.throws(()=>validateArticle({...a,blocks:[...a.blocks,...a.blocks]},entry));assert.throws(()=>validateArticle({...a,source:{...a.source,url:'javascript:alert(1)'}},entry));
 assert.equal(safeArticleURL('http://example.org'),null);assert.equal(pasteSource('https://127.0.0.1/a'),null);assert.equal(pasteSource('/photo.png','https://example.org/page'),'https://example.org/photo.png');assert.ok(raster(new Blob(['x'],{type:'image/png'})));
 const html=readFileSync(new URL('../pdf.html',import.meta.url),'utf8');
-assert.match(html,/<link rel="stylesheet" href="\.\/reader\.css\?v=1">/);assert.match(html,/<script type="module" src="\.\/reader-app\.mjs\?v=7"><\/script>/);
+assert.match(html,/<link rel="stylesheet" href="\.\/reader\.css\?v=2">/);assert.match(html,/<script type="module" src="\.\/reader-app\.mjs\?v=8"><\/script>/);
 assert.ok(!html.includes('<style>'));assert.ok(!html.includes('<script type="module">'));
 assert.ok(readFileSync(new URL('../reader.css',import.meta.url),'utf8').includes('#articleScreen.article-reading .articleTop{padding-inline:12px 84px}'));
 console.log('Frontend boundaries: presentation, schema validation, URL policy and entry assets passed');
@@ -55,3 +55,7 @@ assert.match(app,/from '\.\/ui\/dom\.mjs\?v=1'/);
 assert.ok(!app.includes('function navBackAction('));
 assert.ok(!app.includes('new MutationObserver(navSchedule)'));
 assert.ok(!readFileSync(new URL('../ui/vocabulary.mjs',import.meta.url),'utf8').includes('export function addVocabText'));
+
+for(const id of ['libraryVocabulary','libraryLearning','libraryReview','libraryInbox','libraryTools','librarySyncCenter','libraryBackup','shelfResume'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id+' unique');
+assert.ok(html.indexOf('id="shelfResume"')<html.indexOf('id="libraryTabs"'),'continue reading precedes shelf filters');
+assert.ok(app.includes("$('libraryVocabulary').onclick=showVocabulary"));

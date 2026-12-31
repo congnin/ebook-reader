@@ -44,6 +44,27 @@ try{
   await page.addInitScript(mode=>localStorage.setItem('pdf-reader-mode-v1',mode),mode)
   await page.goto('http://127.0.0.1:'+server.address().port+'/pdf.html')
   await page.waitForSelector('#libraryScreen:not([hidden])')
+  if(mode==='page'){
+   for(const width of [320,390,768]){
+    await page.setViewportSize({width,height:780});
+    const layout=await page.evaluate(()=>{const home=document.querySelector('#libraryScreen'),tiles=[...home.querySelectorAll('.libraryHomeTile')],actions=[...home.querySelectorAll('.libraryHomeActions > *')];return {overflow:home.scrollWidth-home.clientWidth,tiles:[...tiles,...actions].map(el=>{const r=el.getBoundingClientRect();return {w:r.width,h:r.height,left:r.left,right:r.right}}),width:innerWidth}});
+    assert.ok(layout.overflow<=1,'library fits '+width);assert.ok(layout.tiles.every(r=>r.w>=44&&r.h>=44&&r.left>=0&&r.right<=layout.width+1),'library touch targets fit '+width);
+   }
+   await page.setViewportSize({width:390,height:780});
+   assert.equal(await page.isVisible('#libraryBackup'),false);
+   await page.tap('#libraryVocabulary');await page.waitForSelector('#vocabScreen:not([hidden])');
+   await page.click('#closeVocab');await page.waitForSelector('#vocabScreen',{state:'hidden'});await page.waitForSelector('#libraryScreen:not([hidden])');
+   await page.tap('#libraryInbox');await page.waitForSelector('#aiScreen:not([hidden])');
+   await page.click('#closeInbox');await page.waitForSelector('#aiScreen',{state:'hidden'});
+   await page.tap('#libraryReview');await page.waitForSelector('#reviewScreen:not([hidden])');
+   await page.click('#reviewClose');await page.waitForSelector('#reviewScreen',{state:'hidden'});
+   await page.tap('#libraryTools summary');await page.click('#librarySyncCenter');await page.waitForSelector('#syncCenter[open]');
+   await page.click('#syncCenterClose');await page.waitForSelector('#syncCenter',{state:'hidden'});
+   await page.click('#libraryBackup');await page.waitForSelector('#dataBackupDialog[open]');
+   await page.locator('#dataBackupDialog').evaluate(d=>d.close());await page.waitForSelector('#dataBackupDialog',{state:'hidden'});
+   await page.click('#libraryTools summary');assert.equal(await page.isVisible('#libraryBackup'),false);
+   console.log('Library home: mobile/tablet layout, Vocabulary, Inbox, Review, Sync Center and Backup entry points passed');
+  }
   await page.setInputFiles('#file',{name:'fixture.pdf',mimeType:'application/pdf',buffer:fixture()})
   const root=mode==='scroll'?'.scrollSlot[data-page="1"] .scrollPage':'#page'
   await page.waitForSelector(root+' .textLayer span')

@@ -500,7 +500,7 @@ async function openBook(buffer,name,id,shouldStore,hash,prepared,resume=true){
  refreshReaderHint();$('status').textContent=stored?'✓ Saved · '+name:'⚠ Not saved · '+name;updateNav();await render();await recordReading(true);rememberReadingTarget({kind:'pdf',id});if(savedFlow?.active)await openFlow();}
 let lookupSeq=0,selectedContext='',selectionTimer,toastTimer;
 var tutorReady;
-function updateInbox(){if(tutorReady)refreshTutor(); $('inbox').textContent='Translation Inbox ('+aiInbox.length+')';$('compactInbox').textContent='Translation Inbox ('+aiInbox.length+')'}
+function updateInbox(){if(tutorReady)refreshTutor(); $('inbox').textContent='Translation Inbox ('+aiInbox.length+')';$('compactInbox').textContent='Translation Inbox ('+aiInbox.length+')';$('libraryInbox').textContent='Translation Inbox ('+aiInbox.length+')'}
 async function persistInbox(next){const expected=aiInbox;if(next===expected)return;await enqueueMetadata(async()=>{if(aiInbox!==expected)throw Error('Inbox changed; retry');await commitCore({inbox:next})});updateInbox();cloudNotify()}
 let activeNote=null,activeNoteKey='',activeNotePage=1,detailsExpanded=false,noteEditing=false,activeFocus="";
 function renderNoteContent(){
@@ -2635,6 +2635,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestArt
 // Learning uses the existing private GitHub connection, independent cache and local progress.
 learningUI=createLearning({getNotes:()=>notes,request:ghRequest,getToken:()=>githubToken,autoAllowed:()=>cloudAuto&&!document.hidden,isRealtime:()=>realtimeProvider?.ready,onConnect:async()=>{while(learningUI.visible())learningUI.back();await $('inbox').onclick();showConnection()},canRefresh:()=>safeTutorUpdate()&&!articleRefreshRunning&&!tutorChecking,toast});
 $('libraryLearning').onclick=()=>void learningUI.open();
+$('libraryVocabulary').onclick=showVocabulary;
+$('libraryInbox').onclick=()=>$('inbox').click();
 // Optional transport: no credential is required for the existing polling sync.
 realtimeHint=new SyncHint();
 try{const saved=loadReaderCredential(localStorage,sessionStorage);realtimeSecret=saved.secret;realtimeStorageMode=saved.mode}catch{}

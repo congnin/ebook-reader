@@ -201,7 +201,7 @@ async function library(d){
  await p.waitForSelector('#libraryScreen:not([hidden])');
 }
 async function center(d){
- await library(d);await d.page.click('#librarySyncCenter');
+ await library(d);if(!await d.page.locator('#libraryTools').evaluate(e=>e.open))await d.page.click('#libraryTools summary');await d.page.click('#librarySyncCenter');
  await d.page.waitForSelector('#syncCenter[open]');
  await d.page.locator('#realtimeSettings summary').click();
 }

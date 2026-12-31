@@ -288,3 +288,24 @@ body[data-reader-theme="dark"] #learningScreen,body[data-reader-theme="dark"] #l
  #articleScreen.article-reading #articleSettings{top:calc(var(--reader-gap) + 60px);max-height:calc(100dvh - var(--reader-gap) - 74px)}
  #articleScreen.article-reading #articleReadingTitle{line-height:1.4;height:auto;min-height:34px;padding-block:4px}
 }
+
+/* Phase 3A: library home hierarchy; isolated from reading surfaces. */
+#libraryScreen{padding-top:16px}
+#libraryScreen .libraryHead{margin-bottom:12px}
+#libraryScreen #shelfResume{margin:0 0 14px;white-space:normal;overflow-wrap:anywhere;line-height:1.35;min-height:48px}
+#libraryScreen .libraryHomeSection{margin:0 0 12px}
+#libraryScreen .libraryHomeSection h3,#libraryScreen .libraryShelfHead h3{font-size:13px;letter-spacing:.02em;color:#526b80;margin:0 0 7px;font-weight:700}
+#libraryScreen .libraryHomeActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#libraryScreen .libraryHomeActions .libraryOpen{margin:0;width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:10px 6px;font-size:14px;border-style:solid}
+#libraryScreen .libraryLearnGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#libraryScreen .libraryHomeTile{min-width:0;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 3px;border:1px solid #d8e1eb;border-radius:10px;background:#fff;color:#244a69;font-size:13px;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+#libraryScreen .libraryHomeTile span{font-size:19px;line-height:1}
+#libraryScreen .libraryUtilityRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 14px;padding:8px 0;border-top:1px solid #d8e1eb;border-bottom:1px solid #d8e1eb}
+#libraryScreen .libraryUtilityRow button,#libraryScreen .libraryUtilityRow summary{min-height:44px;box-sizing:border-box;padding:10px 8px;font-size:13px;color:#31577d;background:transparent;border:1px solid #d8e1eb;border-radius:8px}
+#libraryScreen #libraryTools{flex:1;min-width:116px}
+#libraryScreen #libraryTools summary{cursor:pointer;list-style-position:inside}
+#libraryScreen .libraryUtilityMenu{display:grid;gap:6px;margin-top:6px}
+#libraryScreen .libraryShelfHead{margin-top:12px}
+#libraryScreen #libraryTabs{margin-top:0}
+#libraryScreen #libraryTabs button{min-height:44px}
+@media(min-width:720px){#libraryScreen .libraryHomeTile{min-height:68px;flex-direction:row;gap:8px;font-size:14px}#libraryScreen .libraryUtilityRow{align-items:flex-start}#libraryScreen #libraryTools{flex:0 1 220px}}

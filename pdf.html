@@ -2518,16 +2518,16 @@ function pasteSource(raw,base){
   return u.href
  }catch{return null}
 }
-const photos=new Map();
+const photos=new Map(),draftPhotoURLs=new Set();
 const photoType=RichImage.configure({inline:true,allowBase64:false}).extend({
  addAttributes(){return {...this.parent(),photoId:{default:null,parseHTML:el=>el.getAttribute('data-photo'),renderHTML:a=>({'data-photo':a.photoId,referrerpolicy:'no-referrer'})}}}
 });
-function resetPhotos(){for(const [key] of photos)if(key.startsWith('blob:'))URL.revokeObjectURL(key);photos.clear()}
+function resetPhotos(){for(const url of draftPhotoURLs)URL.revokeObjectURL(url);draftPhotoURLs.clear();photos.clear()}
 function photoNode(img){
  const src=raster(img.localBlob)?URL.createObjectURL(img.localBlob):pasteSource(img.url);
  if(!src)return null;
- photos.set(src,img);
- return {type:'image',attrs:{src,photoId:src,alt:img.caption?.en||'Article image'}}
+ const photoId=uid();if(src.startsWith('blob:'))draftPhotoURLs.add(src);photos.set(photoId,img);
+ return {type:'image',attrs:{src,photoId,alt:img.caption?.en||'Article image'}}
 }
 // Local-only counts: do not retain or transmit clipboard contents.
 let lastPasteDiagnostic=null;
@@ -2574,7 +2574,7 @@ function pasteRich(html,files,diagnostic=null){
   const caption=nearbyCaption(el)||el?.alt||'Article image';
   const node=photoNode({url,caption:{en:caption.slice(0,1000)},credit:url?new URL(url).hostname:'Clipboard',rights:'Personal reading',showCaption:false,localBlob});
   if(!node){missing++;el?.remove();return}accepted++;
-  const img=root.ownerDocument.createElement('img');img.referrerPolicy='no-referrer';img.alt=caption;img.setAttribute('data-photo',node.attrs.src);img.src=node.attrs.src;
+  const img=root.ownerDocument.createElement('img');img.referrerPolicy='no-referrer';img.alt=caption;img.setAttribute('data-photo',node.attrs.photoId);img.src=node.attrs.src;
   if(el)el.replaceWith(img);else root.append(img)
  }
  // Pair clipboard files only when correspondence is unambiguous.
@@ -2612,7 +2612,7 @@ function pasteRich(html,files,diagnostic=null){
  }
  // Inline image nodes need a text block if they were copied as standalone figures.
  for(const img of root.querySelectorAll('img[data-photo]'))if(!img.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote')){const p=root.ownerDocument.createElement('p');img.replaceWith(p);p.append(img)}
- if(t.innerHTML)editor.chain().focus().insertContent(t.innerHTML).run();
+ if(t.innerHTML&&!editor.commands.insertContent(t.innerHTML))throw Error('The editor could not insert the pasted content.');
  if(missing)articleError(missing+' image(s) unavailable. Paste separately.');else originalStatus('');
  if(diagnostic){diagnostic.processed=true;diagnostic.accepted=accepted;diagnostic.unavailable=missing;showPasteDiagnostic();requestAnimationFrame(showPasteDiagnostic)}
 }
@@ -2625,6 +2625,7 @@ const editor=new Editor({element:$('originalHost'),extensions:[ReaderStarterKit.
  editorProps:{attributes:{id:'originalText',role:'textbox','aria-label':'Article content','aria-multiline':'true'},
  handleDrop:()=>true,
  handlePaste(view,event){
+  if(originalBusy||trimActive){articleError('Finish the current action before pasting.');return true}
   const d=event.clipboardData;if(!d)return false;
   const html=d.getData('text/html'),allFiles=Array.from(d.files),files=allFiles.filter(raster);
   const diag=lastPasteDiagnostic={text:!!d.getData('text/plain'),html:!!html,tags:0,files:allFiles.filter(f=>f.type.startsWith('image/')).length,unsupported:allFiles.filter(f=>f.type.startsWith('image/')&&!raster(f)).length,accepted:0,unavailable:0,filtered:0};
@@ -2641,7 +2642,14 @@ const controls=[];
 // Keep the exact ProseMirror nodes (including image IDs, marks and nested lists).
 let trimFirst=null,trimLast=null,trimBackup=null,trimWriting=false,trimActive=false;
 function clearTrimUndo(){trimBackup=null;$('trimUndo').hidden=true}
-function trimBlocks(){const blocks=[];editor.state.doc.forEach((node,offset,index)=>blocks.push({index,offset,end:offset+node.nodeSize,dom:editor.view.nodeDOM(offset)}));return blocks}
+function trimBlocks(){
+ const blocks=[],children=[...editor.view.dom.children];
+ editor.state.doc.forEach((node,offset,index)=>{
+  const dom=editor.view.nodeDOM(offset)||children[index];
+  blocks.push({index,offset,end:offset+node.nodeSize,dom})
+ });
+ return blocks
+}
 function paintTrim(){
  const a=trimFirst==null?-1:Math.min(trimFirst,trimLast??trimFirst),b=trimFirst==null?-1:Math.max(trimFirst,trimLast??trimFirst);
  for(const block of trimBlocks()){const el=block.dom;if(el?.nodeType!==1)continue;el.classList.toggle('trimKeep',trimActive&&a>=0&&block.index>=a&&block.index<=b);el.classList.toggle('trimOutside',trimActive&&trimLast!=null&&(block.index<a||block.index>b))}
@@ -2653,13 +2661,20 @@ function stopTrim(){
  $('originalText').classList.remove('trimMode');paintTrim();$('trimControls').hidden=true;$('trimActions').hidden=false;editor.setEditable(!originalBusy,false);
  $('originalSave').disabled=originalBusy;
 }
+// Keep the editor focused until the click handler runs: on touch screens,
+// losing focus earlier collapses the toolbar and can move the button mid-tap.
+$('trimStart').addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0)e.preventDefault()});
 $('trimStart').onclick=()=>{
  if(originalBusy||trimActive)return;
- if(trimBlocks().length<2){articleError('Only one content block. Nothing to trim.');return}
- $('originalText').blur();trimActive=true;trimFirst=trimLast=null;editor.setEditable(false,false);$('originalText').classList.add('trimMode');$('trimActions').hidden=true;$('trimControls').hidden=false;$('originalSave').disabled=false;paintTrim()
+ try{
+  if(trimBlocks().length<2){articleError('Only one content block. Nothing to trim.');return}
+  trimActive=true;trimFirst=trimLast=null;
+  editor.view.dom.blur();editor.setEditable(false,false);
+  editor.view.dom.classList.add('trimMode');$('trimActions').hidden=true;$('trimControls').hidden=false;$('originalSave').disabled=false;paintTrim()
+ }catch(e){trimActive=false;trimFirst=trimLast=null;editor.view.dom.classList.remove('trimMode');$('trimActions').hidden=false;$('trimControls').hidden=true;try{editor.setEditable(true,false)}catch{}articleError('Could not start Trim: '+e.message)}
 };
-$('originalText').addEventListener('click',e=>{
- if(!trimActive)return;e.preventDefault();e.stopPropagation();
+$('originalHost').addEventListener('click',e=>{
+ if(!trimActive||!editor.view.dom.contains(e.target))return;e.preventDefault();e.stopPropagation();
  const block=trimBlocks().find(x=>x.dom?.nodeType===1&&x.dom.contains(e.target));
  if(!block)return;if(trimFirst==null)trimFirst=block.index;else trimLast=block.index;paintTrim()
 },true);
@@ -2702,7 +2717,14 @@ $('pasteAddPhoto').onclick=()=>{if(!originalBusy&&!trimActive)$('addPhoto').clic
 $('addPhoto').onchange=e=>{const files=Array.from(e.target.files).filter(raster);if(files.length){try{pasteRich('',files)}catch(err){articleError('Add photo failed: '+err.message)}}else articleError('Choose a supported image up to 25 MB.');e.target.value=''};
 function setDraft(blocks){
  stopTrim();clearTrimUndo();lastPasteDiagnostic=null;showPasteDiagnostic();resetPhotos();
- const content=blocks.map(b=>b.type==='image'?{type:'paragraph',content:[photoNode(b.image)].filter(Boolean)}:{type:b.type==='heading'?'heading':'paragraph',content:b.en?[{type:'text',text:b.en}]:[]});
+ const content=blocks.flatMap(b=>{
+  if(b.type==='image'){
+   const node=photoNode(b.image);if(!node)return [];
+   const caption=b.image.caption?.en;
+   return [{type:'paragraph',content:[node]},...(caption&&b.image.showCaption!==false?[{type:'paragraph',attrs:{readerCaption:true},content:[{type:'text',text:caption}]}]:[])]
+  }
+  return [{type:b.type==='heading'?'heading':b.type==='code'?'codeBlock':'paragraph',attrs:b.type==='heading'?{level:b.level||2}:b.caption?{readerCaption:true}:undefined,content:b.en?[{type:'text',text:b.en}]:[]}]
+ });
  editor.commands.setContent({type:'doc',content:content.length?content:[{type:'paragraph'}]},{emitUpdate:false});
  const {doc,plugins}=editor.state;
  editor.view.updateState(editor.state.constructor.create({doc,plugins}));updateTools()
@@ -2834,10 +2856,10 @@ async function inspectOriginalLink(auto=false){
  if(generation!==originalURLCheck||$('originalReaderForm').hidden||$('originalURL').value.trim()!==raw||originalBusy)return;
  const key=canonicalArticleURL(url);
  const duplicate=articleRows.some(a=>a.local_original&&articleVisibility(a)==='active'&&canonicalArticleURL(a.source?.url)===key);
- if(duplicate)articleError('This URL is already in your Library. Identical content will open the saved copy; changed content can be saved separately.');
+ if(duplicate){articleError('This URL is already in your Library. Use Load permitted URL if you want a fresh copy; your saved notes stay unchanged.');return}
  if(!auto||!$('originalAutoLoad').checked||originalAutoAttempt===url)return;
  if($('originalText').value.trim()||editor.state.doc.textContent.trim()||pastedBlocksHasPhoto()){
-  if(!duplicate)articleError('Draft already contains content. It has been kept. Use Load permitted URL to replace it.');
+  articleError('Draft already contains content. It has been kept. Use Load permitted URL to replace it.');
   return
  }
  originalAutoAttempt=url;
@@ -2877,14 +2899,15 @@ async function saveOriginal(e){
   const text=$('originalText').value,title=$('originalTitle').value.trim()||text.trim().split('\n')[0].slice(0,80),author=$('originalAuthor').value.trim(),extracted=originalExtracted&&originalExtracted.requested===url&&originalExtracted.text===text?originalExtracted:null;
   const sourceURL=extracted?.url||url,key=canonicalArticleURL(sourceURL);
   const draftBlocks=pastedBlocks(text);
-  const blocks=extracted&&!draftBlocks.some(b=>b.type==='image')?extracted.blocks:draftBlocks;
+  const blocks=extracted?extracted.blocks:draftBlocks;
+  if(extracted&&blocks.filter(b=>b.type==='image').length!==draftBlocks.filter(b=>b.type==='image').length)throw Error('Some source photos could not be imported. Your draft has been kept.');
   // URL identifies the source, not the content revision. Never silently open an older,
   // different copy or discard its notes. File photos are not assumed identical by metadata.
   const comparable=items=>JSON.stringify(items.map(({id,image,...block})=>image?{type:'image',url:image.url||null,caption:image.caption,credit:image.credit,rights:image.rights,source_url:image.source_url||null,showCaption:image.showCaption!==false}:block));
   const sameSource=a=>a.local_original&&articleVisibility(a)==='active'&&(key?canonicalArticleURL(a.source?.url)===key:!a.source?.url&&a.title.en===title.trim());
   const existing=articleRows.find(a=>sameSource(a)&&a.title.en===title.trim()&&!blocks.some(b=>b.image?.localBlob&&!b.image.url)&&!a.blocks.some(b=>b.image?.localBlob&&!b.image.url)&&comparable(a.blocks)===comparable(blocks));
   const newRevision=!existing&&articleRows.some(sameSource);
-  if(existing){if(existing.blocks.some(b=>b.type==='image')&&!articlePrefs.images){articlePrefs.images=true;try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}}articleError('Duplicate article: identical content already exists. Opening saved copy; notes are preserved.');$('originalReaderForm').hidden=true;setArticleOptions(false);openArticle(existing);return true}
+  if(existing){if(existing.blocks.some(b=>b.type==='image')&&!articlePrefs.images){articlePrefs.images=true;try{localStorage.setItem('reader-article-display-v1',JSON.stringify(articlePrefs))}catch{}}articleError('Duplicate article: identical content already exists. Opening saved copy; notes are preserved.');$('originalReaderForm').hidden=true;setArticleOptions(false);$('originalReaderForm').reset();openArticle(existing);return true}
   const a=makeLocalOriginal({id:'local-original-'+uid(),title,url:sourceURL,author,published:extracted?.published,category:$('originalCategory').value,blocks,date:new Date().toISOString()});
   validateArticle(a,{id:a.id,category:a.category,kind:a.kind});let share=$('shareOriginal').checked,syncFailure='';
   if(share&&!githubToken){share=false;syncFailure='Saved on this device only. Connect your private library to sync.'}
@@ -2907,7 +2930,7 @@ async function quickReadArticle(raw){
  $('articleQuickURL').value=url;$('articleQuickFallback').hidden=true;
  // Reuse the exact saved original and its annotation IDs; never replace with a fresh extraction.
  const existing=[...articleRows].reverse().find(a=>a.local_original&&articleVisibility(a)==='active'&&canonicalArticleURL(a.source?.url)===canonicalArticleURL(url));
- if(existing){openArticle(existing);return}
+ if(existing){articleError('This URL is already in your Library. Opening the saved copy.','articleQuickStatus');openArticle(existing);return}
  const allowed=confirm('Import only if the publisher permits copying this article text and displaying its source images for personal reading.\n\nOK: Import permitted original.\nCancel: Open the official website instead.');
  if(!allowed){window.open(url,'_blank','noopener,noreferrer');return}
  if($('originalText').value.trim()&&$('originalURL').value===url&&!confirm('Replace current unsaved text?'))return;

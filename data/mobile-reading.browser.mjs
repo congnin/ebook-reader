@@ -462,12 +462,22 @@ try{
   await route.fulfill({body:await readFile(require.resolve('pdfjs-dist/build/'+file)),contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}})
  });
  let githubRequests=0;await originalPage.route('https://api.github.com/**',r=>{githubRequests++;return r.abort()});
+ const originalErrors=[];originalPage.on('pageerror',e=>originalErrors.push(e.message));
+ const testPNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAFAAAAAwCAIAAAAJh2qgAAAAVElEQVR4nO3PAQ0AIRDAsOf96zwduIBktAq2NTPfS/7bAacZrjNcZ7jOcJ3hOsN1husM1xmuM1xnuM5wneE6w3WG6wzXGa4zXGe4znCd4TrDdYbrNnPKAxIJfs8kAAAAAElFTkSuQmCC','base64');
+ await originalPage.route('https://example.org/trim-photo.png',r=>r.fulfill({contentType:'image/png',body:testPNG}));
+ await originalPage.route('https://example.org/photo.jpg',r=>r.fulfill({contentType:'image/png',body:testPNG}));
+ await originalPage.route('https://example.org/another.png',r=>r.fulfill({contentType:'image/png',body:testPNG}));
+
  await originalPage.goto('http://127.0.0.1:'+server.address().port+'/pdf.html');
  await originalPage.click('#libraryArticles');await originalPage.click('#articleImportToggle');await originalPage.click('#originalReaderToggle');await originalPage.click('#originalDemo');
  // Keep original rich paste and trim a range without changing the selected image.
  await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Discard before</p><h2>Keep title</h2><p>Keep paragraph</p><p><img src="https://example.org/trim-photo.png" alt="Keep image"></p><p>Discard after</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
  await originalPage.waitForFunction(()=>document.querySelector('#pasteDiagnostic').textContent.includes('1 image tag(s)'));assert.match(await originalPage.innerText('#pasteDiagnostic'),/HTML: yes/);assert.match(await originalPage.innerText('#pasteDiagnostic'),/1 accepted/);
- await originalPage.click('#trimStart');await originalPage.waitForSelector('#trimControls:not([hidden])');await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).click();await originalPage.locator('#originalText img[data-photo]').click();await originalPage.click('#trimApply');
+ await originalPage.waitForFunction(()=>document.querySelector('#originalText img[data-photo]')?.naturalWidth>0);
+ assert.ok(await originalPage.locator('#originalText > *').count()>1);
+ await originalPage.click('#trimStart');
+ try{await originalPage.waitForSelector('#trimControls:not([hidden])')}catch(e){console.log('Trim diagnostics',await originalPage.evaluate(()=>({status:document.querySelector('#originalStatus').textContent,toast:document.querySelector('#toast').textContent,controlsHidden:document.querySelector('#trimControls').hidden,formHidden:document.querySelector('#originalReaderForm').hidden,blocks:document.querySelector('#originalText').childElementCount})),originalErrors);throw e}
+await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).click();await originalPage.locator('#originalText img[data-photo]').click();await originalPage.click('#trimApply');
  assert.match(await originalPage.innerText('#originalText'),/Keep paragraph/);assert.doesNotMatch(await originalPage.innerText('#originalText'),/Discard before|Discard after/);assert.equal(await originalPage.locator('#originalText img[data-photo]').count(),1);
  await originalPage.click('#trimUndo');assert.match(await originalPage.innerText('#originalText'),/Discard after/);
  await originalPage.fill('#originalURL','https://example.org/news/story');await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<aside><figure><img src="/photo.jpg"></figure></aside><p><img srcset="https://example.org/another.png 2x"></p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});assert.match(await originalPage.innerText('#pasteDiagnostic'),/2 accepted/);assert.equal(await originalPage.locator('#originalText img[data-photo]').count(),3);assert.equal(await originalPage.locator('#originalText img[src="https://example.org/photo.jpg"]').count(),1);
@@ -562,7 +572,7 @@ try{
  assert.equal(slowImageFetches,0,'Linked photos should be displayed by img elements, not fetched for offline caching');
  await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');await originalPage.fill('#originalTitle','Photo persistence test');await originalPage.fill('#originalURL','https://example.org/same-source-test');
 
- await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Article&nbsp;&nbsp;with <strong>a</strong> photo.</p><figure><img alt="Test photo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY1sAAAAASUVORK5CYII="><figcaption style="font-size:12px;text-align:center"><em>A small image caption.</em></figcaption></figure><p>Final paragraph.</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
+ await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Article&nbsp;&nbsp;with <strong>a</strong> photo.</p><figure><img alt="Test photo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAwCAIAAAAJh2qgAAAAVElEQVR4nO3PAQ0AIRDAsOf96zwduIBktAq2NTPfS/7bAacZrjNcZ7jOcJ3hOsN1husM1xmuM1xnuM5wneE6w3WG6wzXGa4zXGe4znCd4TrDdYbrNnPKAxIJfs8kAAAAAElFTkSuQmCC"><figcaption style="font-size:12px;text-align:center"><em>A small image caption.</em></figcaption></figure><p>Final paragraph.</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
  await originalPage.waitForFunction(()=>document.querySelector('#originalText img[data-photo]')?.naturalWidth>0);
  await originalPage.click('#originalSave');await originalPage.waitForSelector('#articleBody .articleFigure img:not([hidden])');assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
  assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').innerText(),'A small image caption.');
@@ -584,7 +594,7 @@ try{
  assert.equal(autoRequests,1);assert.equal(await originalPage.inputValue('#originalTitle'),'URL import test');assert.equal(await originalPage.isVisible('#originalReaderForm'),true);
  await originalPage.click('#originalSave');await originalPage.waitForSelector('#articleReader:not([hidden])');
  await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');
- await originalPage.fill('#originalURL',autoURL);await originalPage.locator('#originalURL').press('Tab');
+ await originalPage.check('#originalAutoLoad');await originalPage.fill('#originalURL',autoURL);await originalPage.locator('#originalURL').press('Tab');
  await originalPage.waitForFunction(()=>document.querySelector('#toast').textContent.includes('already in your Library'));
  assert.equal(autoRequests,1);
  assert.equal(githubRequests,0);await originalPage.close();console.log('Original Reader: local save, reload, unchanged paragraphs and inert HTML extraction passed');

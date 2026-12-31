@@ -588,7 +588,8 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Local save must not wait for a network photo.</p><p><img src="https://example.org/slow-save-photo.png" alt="Slow photo"></p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
  await originalPage.click('#originalSave');await originalPage.waitForSelector('#articleReader:not([hidden])',{timeout:3000});assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
  assert.equal(slowImageFetches,0,'Linked photos should be displayed by img elements, not fetched for offline caching');
- await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');await originalPage.fill('#originalTitle','Photo persistence test');await originalPage.fill('#originalURL','https://example.org/same-source-test');
+ assert.equal(await originalPage.innerText('#articleBack'),'← Articles');
+ await originalPage.click('#articleBack');await originalPage.waitForSelector('#articleCatalog:not([hidden])');await originalPage.click('#quickPaste');await originalPage.fill('#originalTitle','Photo persistence test');await originalPage.fill('#originalURL','https://example.org/same-source-test');
 
  await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Article&nbsp;&nbsp;with <strong>a</strong> photo.</p><figure><img alt="Test photo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAwCAIAAAAJh2qgAAAAVElEQVR4nO3PAQ0AIRDAsOf96zwduIBktAq2NTPfS/7bAacZrjNcZ7jOcJ3hOsN1husM1xmuM1xnuM5wneE6w3WG6wzXGa4zXGe4znCd4TrDdYbrNnPKAxIJfs8kAAAAAElFTkSuQmCC"><figcaption style="font-size:12px;text-align:center"><em>A small image caption.</em></figcaption></figure><p>Final paragraph.</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
  await originalPage.waitForFunction(()=>document.querySelector('#originalText img[data-photo]')?.naturalWidth>0);
@@ -611,7 +612,8 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  await originalPage.waitForFunction(()=>document.querySelector('#originalText').textContent.includes('Second paragraph is also kept.'));
  assert.equal(autoRequests,1);assert.equal(await originalPage.inputValue('#originalTitle'),'URL import test');assert.equal(await originalPage.isVisible('#originalReaderForm'),true);
  await originalPage.click('#originalSave');await originalPage.waitForSelector('#articleReader:not([hidden])');
- await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');
+ assert.equal(await originalPage.innerText('#articleBack'),'← Articles');
+ await originalPage.click('#articleBack');await originalPage.waitForSelector('#articleCatalog:not([hidden])');await originalPage.click('#quickPaste');
  await originalPage.check('#originalAutoLoad');await originalPage.fill('#originalURL',autoURL);await originalPage.locator('#originalURL').press('Tab');
  await originalPage.waitForFunction(()=>document.querySelector('#toast').textContent.includes('already in your Library'));
  assert.equal(autoRequests,1);

@@ -189,7 +189,7 @@ try{
    const range=document.createRange();range.setStart(text,0);range.setEnd(text,word.length)
    const sel=getSelection();sel.removeAllRanges();sel.addRange(range)
   },word)
-  for(const [word,meaning] of [['swore','đã chửi thề'],['children','Đứa trẻ'],['written','Viết'],['habits','Thói quen']]){
+  for(const [word,meaning] of [['swore','đã chửi thề'],['children','Đứa trẻ'],['written','Viết'],['habits','Thói quen'],['Reading','Đọc'],['crept','Rón rén'],['shaken','Lắc'],['hid','Ẩn nấp'],['saw','cái cưa'],['left','bên trái'],['found','thành lập'],['lay','đã nằm']]){
    await selectFixtureWord(word)
    await page.click('#quickTranslate')
    assert.equal(await page.innerText('#phrase'),word)
@@ -197,8 +197,8 @@ try{
    if(word==='swore')assert.match(await page.innerText('#dictionaryMeaning'),/swear → swore → sworn/)
    await page.click('#close')
   }
-  await selectFixtureWord('Reading')
-  assert.deepEqual(await selectReading(),[true,'Reading'])
+  await selectFixtureWord('Journey')
+  assert.deepEqual(await selectReading(),[true,'Journey'])
   await page.waitForSelector('#quickTranslate')
   assert.ok(await page.locator('#selectionMenu').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   assert.equal(await page.innerText('#quickAdd'),'Explain')
@@ -206,15 +206,15 @@ try{
   await page.route('https://api.mymemory.translated.net/**',async route=>{
    const q=new URL(route.request().url()).searchParams
    if(q.get('q')==='lantern')return route.fulfill({json:{responseStatus:200,matches:[]},headers:{'Access-Control-Allow-Origin':'*'}})
-   assert.equal(q.get('mt'),'0');assert.equal(q.get('q'),'Reading');assert.equal(q.get('langpair'),'en|vi')
+   assert.equal(q.get('mt'),'0');assert.equal(q.get('q'),'Journey');assert.equal(q.get('langpair'),'en|vi')
    lookups++
-   await route.fulfill({json:{responseStatus:200,matches:[{segment:'Reading more',translation:'wrong'},{segment:'Reading',translation:'Việc đọc'}]},headers:{'Access-Control-Allow-Origin':'*'}})
+   await route.fulfill({json:{responseStatus:200,matches:[{segment:'Journey more',translation:'wrong'},{segment:'Journey',translation:'Hành trình'}]},headers:{'Access-Control-Allow-Origin':'*'}})
   })
   await page.click('#quickTranslate')
   assert.equal(lookups,0)
   await page.click('#dictionaryMeaning button')
   await page.waitForSelector('#dictionaryMeaning strong')
-  assert.equal(await page.innerText('#dictionaryMeaning strong'),'Việc đọc')
+  assert.equal(await page.innerText('#dictionaryMeaning strong'),'Hành trình')
   assert.equal(lookups,1)
   assert.ok(await page.isVisible('#saveWord'))
   await page.click('#close')

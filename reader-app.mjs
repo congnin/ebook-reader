@@ -537,6 +537,7 @@ const starterWords=new Map([
  ['memorize',['To learn something by heart.','Ghi nhớ, học thuộc','I memorized the route.']],
  ['encounter',['An unexpected meeting or experience.','Cuộc gặp gỡ, lần bắt gặp','A chance encounter changed my plans.']]
 ]);
+import {extendDictionary,formLabel,otherSense} from './data/verb-forms.mjs?v=1';
 const wordRoots=new Map();
 for(const group of [
  'swear swore sworn swearing swears','go went gone goes going','catch caught catches catching',
@@ -565,6 +566,7 @@ for(const [word,meaning,vi,example] of [
  ['feel','To experience a sensation.','Cảm thấy'],['buy','To purchase.','Mua'],
  ['hear','To notice a sound.','Nghe thấy'],['make','To create.','Làm, tạo ra'],['hold','To keep in your hand.','Cầm, giữ']
 ])starterWords.set(word,[meaning,vi,example]);
+extendDictionary(starterWords,wordRoots);
 function baseWord(word){
  if(wordRoots.has(word))return wordRoots.get(word);
  const candidates=[];
@@ -618,6 +620,7 @@ async function paintDictionary(explicit=false){
   if(!current())return;
   el.replaceChildren();articleAdd(el,'small','',label);articleAdd(el,'strong','',meaning);
   if(vi)articleAdd(el,'div','',vi);
+  if(otherSense(word)&&!local&&!activeNote?.vi?.meaning)articleAdd(el,'div','','Also · '+otherSense(word));
   if(example)articleAdd(el,'blockquote','',example);
   if(activeNote||(!explicit&&!tap))return;
   save.hidden=false;save.textContent=single?'Save word':'Save phrase';
@@ -639,7 +642,7 @@ async function paintDictionary(explicit=false){
  if(a?.language==='vi'){el.textContent='Select English text for Vietnamese translation.';return}
  if(quickTranslations.has(phrase))return render({label:'MyMemory · EN → VI',meaning:quickTranslations.get(phrase)});
  const root=single&&!starterWords.has(word)?baseWord(word):null;
- const label=word==='swore'?'swear → swore → sworn · /swɔːr/':root?word+' → '+root:'English · Vietnamese';
+ const label=formLabel(word,root);
  const imported=root&&dictionaryMeaning(offlineDictionary,root);
  if(imported)return render({label,meaning:imported});
  const entry=starterWords.get(root||word);

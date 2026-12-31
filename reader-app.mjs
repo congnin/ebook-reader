@@ -1,3 +1,4 @@
+import {createPdfReader} from './ui/pdf-reader.mjs?v=1';
 import {createArticleEditor} from './ui/article-editor.mjs?v=1';
 import {toolbarCycle,normalizeToolbarMode,renderToolbar,renderReaderTheme,renderReaderSettings,pdfToolbarOffset as measurePdfToolbarOffset,setReadingTitle as renderReadingTitle,updateArticleViewport as renderArticleViewport} from './ui/reader-chrome.mjs?v=1';
 import {ARTICLE_ROOT,ARTICLE_CATEGORIES,articleID,articleText,articlePair,articleKind,safeArticleURL,articlePath,articleImagePath,validArticleEntry,validateArticleIndex,validReadingPractice,validateArticle,raster,pasteSource} from './data/article-validation.mjs?v=1';
@@ -12,7 +13,7 @@ import { readSyncRuntime, saveSyncRuntime, retryDecision, syncGate, retryHint } 
 import { RealtimeProvider, SyncHint, pollInterval, validReaderSecret, loadReaderCredential, storeReaderCredential, forgetReaderCredential, READER_LOCAL_KEY, eventScopes } from './data/realtime-provider.mjs?v=5';
 import { TranslationSweep, translationPollInterval, translationFailure } from './data/translation-sync.mjs?v=1';
 import { publication, comparePublication, dateGroup, dateLabel, preview, thumbnail, categoryArt } from './data/article-feed.mjs?v=3';
-import { capturePageAnchor, anchorScrollTop, readValidScrollAnchor, resumeScrollPage, viewportReadingLine, preserveViewportPosition } from './data/scroll-anchor.mjs?v=2';
+import { resumeScrollPage, preserveViewportPosition } from './data/scroll-anchor.mjs?v=2';
 import { beginPdfPan, stepPdfPan, movePdfViewport } from './data/pdf-pan.mjs?v=1';
 import {readPdfContents,currentContentsIndex} from './data/pdf-contents.mjs?v=1';
 import {createLearning} from './data/learning-ui.mjs?v=3';
@@ -40,7 +41,7 @@ try{initialMetadata=await metadataRepository.load()}catch(e){
 function showHelp(){hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('helpScreen').hidden=false;$('helpScreen').scrollTop=0;$('helpCopyStatus').textContent=''}
 $('helpBtn').onclick=showHelp;$('inboxHelp').onclick=showHelp;$('closeHelp').onclick=()=>{$('helpScreen').hidden=true};
 $('copyHelpPrompt').onclick=async()=>{const value=$('helpPrompt').textContent;try{await navigator.clipboard.writeText(value);$('helpCopyStatus').textContent='✓ Copied'}catch(e){const range=document.createRange();range.selectNodeContents($('helpPrompt'));const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);$('helpCopyStatus').textContent='Copy the selected instructions.'}};
-let doc,pageNum=1,scale=1,fileId='',notes=initialMetadata.notes,selected='',rects=[],rendering=false,renderPending=false;
+let doc,pageNum=1,fileId='',notes=initialMetadata.notes,selected='',rects=[],rendering=false;
 let smartRecallEnabled=true,recallSource=null,recallIndex=null;
 try{smartRecallEnabled=localStorage.getItem('reader-smart-recall-v1')!=='off'}catch{}
 function recallIndexForNotes(){if(recallSource!==notes){recallSource=notes;recallIndex=buildRecallIndex(Object.keys(notes).flatMap(book=>vocabEntries(book).map(({key,n})=>({book,key,n}))))}return recallIndex}
@@ -68,7 +69,7 @@ function setToolbarMode(mode){
  if(!Object.hasOwn(toolbarCycle,mode)||mode===toolbarMode)return;
  const inArticle=!$('articleScreen').hidden&&$('articleScreen').classList.contains('article-reading');const articleAnchor=inArticle?captureArticleAnchor():null;
  const scrollAnchor=inArticle?null:currentScrollAnchor();
- const anchor=inArticle?null:scrollAnchor?scrollSlots[scrollAnchor.page-1]:readingMode==='page'&&doc&&$('libraryScreen').hidden?$('page'):null;
+ const anchor=inArticle?null:scrollAnchor?pdfReader.slot(scrollAnchor.page):readingMode==='page'&&doc&&$('libraryScreen').hidden?$('page'):null;
  preserveViewportPosition(anchor,()=>{
   toolbarMode=mode;try{localStorage.setItem(TOOLBAR_MODE_KEY,mode)}catch{}
   $('compactMenu').open=false;syncToolbar();
@@ -721,7 +722,7 @@ function hideNote(){instantRequest++;instantAbort?.abort();activeArticleDraft=nu
 // The source layer remains in the DOM so highlights always use original PDF coordinates.
 let flowBusy=false,flowFont=20,flowSpacing=1.6;
 try{const config=JSON.parse(localStorage.getItem('pdf-flow-style')||'{}');if(config.size>=14&&config.size<=36)flowFont=Number(config.size);if([1.35,1.6,1.9].includes(config.spacing))flowSpacing=config.spacing}catch{}
-function activePdfRoot(){return readingMode==='scroll'?scrollSlots[pageNum-1]?.querySelector('.scrollPage'):$('page')}
+function activePdfRoot(){return readingMode==='scroll'?pdfReader.slot(pageNum)?.querySelector('.scrollPage'):$('page')}
 function styleFlow(){
  const body=$('flowText'),anchor=flowAnchor();
  body.style.fontSize=flowFont+'px';body.style.lineHeight=flowSpacing;$('flowSpace').textContent='↕ '+flowSpacing;
@@ -995,7 +996,7 @@ $('contentFit').onclick=async()=>{
  if(!doc||rendering||openingBook)return;
  $('readerSettings').hidden=true;
  try{
-  if(readingMode==='scroll')await ensureScrollPage(pageNum,scrollToken);
+  if(readingMode==='scroll')await pdfReader.ensurePage(pageNum);
   const source=activePdfRoot()?.querySelector('canvas');if(!source?.width)return;
   const sample=document.createElement('canvas');sample.width=320;sample.height=Math.max(64,Math.min(720,Math.round(320*source.height/source.width)));
   const ctx=sample.getContext('2d');ctx.drawImage(source,0,0,sample.width,sample.height);
@@ -1025,7 +1026,7 @@ function drawHighlights(){
  if(!flowView.hidden&&!flowBusy&&window.getSelection()?.isCollapsed)for(const m of chunks)if(m.text)paintFlow(m);
  if(!$('articleScreen').hidden&&$('articleScreen').classList.contains('article-reading'))drawArticleMarks();
  document.querySelectorAll('.highlight').forEach(e=>e.remove());if(!doc||!prefs.highlights)return;
- const roots=readingMode==='scroll'?[...scrollRendered].map(n=>scrollSlots[n-1]?.querySelector('.scrollPage')).filter(Boolean):[$('page')];
+ const roots=readingMode==='scroll'?pdfReader.renderedRoots():[$('page')];
  for(const root of roots){const rootPage=Number(root.dataset.page)||pageNum;
   drawPdfSmartRecall(root,rootPage);
   for(const [key,n] of Object.entries(bookNotes())){if(n.page!==rootPage)continue;
@@ -1033,161 +1034,30 @@ function drawHighlights(){
   }
  }
 }
-async function render(){if(!doc||!$('libraryScreen').hidden)return;if(rendering){renderPending=true;return}rendering=true;try{do{renderPending=false;if(readingMode==='scroll')await renderContinuous();else{clearContinuous();$('continuousPages').hidden=true;$('page').hidden=false;await renderPage()}}while(renderPending)}finally{rendering=false;updateNav();syncPdfPanMode()}}
-function populateText(layer,text,cssViewport,scale){
- for(const item of text.items){if(!item.str)continue;const tx=pdfjsLib.Util.transform(cssViewport.transform,item.transform);const span=document.createElement('span');span.textContent=item.str;span.style.left=tx[4]+'px';span.style.top=(tx[5]-Math.hypot(tx[2],tx[3]))+'px';span.style.fontSize=Math.hypot(tx[2],tx[3])+'px';span.style.fontFamily=item.fontName||'sans-serif';layer.append(span);const measured=span.getBoundingClientRect().width;if(measured>0&&item.width>0)span.style.transform='scaleX('+(item.width*scale/measured)+')'}
-}
-async function renderPage(){if(!doc)return;hideSelectionMenu(true);const p=await doc.getPage(pageNum);const main=document.querySelector('main'),style=getComputedStyle(main);const available=Math.max(100,main.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));const natural=p.getViewport({scale:1});scale=available/natural.width*prefs.zoom;const outputScale=Math.min(devicePixelRatio||1,3);const viewport=p.getViewport({scale:scale*outputScale});const cssViewport=p.getViewport({scale});const canvas=$('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width=cssViewport.width+'px';canvas.style.height=cssViewport.height+'px';$('page').style.width=cssViewport.width+'px';$('page').style.height=cssViewport.height+'px';await p.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-const layer=$('textLayer');layer.replaceChildren();layer.style.width=cssViewport.width+'px';layer.style.height=cssViewport.height+'px';
-const text=await p.getTextContent();populateText(layer,text,cssViewport,scale)
-$('counter').textContent=pageNum+' / '+doc.numPages;await recordReading();drawHighlights();updateNav()}
-
-// Continuous Scroll: light page placeholders, with canvas/text rendered only near viewport.
-let scrollToken=0,scrollSlots=[],scrollRendered=new Set(),scrollRendering=new Map(),scrollFrame=0,scrollWidth=0;
-let scrollLayoutPdf=null,scrollPlaced=false,scrollRatios=new Map(),scrollAnchorMemory=null,scrollAnchorWriteAt=0;
-const scrollAnchorKey=id=>'reader-scroll-anchor-v1:'+id;
-function clearContinuous(){
- scrollToken++;scrollPlaced=false;scrollSlots=[];scrollRendered.clear();scrollRendering.clear();
- $('continuousPages').replaceChildren()
-}
-function readingLine(){return viewportReadingLine(innerHeight)}
-function currentScrollAnchor(){
- if(readingMode!=='scroll'||!doc||scrollLayoutPdf!==doc||!scrollPlaced||!$('libraryScreen').hidden)return null;
- return capturePageAnchor(scrollSlots,readingLine())
-}
-function rawScrollAnchor(id){
- let value=scrollAnchorMemory?.id===id?scrollAnchorMemory.value:null;
- if(!value)try{value=JSON.parse(localStorage.getItem(scrollAnchorKey(id))||'null')}catch{}
- return value
-}
-function savedScrollAnchor(id,page){
- return readValidScrollAnchor(rawScrollAnchor(id),page,readingHistory[id]?.progressAt??0)
-}
-function rememberScrollAnchor(anchor,force=false){
- if(!anchor||!fileId)return;
- const now=Date.now(),previous=scrollAnchorMemory;
- const value={...anchor,at:now,basePage:metadataRepository.position(fileId)||readingHistory[fileId]?.page||1,baseProgressAt:readingHistory[fileId]?.progressAt??0};
- scrollAnchorMemory={id:fileId,value};
- if(force||previous?.id!==fileId||previous.value.page!==value.page||now-scrollAnchorWriteAt>=120){
-  try{localStorage.setItem(scrollAnchorKey(fileId),JSON.stringify(value));scrollAnchorWriteAt=now}catch{}
- }
-}
-function forgetScrollAnchor(id){
- if(scrollAnchorMemory?.id===id)scrollAnchorMemory=null;
- try{localStorage.removeItem(scrollAnchorKey(id))}catch{}
-}
-function placeScrollAnchor(anchor){
- const slot=scrollSlots[anchor.page-1];if(!slot)return;
- const top=anchorScrollTop(anchor,slot,readingLine(),window.scrollY);
- if(Math.abs(top-window.scrollY)>.5)window.scrollTo({top,behavior:'auto'})
-}
-function flushScrollPosition(){
- if(!flowView.hidden){trackFlow(true);return}
- if(readingMode!=='scroll'||!doc||rendering||openingBook||cloudApplying||metadataSuspended)return;
- const anchor=currentScrollAnchor();if(!anchor)return;
- setCurrentPage(anchor.page);rememberScrollAnchor(anchor,true)
-}
+// PDF rendering is a controller; the composition root retains shared reading state.
+const pdfReader=createPdfReader({
+ state:{
+  get doc(){return doc},get pageNum(){return pageNum},set pageNum(value){pageNum=value},
+  get fileId(){return fileId},get readingMode(){return readingMode},get toolbarMode(){return toolbarMode},
+  get zoom(){return prefs.zoom},get rendering(){return rendering},set rendering(value){rendering=value},
+  get openingBook(){return openingBook},get cloudApplying(){return cloudApplying},
+  get metadataSuspended(){return metadataSuspended},get selectionDraft(){return selectionDraft},
+  history:id=>readingHistory[id],position:id=>metadataRepository.position(id)
+ },pdfjsLib,hideSelectionMenu,recordReading,drawHighlights,updateNav,syncPdfPanMode,pdfToolbarOffset,captureSelection
+});
+function render(){return pdfReader.render()}
+function populateText(...args){return pdfReader.populateText(...args)}
+function clearContinuous(){return pdfReader.clearContinuous()}
+function currentScrollAnchor(){return pdfReader.currentScrollAnchor()}
+function rawScrollAnchor(id){return pdfReader.rawScrollAnchor(id)}
+function forgetScrollAnchor(id){return pdfReader.forgetScrollAnchor(id)}
+function flushScrollPosition(){if(!flowView.hidden){trackFlow(true);return}pdfReader.flushScrollPosition()}
+function setCurrentPage(n){return pdfReader.setCurrentPage(n)}
+function scrollToReaderPage(n,anchor=null){return pdfReader.scrollToReaderPage(n,anchor)}
+function updateActiveScrollPage(force=false){return pdfReader.updateActiveScrollPage(force)}
 window.addEventListener('pagehide',flushScrollPosition);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushScrollPosition()});
-function setCurrentPage(n){
- if(!doc||n<1||n>doc.numPages)return;
- if(n!==pageNum){pageNum=n;recordReading()}
- updateNav()
-}
-function scrollToReaderPage(n,anchor=null){
- const slot=scrollSlots[n-1];if(!slot)return;
- if(anchor)placeScrollAnchor(anchor);
- else{
-  const toolbarHeight=toolbarMode!=='compact'?pdfToolbarOffset():0;
-  const top=window.scrollY+slot.getBoundingClientRect().top-toolbarHeight-12;
-  window.scrollTo({top:Math.max(0,top),behavior:'auto'})
- }
- scrollPlaced=true;setCurrentPage(n);
- const actual=currentScrollAnchor();rememberScrollAnchor(actual?.page===n?actual:anchor||{page:n,offset:0},true);
- maintainScrollPages()
-}
-function sizeScrollPage(n,height){
- const root=scrollSlots[n-1]?.querySelector('.scrollPage');if(!root)return;
- const old=parseFloat(root.style.height);if(Math.abs(old-height)<.1)return;
- const anchor=currentScrollAnchor();
- root.style.height=height+'px';
- // Correct the viewport immediately when a previously estimated page changes height.
- if(anchor&&n<=anchor.page)placeScrollAnchor(anchor)
-}
-function unloadScrollPage(n){
- const root=scrollSlots[n-1]?.querySelector('.scrollPage');root?.replaceChildren();scrollRendered.delete(n)
-}
-async function ensureScrollPage(n,token){
- if(scrollRendered.has(n))return;
- if(scrollRendering.has(n))return scrollRendering.get(n);
- const pdf=doc,slot=scrollSlots[n-1];if(!pdf||!slot)return;
- const task=(async()=>{
-  const p=await pdf.getPage(n);
-  if(token!==scrollToken||doc!==pdf||readingMode!=='scroll')return;
-  const natural=p.getViewport({scale:1}),zoom=scrollWidth/natural.width;
-  const css=p.getViewport({scale:zoom}),pixel=Math.min(devicePixelRatio||1,1.75,Math.sqrt(6000000/(css.width*css.height))),viewport=p.getViewport({scale:zoom*pixel});
-  const root=slot.querySelector('.scrollPage');
-  scrollRatios.set(n,natural.height/natural.width);
-  root.style.width=css.width+'px';sizeScrollPage(n,css.height);
-  const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width=css.width+'px';canvas.style.height=css.height+'px';
-  const layer=document.createElement('div');layer.className='textLayer';layer.style.width=css.width+'px';layer.style.height=css.height+'px';
-  root.replaceChildren(canvas,layer);
-  await p.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-  if(token!==scrollToken||doc!==pdf||readingMode!=='scroll')return;
-  const text=await p.getTextContent();
-  populateText(layer,text,css,zoom)
-  if(token!==scrollToken)return;
-  scrollRendered.add(n);
-  if(Math.abs(n-pageNum)>2)unloadScrollPage(n);else drawHighlights()
- })().catch(e=>{console.warn('Continuous page render failed',n,e);if(token===scrollToken){const root=slot.querySelector('.scrollPage');if(root)root.textContent='Unable to render page '+n}})
- .finally(()=>{if(scrollRendering.get(n)===task)scrollRendering.delete(n)});
- scrollRendering.set(n,task);return task
-}
-function maintainScrollPages(){
- if(readingMode!=='scroll'||!doc||!scrollSlots.length)return;
- const token=scrollToken;
- if(!captureSelection()&&!selectionDraft)for(const n of [...scrollRendered])if(Math.abs(n-pageNum)>2)unloadScrollPage(n);
- for(let n=Math.max(1,pageNum-2);n<=Math.min(doc.numPages,pageNum+2);n++)void ensureScrollPage(n,token)
-}
-function updateActiveScrollPage(force=false){
- if(rendering||openingBook||cloudApplying||metadataSuspended||!$('flowView').hidden)return;
- const anchor=currentScrollAnchor();if(!anchor)return;
- setCurrentPage(anchor.page);rememberScrollAnchor(anchor,force);maintainScrollPages()
-}
-window.addEventListener('scroll',()=>{
- if(readingMode!=='scroll'||scrollFrame)return;
- scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;updateActiveScrollPage()})
-},{passive:true});
-async function renderContinuous(){
- const pdf=doc,target=pageNum,anchor=savedScrollAnchor(fileId,target);
- const main=document.querySelector('main'),container=$('continuousPages'),p=await pdf.getPage(1);
- if(readingMode!=='scroll'||doc!==pdf)return;
- const style=getComputedStyle(main),available=Math.max(100,main.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
- const natural=p.getViewport({scale:1});scrollWidth=Math.min(900,available)*prefs.zoom;
- if(scrollLayoutPdf!==pdf){scrollLayoutPdf=pdf;scrollRatios=new Map()}
- scrollRatios.set(1,natural.height/natural.width);
- // Obtain actual dimensions around the resume target before placing the viewport.
- const nearby=Array.from({length:Math.min(pdf.numPages,target+2)-Math.max(1,target-2)+1},(_,i)=>Math.max(1,target-2)+i);
- await Promise.all(nearby.map(async n=>{if(scrollRatios.has(n))return;try{const page=await pdf.getPage(n),v=page.getViewport({scale:1});scrollRatios.set(n,v.height/v.width)}catch{}}));
- if(readingMode!=='scroll'||doc!==pdf)return;
- clearContinuous();const token=scrollToken;
- $('page').hidden=true;container.hidden=false;
- // Keep the entire zoomed page width inside the horizontal scroll area. Centering an
- // oversized child in a viewport-width slot clips its left edge beyond scrollLeft=0.
- container.style.width=Math.ceil(Math.max(available,scrollWidth))+'px';
- const fragment=document.createDocumentFragment();
- for(let n=1;n<=doc.numPages;n++){
-  const slot=document.createElement('section');slot.className='scrollSlot';slot.dataset.page=String(n);
-  const label=document.createElement('span');label.className='scrollPageLabel';label.textContent='Page '+n;
-  const root=document.createElement('div');root.className='scrollPage';root.dataset.page=String(n);
-  root.style.width=scrollWidth+'px';root.style.height=scrollWidth*(scrollRatios.get(n)??natural.height/natural.width)+'px';
-  slot.append(label,root);fragment.append(slot);scrollSlots.push(slot)
- }
- container.replaceChildren(fragment);
- await ensureScrollPage(target,token);
- if(token!==scrollToken||doc!==pdf||readingMode!=='scroll')return;
- scrollToReaderPage(target,anchor);maintainScrollPages()
-}
+window.addEventListener('scroll',()=>pdfReader.scheduleScrollUpdate(),{passive:true});
 
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';void importPdf(f)};
 async function restoreReadingTarget(){
@@ -1254,7 +1124,7 @@ async function finishPinch(){
  const p=pdfPinch;if(!p)return;resetPinch();
  if(!p.next||rendering||doc!==p.pdf)return;
  await setZoom(p.next);
- const root=readingMode==='scroll'?scrollSlots[p.page-1]?.querySelector('.scrollPage'):$('page');
+ const root=readingMode==='scroll'?pdfReader.slot(p.page)?.querySelector('.scrollPage'):$('page');
  if(!root||doc!==p.pdf)return;
  const box=root.getBoundingClientRect();
  pdfPanSurface.scrollLeft+=box.left+p.rx*box.width-p.x;
@@ -1607,10 +1477,10 @@ async function openVocabPage(book,key,edit=false){
   if(book!==fileId||!doc){let cached=await retrieveBook(book);if(!cached&&readingHistory[book]?.cloudPdf){const h=readingHistory[book],res=await pdfRequest('/'+h.sha256),buffer=await res.arrayBuffer();if(buffer.byteLength>25000000||await fingerprint(buffer)!==h.sha256)throw Error('Cloud PDF fingerprint mismatch');await storeBook(book,buffer,h.name);cached={buffer,name:h.name}}if(!cached){locatePdf(book,key);return}$('vocabScreen').hidden=true;showReader();await openBook(cached.buffer,cached.name,book,false,null,null,false)}
   else{$('vocabScreen').hidden=true;showReader()}
   const target=Math.min(Math.max(1,n.page),doc.numPages);pageNum=target;await render();
-  if(readingMode==='scroll'){const token=scrollToken;await Promise.all(Array.from({length:Math.min(doc.numPages,target+2)-Math.max(1,target-2)+1},(_,i)=>ensureScrollPage(Math.max(1,target-2)+i,token)));scrollToReaderPage(target)}
+  if(readingMode==='scroll'){await pdfReader.ensureNearbyPages(target);scrollToReaderPage(target)}
   else{window.scrollTo(0,0);document.querySelector('main').scrollLeft=0}
   pageNum=target;await recordReading();updateNav();
-  const root=readingMode==='scroll'?scrollSlots[target-1]?.querySelector('.scrollPage'):$('page');
+  const root=readingMode==='scroll'?pdfReader.slot(target)?.querySelector('.scrollPage'):$('page');
   const focused=target===n.page&&focusVocabWord(root,n);
   if(!focused)toast('Opened page '+target+' · exact word position unavailable');
   if(edit){rects=n.rects||[];selectedContext=n.context||'';showNote(n.phrase,n,key,n.page);setNoteEditing(true)}

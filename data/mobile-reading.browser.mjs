@@ -81,10 +81,10 @@ try{
    await page.waitForSelector('#flowView:not([hidden])')
    assert.match(await page.innerText('#flowText'),/Reading sample/)
    const focusBefore=await page.locator('#flowView').evaluate(v=>v.scrollTop)
-   await page.click('#flowImmersiveToggle')
+   await checkFocusBounds(page,'#flowImmersiveToggle'); await page.click('#flowImmersiveToggle')
    assert.equal(await page.getAttribute('#flowImmersiveToggle','aria-pressed'),'true')
    assert.equal(await page.isVisible('#flowExit'),false)
-   await page.click('#flowImmersiveToggle')
+   await checkFocusBounds(page,'#flowImmersiveToggle'); await page.click('#flowImmersiveToggle')
    assert.equal(await page.getAttribute('#flowImmersiveToggle','aria-pressed'),'false')
    assert.equal(await page.isVisible('#flowExit'),true)
    assert.ok(Math.abs(await page.locator('#flowView').evaluate(v=>v.scrollTop)-focusBefore)<=2)
@@ -454,10 +454,10 @@ try{
  assert.ok(Math.abs(beforeScroll-(await modes.boundingBox()).y-delta)<2);
  await screenArea.evaluate(el=>{el.scrollTop=0});
  const lessonScroll=await learnPage.locator('#learningScreen').evaluate(el=>el.scrollTop);
- await learnPage.click('#learningFocus');
+ await checkFocusBounds(learnPage,'#learningFocus'); await learnPage.click('#learningFocus');
  assert.equal(await learnPage.getAttribute('#learningFocus','aria-pressed'),'true');
  assert.equal(await learnPage.isVisible('#learningBack'),false);
- await learnPage.click('#learningFocus');
+ await checkFocusBounds(learnPage,'#learningFocus'); await learnPage.click('#learningFocus');
  assert.equal(await learnPage.getAttribute('#learningFocus','aria-pressed'),'false');
  assert.equal(await learnPage.isVisible('#learningBack'),true);
  assert.ok(Math.abs(await learnPage.locator('#learningScreen').evaluate(el=>el.scrollTop)-lessonScroll)<=2);
@@ -704,3 +704,12 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  assert.equal(autoRequests,1);
  assert.equal(githubRequests,0);await originalPage.close();console.log('Original Reader: local save, reload, unchanged paragraphs and inert HTML extraction passed');
 }finally{await browser.close();server.close()}
+
+async function checkFocusBounds(page,selector){
+ const visible=await page.locator(selector).evaluate(button=>{
+  const r=button.getBoundingClientRect(),v=window.visualViewport;
+  const bottom=v?v.offsetTop+v.height:innerHeight;
+  return r.bottom<=bottom-27 && r.top>=0 && button.contains(document.elementFromPoint(r.left+r.width/2,r.bottom-2));
+ });
+ assert.ok(visible,selector+' must have bottom clearance and a tappable lower edge');
+}

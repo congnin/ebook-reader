@@ -23,7 +23,7 @@ const entry={...a,path:ARTICLE_ROOT+'/other/sample/article.json'};
 assert.equal(validateArticle(a,entry),a);assert.deepEqual(validateArticleIndex({schema_version:1,articles:[entry]}),[entry]);assert.throws(()=>validateArticleIndex({schema_version:1,articles:[entry,entry]}));assert.throws(()=>validateArticle({...a,blocks:[...a.blocks,...a.blocks]},entry));assert.throws(()=>validateArticle({...a,source:{...a.source,url:'javascript:alert(1)'}},entry));
 assert.equal(safeArticleURL('http://example.org'),null);assert.equal(pasteSource('https://127.0.0.1/a'),null);assert.equal(pasteSource('/photo.png','https://example.org/page'),'https://example.org/photo.png');assert.ok(raster(new Blob(['x'],{type:'image/png'})));
 const html=readFileSync(new URL('../pdf.html',import.meta.url),'utf8');
-assert.match(html,/<link rel="stylesheet" href="\.\/reader\.css\?v=7">/);assert.match(html,/<script type="module" src="\.\/reader-app\.mjs\?v=12"><\/script>/);
+assert.match(html,/<link rel="stylesheet" href="\.\/reader\.css\?v=8">/);assert.match(html,/<script type="module" src="\.\/reader-app\.mjs\?v=12"><\/script>/);
 assert.ok(!html.includes('<style>'));assert.ok(!html.includes('<script type="module">'));
 assert.ok(readFileSync(new URL('../reader.css',import.meta.url),'utf8').includes('#articleScreen.article-reading .articleTop{padding-inline:12px 84px}'));
 console.log('Frontend boundaries: presentation, schema validation, URL policy and entry assets passed');

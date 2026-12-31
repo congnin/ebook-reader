@@ -380,3 +380,24 @@ body[data-reader-theme=dark] .studyBox{background:#24343e}
 #selectionMenu #quickAdd{white-space:normal;line-height:1.2;min-width:0}
 #selectionMenu #quickTranslate{white-space:nowrap;min-width:max-content}
 #dictionaryMeaning button{min-height:44px;white-space:normal}
+
+/* Note sheet: keep the translation first and secondary actions out of the footer. */
+#panel [hidden]{display:none!important}
+#panel{box-sizing:border-box;max-width:min(100vw,520px)}
+#panel .noteHeader{gap:5px;margin-bottom:8px}
+#panel #phrase{margin:0;font-size:clamp(18px,4vw,23px);line-height:1.35}
+#panel .noteIcon{width:44px;height:44px}
+#panel #noteExtras:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
+#panel #noteExtras button{white-space:normal;overflow-wrap:anywhere;min-height:44px;margin:0;border-radius:10px}
+#panel #noteExtras #delete{color:#a12f36;background:#fff1ef}
+#panel .noteLanguages{margin:4px 0 8px;max-width:100%;box-sizing:border-box}
+#panel .noteLanguages button,#panel #moreNote{min-height:44px;font-size:14px}
+#panel .noteLanguages button{flex:1;padding-inline:10px}
+#panel #moreNote{padding:6px 0;color:#21628a}
+#panel #lookupContext{margin:0 0 8px;padding:4px 0 6px;background:transparent;color:#394f60}
+#panel #lookupContext mark{background:#ffe5a5;color:#243749}
+#panel #personalPreview{display:block;width:100%;text-align:left;margin:10px 0;background:#edf7f3;color:#175543;border:0;border-radius:12px;padding:12px;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+#panel #relatedNote summary{cursor:pointer;padding:12px 0}
+#panel footer.noteActions:not(:has(button:not([hidden]))){display:none}
+#panel footer.noteActions button{min-height:44px;white-space:normal;flex:1 1 105px}
+@media(max-width:420px){#panel{padding-inline:14px}#panel textarea{font-size:16px;width:100%;box-sizing:border-box}}

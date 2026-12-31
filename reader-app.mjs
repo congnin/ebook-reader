@@ -520,10 +520,11 @@ function renderNoteContent(){
  $('noteLanguage').hidden=!bilingual||noteEditing;$('langEN').setAttribute('aria-pressed',String(lang==='en'));$('langVI').setAttribute('aria-pressed',String(lang==='vi'));
  $('noteIPA').textContent=n.ipa||'';$('noteIPA').hidden=!n.ipa||noteEditing;
  $('notePreview').textContent=text;$('notePreview').hidden=noteEditing||!text.trim();
- const details=$('noteDetails');details.replaceChildren();
+ const details=$('explanationDetails');details.replaceChildren();
  if(translation){for(const [label,value] of [['In context',translation.context],['Usage',translation.usage],['Example',translation.example]]){if(typeof value==='string'&&value.trim()){const h=document.createElement('strong'),p=document.createElement('p');h.textContent=label;p.textContent=value;details.append(h,p)}}}
- $('moreNote').hidden=noteEditing||!details.childElementCount;$('moreNote').textContent=detailsExpanded?'Fewer details ▴':'More details ▾';$('moreNote').setAttribute('aria-expanded',String(detailsExpanded));details.hidden=noteEditing||!detailsExpanded||!details.childElementCount;
- $('personalPreview').textContent=n.personalNote?'My note: '+n.personalNote:'';$('personalPreview').hidden=noteEditing||!n.personalNote;
+ const hasDetails=details.childElementCount>0||!$('lookupContext').hidden;
+ $('moreNote').hidden=noteEditing||!hasDetails;$('moreNote').textContent=detailsExpanded?'Fewer details ▴':'More details ▾';$('moreNote').setAttribute('aria-expanded',String(detailsExpanded));$('noteDetails').hidden=noteEditing||!detailsExpanded||!hasDetails;
+ $('personalPreview').textContent=n.personalNote?'My note · Edit\n'+n.personalNote:'';$('personalPreview').hidden=noteEditing||!n.personalNote;
 }
 let offlineDictionary={};try{const raw=localStorage.getItem(DICTIONARY_KEY);if(raw)offlineDictionary=parseDictionary(raw)}catch{}
 const instantCache=new Map();let instantRequest=0,instantAbort=null;
@@ -604,6 +605,14 @@ async function paintDictionary(explicit=false){
    const mark=document.createElement('mark');mark.textContent=selected;
    box.append((a.start>55?'…':'')+line.slice(Math.max(0,a.start-55),a.start),mark,line.slice(a.end,a.end+65)+(line.length>a.end+65?'…':''));
    box.hidden=false
+  }
+ }
+ if(!a&&!noteEditing&&selected&&selectedContext){
+  const line=String(selectedContext),start=line.indexOf(selected),end=start+selected.length;
+  if(start>=0&&line.trim()!==selected.trim()){
+   const mark=document.createElement('mark');mark.textContent=selected;
+   box.append(start>90?'…':'',line.slice(Math.max(0,start-90),start),mark,line.slice(end,end+90),end+90<line.length?'…':'');
+   box.hidden=false;
   }
  }
  el.hidden=save.hidden=true;el.replaceChildren();save.onclick=null;save.disabled=false;
@@ -713,10 +722,11 @@ function noteActions(){
  $('autoMeaning').classList.toggle('pending',queued)
 }
 function setNoteEditing(editing){noteEditing=editing;noteOptions(false);$('noteOptions').hidden=editing;$('noteEditor').hidden=!editing;$('save').hidden=!editing;noteActions();renderNoteContent()}
-function showNote(phrase,existing,key,notePage=pageNum,draft=null,editing=false){activeArticleDraft=draft;selected=phrase;activeNotePage=existing?.page||notePage;activeNoteKey=key||noteKeyFor({book:fileId,page:activeNotePage,phrase,context:selectedContext,rects});lookupSeq++;activeNote=existing||null;activeFocus="";detailsExpanded=false;const meaning=existing?.meaning||'';const bilingual=hasBilingual(existing);$('phrase').textContent=phrase;$('meaning').value=bilingual?(existing.personalNote||''):meaning;$('delete').style.display=existing?'block':'none';$('panel').style.display='block';navReconcile();$('panel').setAttribute('aria-hidden','false');$('noteBackdrop').hidden=false;document.body.classList.add('note-open');$('panel').scrollTop=0;setNoteEditing(editing);if(existing)selectedContext=existing.context||selectedContext;}
+function showNote(phrase,existing,key,notePage=pageNum,draft=null,editing=false){activeArticleDraft=draft;selected=phrase;activeNotePage=existing?.page||notePage;activeNoteKey=key||noteKeyFor({book:fileId,page:activeNotePage,phrase,context:selectedContext,rects});lookupSeq++;activeNote=existing||null;activeFocus="";detailsExpanded=false;const meaning=existing?.meaning||'';const bilingual=hasBilingual(existing);$('phrase').textContent=phrase;$('meaning').value=bilingual?(existing.personalNote||''):meaning;$('delete').style.display=existing?'block':'none';$('panel').style.display='block';navReconcile();$('panel').setAttribute('aria-hidden','false');$('noteBackdrop').hidden=false;document.body.classList.add('note-open');$('panel').scrollTop=0;if(existing)selectedContext=existing.context||selectedContext;setNoteEditing(editing);}
 $('langEN').onclick=()=>{updatePdfPrefs({noteLang:'en'});saveSettings();renderNoteContent()};
 $('langVI').onclick=()=>{updatePdfPrefs({noteLang:'vi'});saveSettings();renderNoteContent()};
 $('moreNote').onclick=()=>{detailsExpanded=!detailsExpanded;renderNoteContent()};
+$('personalPreview').onclick=()=> $('editNote').click();
 $('editNote').onclick=()=>{setNoteEditing(true);$('meaning').focus()};
 $('noteBackdrop').addEventListener('click',hideNote);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('panel').style.display==='block')hideNote()});

@@ -1,10 +1,11 @@
+import {SYNC_KEY} from '../data/lookup-activity.mjs?v=1';
 // Vocabulary screen, filters, selection, chapter cache, review status and delete/undo orchestration.
 // Persistence, note navigation and shared application state are supplied by the composition root.
 import {normalizeWord,isArticleBook} from '../data/core.mjs?v=5';
 import {ARTICLE_CATEGORIES} from '../data/article-validation.mjs?v=1';
 import {vocabRef,vocabTime,vocabMemoryMap,buildVocabGroups,collectVocabDeletion,restoreVocabDeletion,chapterAt,validateVocabTracker} from '../data/vocabulary-model.mjs?v=1';
 import {appendText as addVocabText} from './dom.mjs?v=1';
-export function createVocabulary({state,pdfjsLib,pdfContentsFor,retrieveBook,vocabEntries,vocabAllEntries,vocabSourceName,vocabTopicFor,persistVocabularyState,openVocabPage,viewSavedNote,toast,hideNote,hideSelectionMenu,navReconcile,loadArticleCache,showLibrary,verifyGitHub,ghRequest,articleJSON,onClose}){
+export function createVocabulary({activity,priority,onLookupSync,state,pdfjsLib,pdfContentsFor,retrieveBook,vocabEntries,vocabAllEntries,vocabSourceName,vocabTopicFor,persistVocabularyState,openVocabPage,viewSavedNote,toast,hideNote,hideSelectionMenu,navReconcile,loadArticleCache,showLibrary,verifyGitHub,ghRequest,articleJSON,onClose}){
  const $=id=>document.getElementById(id);
  const vocabChapterCache=new Map();let vocabSelecting=false,vocabType='all',vocabLimit=60;const vocabSelectedKeys=new Set(),vocabOpenGroups=new Set();let vocabTracker=null,vocabTrackerLoading=false;const VOCAB_TRACKER_KEY='reader-vocab-review-cache-v1';
  async function vocabChapters(book){
@@ -56,16 +57,56 @@ export function createVocabulary({state,pdfjsLib,pdfContentsFor,retrieveBook,voc
   const actions=addVocabText(content,'div','vocabActions');vocabAction(actions,'Go to word ↗',()=>openVocabPage(book,key));vocabAction(actions,'View note',()=>viewSavedNote(book,key));
   if(!vocabSelecting){const menu=addVocabText(row,'details','vocabMenu'),handle=addVocabText(menu,'summary','','⋮');handle.setAttribute('aria-label','Actions for '+n.phrase);const items=addVocabText(menu,'div','vocabMenuItems');vocabAction(items,'Personal Note',()=>{menu.open=false;viewSavedNote(book,key,true)});const del=vocabAction(items,'Delete',()=>{menu.open=false;deleteVocabEntries(book,[key])});del.className='vocabDanger';menu.ontoggle=()=>{if(menu.open)for(const m of $('vocabList').querySelectorAll('.vocabMenu[open]'))if(m!==menu)m.open=false}}
  }
+ function lookupSummary(a){
+  return a.count+' lookups · '+a.days.size+' days'+(a.misses?' · '+a.misses+' missed (30d)':'')+(a.explains?' · '+a.explains+' Explain (30d)':'')
+ }
+ function historyRows(stats,memory,query){
+  const list=$('lookupRows');list.replaceChildren();
+  const items=[...stats.values()].filter(a=>a.count&&(!query||[...a.forms].some(w=>w.includes(query))||a.key.includes(query)));
+  $('lookupCount').textContent='('+items.length+')';
+  if(!$('lookupHistory').open)return;
+  const sort=$('vocabSort').value;
+  const metric=a=>sort==='smart'?priority(a,memory.get(a.key)).score:sort==='lastLookup'?a.last:a.count;
+  const sorted=items.sort((a,b)=>sort==='alpha'?a.key.localeCompare(b.key):metric(b)-metric(a)||b.last-a.last);
+  let offset=0;
+  function append(){
+   for(const a of sorted.slice(offset,offset+30)){
+    const row=addVocabText(list,'div','lookupRow');
+    addVocabText(row,'strong','',[...a.forms].join(' · '));
+    const level=priority(a,memory.get(a.key)).label;
+    addVocabText(row,'div','aiSmall',(level?level+' · ':'')+lookupSummary(a));
+   }
+   offset+=30;
+   if(offset<sorted.length)vocabAction(list,'Show more',()=>{list.lastElementChild.remove();append()})
+  }
+  if(!items.length)addVocabText(list,'p','aiSmall','No matching lookups yet.');
+  append()
+ }
+ $('lookupHistory').ontoggle=()=>renderVocab();
+ try{$('lookupSync').checked=localStorage.getItem(SYNC_KEY)==='1'}catch{}
+ $('lookupSync').onchange=e=>{
+  try{localStorage.setItem(SYNC_KEY,e.target.checked?'1':'0');if(e.target.checked)onLookupSync()}
+  catch{e.target.checked=!e.target.checked;toast('Could not save lookup sync preference')}
+ };
  function renderVocab(){
   if($('vocabScreen').hidden)return;
   const root=$('vocabList'),f=vocabFilterState(),rows=vocabAllEntries().map(r=>({...r,type:isArticleBook(r.book)?'articles':'books',topic:vocabTopicFor(r.book),source:vocabSourceName(r.book,r.n)}));
   const existing=new Set(rows.map(r=>r.ref));for(const ref of vocabSelectedKeys)if(!existing.has(ref))vocabSelectedKeys.delete(ref);
-  const groups=buildVocabGroups(rows,f,vocabMemoryMap(vocabTracker)),total=groups.reduce((n,g)=>n+g.rows.length,0),unique=new Set(groups.map(g=>g.word)).size;
+  const stats=activity.index(),memory=vocabMemoryMap(vocabTracker),level=$('lookupLevel').value;
+  historyRows(stats,memory,f.query);
+  const groups=buildVocabGroups(rows,f,memory).map(g=>{
+   const a=stats.get(activity.root(g.word));
+   return {...g,activity:a,...priority(a,g.status,g.count)}
+  }).filter(g=>!level||g.label===level);
+  const metric=g=>f.sort==='smart'?g.score:f.sort==='lookups'?g.activity?.count||0:g.activity?.last||0;
+  if(['smart','lookups','lastLookup'].includes(f.sort))groups.sort((a,b)=>
+   (f.view==='source'&&(a.rows[0].source.localeCompare(b.rows[0].source)||a.rows[0].book.localeCompare(b.rows[0].book)))||metric(b)-metric(a)||b.time-a.time);
+  const total=groups.reduce((n,g)=>n+g.rows.length,0),unique=new Set(groups.map(g=>g.word)).size;
   $('vocabHardOnly').setAttribute('aria-pressed',String(f.status==='hard'));
   $('vocabRepeatedOnly').setAttribute('aria-pressed',String(f.repeated));
   $('vocabPendingOnly').setAttribute('aria-pressed',String(f.pending));
-  $('vocabResetFilters').hidden=!(f.query||f.type!=='all'||f.source||f.topic||f.status||f.repeated||f.pending);
-  $('vocabSummary').textContent=unique+' expressions · '+total+' occurrences'+(vocabSelectedKeys.size?' · selections include other filters':'');$('vocabFilterCount').textContent=[f.source,f.topic,f.status,f.repeated,f.pending].filter(Boolean).length?'('+[f.source,f.topic,f.status,f.repeated,f.pending].filter(Boolean).length+')':'';updateVocabSelection();root.replaceChildren();
+  $('vocabResetFilters').hidden=!(level||f.query||f.type!=='all'||f.source||f.topic||f.status||f.repeated||f.pending);
+  $('vocabSummary').textContent=unique+' expressions · '+total+' occurrences'+(vocabSelectedKeys.size?' · selections include other filters':'');$('vocabFilterCount').textContent=[level,f.source,f.topic,f.status,f.repeated,f.pending].filter(Boolean).length?'('+[level,f.source,f.topic,f.status,f.repeated,f.pending].filter(Boolean).length+')':'';updateVocabSelection();root.replaceChildren();
   if(f.status&&!vocabTracker){addVocabText(root,'p','vocabEmpty','Sync review status before filtering by memory.');return}
   if(!groups.length){addVocabText(root,'p','vocabEmpty',rows.length?'No matching expressions.':'Read a book or article and save a word to see it here.');return}
   let previousSource=null;
@@ -75,9 +116,14 @@ export function createVocabulary({state,pdfjsLib,pdfContentsFor,retrieveBook,voc
    const group=addVocabText(root,'details','vocabGroup'),summary=addVocabText(group,'summary',''),main=addVocabText(summary,'div','vocabGroupMain');
    addVocabText(main,'div','vocabGroupTitle',n.phrase);const meanings=[...new Set(g.rows.filter(x=>!x.n.pending).map(x=>x.n.en?.meaning||x.n.meaning).filter(Boolean))];addVocabText(main,'p','vocabGroupPreview',meanings.length>1?meanings[0]+' · More meanings inside':meanings[0]||(g.rows.every(x=>x.n.pending)?'⏳ Waiting for translation':'Personal note'));
    const meta=addVocabText(main,'div','vocabGroupMeta');addVocabText(meta,'span','',g.rows.length===g.count?g.count+' occurrence(s)':g.rows.length+' / '+g.count+' occurrences');const topics=[...new Set(g.rows.map(x=>x.topic).filter(x=>x!=='unclassified'))];if(topics.length)addVocabText(meta,'span','',topics.map(x=>ARTICLE_CATEGORIES[x]||x).join(' · '));else if(g.rows.every(x=>x.book===first.book))addVocabText(meta,'span','',first.source);else addVocabText(meta,'span','',new Set(g.rows.map(x=>x.book)).size+' sources');
+   if(g.activity?.count)addVocabText(main,'div','lookupStats',lookupSummary(g.activity));
+   if(g.label)addVocabText(meta,'span','vocabBadge','Suggested · '+g.label);
    if(vocabTracker){const badge=addVocabText(meta,'span','vocabBadge',g.status==='untracked'?'Not tracked':g.status==='ignore'?'Ignored':g.status[0].toUpperCase()+g.status.slice(1));badge.dataset.state=g.status}
    if(g.rows.some(x=>x.n.pending))addVocabText(meta,'span','vocabBadge','Pending translation');
    const speak=addVocabText(summary,'button','vocabSpeak','🔊');speak.type='button';speak.setAttribute('aria-label','Pronounce '+n.phrase);speak.onclick=e=>{e.preventDefault();e.stopPropagation();vocabSpeak(n.phrase)};addVocabText(summary,'span','vocabGroupChevron','⌄');
+   summary.addEventListener('click',event=>{
+    if(!vocabSelecting&&!group.open&&!event.target.closest('button')&&meanings.length)activity.record(n.phrase)
+   });
    group.open=vocabSelecting||vocabOpenGroups.has(g.key);group.ontoggle=()=>{if(vocabSelecting)return;if(group.open)vocabOpenGroups.add(g.key);else vocabOpenGroups.delete(g.key)};
    for(const r of g.rows)renderVocabOccurrence(group,r);
   }
@@ -93,7 +139,7 @@ export function createVocabulary({state,pdfjsLib,pdfContentsFor,retrieveBook,voc
   catch(e){updateVocabReviewStatus('Review sync failed · '+(vocabTracker?'cached status kept':'status unavailable'));if(manual)toast(e.message)}
   finally{vocabTrackerLoading=false;$('vocabReviewSync').disabled=false}
  }
- function resetVocabFilters(){vocabType='all';for(const b of $('vocabSourceTabs').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.vocabType==='all'));rebuildVocabSourceOptions();for(const id of ['vocabBook','vocabTopic','vocabMemory','vocabSearch'])$(id).value='';$('vocabDuplicates').checked=false;$('vocabPending').checked=false;vocabLimit=60}
+ function resetVocabFilters(){vocabType='all';for(const b of $('vocabSourceTabs').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.vocabType==='all'));rebuildVocabSourceOptions();for(const id of ['lookupLevel','vocabBook','vocabTopic','vocabMemory','vocabSearch'])$(id).value='';$('vocabDuplicates').checked=false;$('vocabPending').checked=false;vocabLimit=60}
  let vocabFocusTimer;
  function focusVocabWord(root,n){
   const boxes=(n.rects||[]).filter(r=>r&&['x','y','w','h'].every(k=>Number.isFinite(r[k]))&&r.w>0&&r.h>0&&r.x>=0&&r.y>=0&&r.x<1&&r.y<1);
@@ -110,14 +156,14 @@ export function createVocabulary({state,pdfjsLib,pdfContentsFor,retrieveBook,voc
  $('vocabBtn').onclick=()=>showVocabulary();
  function showVocabulary(){
   hideNote();hideSelectionMenu(true);$('readerSettings').hidden=true;$('articleSettings').hidden=true;$('vocabScreen').hidden=false;navReconcile();
-  $('vocabScreen').scrollTop=0;resetVocabFilters();$('vocabSort').value='recent';$('vocabView').value='words';$('vocabFilterPanel').open=false;
+  $('vocabScreen').scrollTop=0;resetVocabFilters();$('vocabSort').value='smart';$('vocabView').value='words';$('vocabFilterPanel').open=false;
   vocabSelecting=false;vocabSelectedKeys.clear();vocabOpenGroups.clear();updateVocabSelection();
   try{if(!vocabTracker){const cached=JSON.parse(localStorage.getItem(VOCAB_TRACKER_KEY)||'null');if(cached)vocabTracker=validateVocabTracker(cached)}}catch{}
   updateVocabReviewStatus();renderVocab();void loadArticleCache().then(()=>{if(!$('vocabScreen').hidden){rebuildVocabSourceOptions();renderVocab()}});void syncVocabReviewStatus()
  }
  $('closeVocab').onclick=()=>{$('vocabScreen').hidden=true;onClose();if(!$('libraryScreen').hidden&&!$('articleScreen').classList.contains('article-reading'))void showLibrary()};
  for(const b of $('vocabSourceTabs').querySelectorAll('button'))b.onclick=()=>{vocabType=b.dataset.vocabType;for(const x of $('vocabSourceTabs').querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));$('vocabBook').value='';rebuildVocabSourceOptions();vocabLimit=60;renderVocab()};
- for(const id of ['vocabBook','vocabTopic','vocabMemory','vocabSort','vocabView','vocabDuplicates','vocabPending'])$(id).onchange=()=>{vocabLimit=60;renderVocab();const book=$('vocabBook').value;if(book&&!isArticleBook(book)&&$('vocabView').value==='source'&&!vocabChapterCache.has(book))void vocabChapters(book).then(()=>{if(!$('vocabScreen').hidden&&$('vocabBook').value===book)renderVocab()})};
+ for(const id of ['lookupLevel','vocabBook','vocabTopic','vocabMemory','vocabSort','vocabView','vocabDuplicates','vocabPending'])$(id).onchange=()=>{vocabLimit=60;renderVocab();const book=$('vocabBook').value;if(book&&!isArticleBook(book)&&$('vocabView').value==='source'&&!vocabChapterCache.has(book))void vocabChapters(book).then(()=>{if(!$('vocabScreen').hidden&&$('vocabBook').value===book)renderVocab()})};
  $('vocabSearch').oninput=()=>{vocabLimit=60;renderVocab()};
  $('vocabHardOnly').onclick=()=>{
   if(!vocabTracker){$('vocabFilterPanel').open=true;void syncVocabReviewStatus(true);return}

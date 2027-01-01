@@ -171,7 +171,36 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   const categories=[...new Set(catalog.courses.map(c=>c.category))].sort();for(const c of categories)filter.add(new Option(c,c));if(categories.includes(chosen))filter.value=chosen;
   const grouped=filter.value?categories.filter(c=>c===filter.value):categories;
   if(!catalog.courses.length){add(root,'p',getToken()?'No courses yet. Refresh after saving a lesson.':'Connect your private repository to load saved courses.','learningMuted');return}
-  for(const category of grouped){add(root,'h3',category,'learningCategoryTitle');const grid=add(root,'div',undefined,'learningGrid');
+  const results=add(root,'div',undefined,'courseResults');
+  const summary=add(results,'p','','learningMuted');summary.setAttribute('role','status');
+  const matches=add(results,'div'),shelves=add(root,'div');
+  const normalize=value=>value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').trim();
+  function search(){
+   const q=normalize($('courseSearch').value);
+   matches.replaceChildren();results.hidden=!q;shelves.hidden=!!q;
+   if(!q)return;
+   const words=q.split(/\s+/),hit=value=>words.every(w=>normalize(value).includes(w));
+   const rows=[];
+   for(const c of catalog.courses){
+    if(!grouped.includes(c.category))continue;
+    if(hit(c.title))rows.push([c,null]);
+    for(const l of c.lessons)if(hit(l.title)||(!hit(c.title)&&hit(c.title+' '+l.title)))rows.push([c,l]);
+   }
+   summary.textContent=rows.length?rows.length+(rows.length===1?' result':' results'):'No matches. Try another title or category.';
+   let offset=0;
+   function more(){
+    for(const [c,l] of rows.slice(offset,offset+20)){
+     const b=button(matches,'',()=>l?void openLesson(c,l):openCourse(c),'courseMatch');
+     add(b,'strong',l?l.title:c.title);
+     add(b,'span',l?c.title+(progress[l.id]?.completed?' · Completed':''):'Course · '+tally(c)+' / '+c.lessons.length+' completed','learningMuted');
+    }
+    offset+=20;
+    if(offset<rows.length){const next=button(matches,'Show more',()=>{next.remove();more()})}
+   }
+   more()
+  }
+  $('courseSearch').oninput=search;search();
+  for(const category of grouped){add(shelves,'h3',category,'learningCategoryTitle');const grid=add(shelves,'div',undefined,'learningGrid');
    for(const c of catalog.courses.filter(c=>c.category===category)){
     const card=button(grid,'',()=>openCourse(c),'learningCard'),cover=add(card,'div',undefined,'learningCover');add(cover,'span',c.title.slice(0,1).toUpperCase());if(c.cover){const img=add(cover,'img');img.alt='';image(img,c.cover.path,c.cover.sha,c.cover.sha)}
     const info=add(card,'div',undefined,'learningCardInfo');add(info,'strong',c.title);add(info,'span',c.description,'learningDescription');add(info,'span',tally(c)+' / '+c.lessons.length+' completed','learningMuted');const bar=add(info,'progress');bar.max=c.lessons.length;bar.value=tally(c);bar.setAttribute('aria-label','Course progress')

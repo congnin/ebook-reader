@@ -504,6 +504,15 @@ try{
  await learnPage.reload();await learnPage.waitForSelector('#libraryScreen:not([hidden])');
  await learnPage.click('#libraryLearning');await learnPage.waitForSelector('#learningCourses .learningCard');
  assert.equal(await learnPage.locator('#learningCourses .learningCard').count(),1);
+ await learnPage.fill('#courseSearch','absent title');
+ assert.match(await learnPage.innerText('.courseResults'),/No matches/);
+ await learnPage.fill('#courseSearch','SECOND   lesson');
+ assert.equal(await learnPage.locator('.courseMatch').count(),1);
+ await learnPage.click('.courseMatch');
+ await learnPage.waitForSelector('#learningLessonBody:not(:empty)');
+ assert.match(await learnPage.innerText('#learningLessonTitle'),/Second lesson/);
+ await learnPage.click('#learningBack');await learnPage.click('#learningBack');
+ await learnPage.fill('#courseSearch','');
  await learnPage.click('#learningCourses .learningCard');await learnPage.waitForSelector('#learningLessons .learningLessonRow');
  await learnPage.locator('#learningLessons .learningLessonRow').first().click();await learnPage.waitForSelector('#learningLessonBody strong');
  await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody img')?.naturalWidth>0);

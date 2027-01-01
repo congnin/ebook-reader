@@ -786,6 +786,16 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  await originalPage.waitForTimeout(380);
  assert.equal(await originalPage.isVisible('#panel'),false);
  assert.equal(await originalPage.isVisible('.articleTranslation'),false);
+ await originalPage.click('#articleNoteActions summary');
+ await originalPage.click('#articleBilingual');
+ assert.equal(await originalPage.isVisible('.articleTranslation'),true);
+ await originalPage.click('#articleNoteActions summary');
+ await originalPage.click('#articleBilingual');
+ assert.equal(await originalPage.isVisible('.articleTranslation'),false);
+ await originalPage.click('#articleNoteActions summary');
+ await originalPage.click('#articleGuide');
+ assert.equal(await originalPage.isVisible('#helpScreen'),true);
+ await originalPage.click('#closeHelp');
  // Reserve the fixed toolbar button's space: real pointer input must reach Aa and actions at phone widths.
  for(const width of [360,390]){
   await originalPage.setViewportSize({width,height:780});
@@ -837,7 +847,7 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').evaluate(el=>getComputedStyle(el).fontSize),'12px');
  assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').evaluate(el=>getComputedStyle(el).textAlign),'center');assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption em').count(),1);
  assert.equal(await originalPage.locator('#articleBody .articleFigure figcaption').count(),0);
- assert.equal(await originalPage.locator('#articleBody .articleSource').first().getAttribute('href'),'https://example.org/same-source-test');
+ assert.equal(await originalPage.locator('#articleInfoContent .articleSource').first().getAttribute('href'),'https://example.org/same-source-test');
  assert.match(await originalPage.locator('#articleBody .articleParagraph').first().innerText(),/^Article with a photo\.$/);
  await originalPage.reload();await originalPage.waitForSelector('#articleBody .articleFigure img:not([hidden])');assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
  assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').count(),1);

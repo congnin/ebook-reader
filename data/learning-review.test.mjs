@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {memory,dueQueue,rating,gotDays} from './learning-review.mjs';
+const now=Date.parse('2027-01-01T16:59:00Z'),day=86400000;
+const fresh={due:now-100,days:0},weak={due:now,recall:['again','again']},old={due:now-6*day},future={...weak,due:now+1};
+assert.deepEqual(dueQueue([fresh,weak,old,future],now),[old,weak,fresh]);
+assert.equal(memory(weak).label,'Struggling');
+assert.equal(memory(fresh).label,'New');
+assert.equal(gotDays(fresh),3);
+assert.equal(gotDays({days:24}),30);
+assert.equal(rating(fresh,'again',now).due,now+60000);
+assert.equal(rating(fresh,'hard',now+60000).due,now+60000+2*day);
+assert.equal(rating(fresh,'hard',now+60000).reviewDay,'2027-01-02');
+let card=weak;
+for(let i=0;i<6;i++)card=rating(card,'got',card.due);
+assert.equal(memory(card).boost,0);
+assert.equal(memory(card).label,'Remembered 3 in a row');
+assert.equal(card.recall.length,5);
+assert.equal(weak.recall.length,2);

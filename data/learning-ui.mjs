@@ -1,3 +1,4 @@
+import {memory,dueQueue,rating,gotDays} from './learning-review.mjs?v=1';
 import {LESSON_FOCUS,lessonImprovePrompt,relatedMeanings} from './explanation-focus.mjs?v=1';
 import {LEARNING_INDEX,validateLearningCatalog,decodeContent,decodeText,resumeLesson,readLearningProgress,writeLearningProgress,resolveLessonRevision,learningSectionRanges} from './learning-core.mjs?v=2';
 import {renderLearningMarkdown} from './learning-markdown.mjs?v=1';
@@ -66,7 +67,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   const entries=new Map();
   for(const c of catalog.courses)for(const l of c.lessons)entries.set(l.id,{c,l});
   const all=cards().filter(x=>entries.has(x.id)).sort((a,b)=>a.due-b.due);
-  const due=all.filter(x=>x.due<=Date.now());
+  const due=dueQueue(all,Date.now());
   const today=dayKey();
   let finished;
   try{const saved=JSON.parse(localStorage.getItem(dailyKey)||'null');
@@ -87,6 +88,8 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   const review=add(steps,'div');
   add(review,'strong','Review today');
   add(review,'span',total?reviewed+' / '+total+' reviewed':'No reviews due','learningMuted');
+  const focus=due.slice(0,remaining).filter(x=>memory(x).boost>0).length;
+  if(focus)add(review,'small',focus+' to revisit in this session','learningMuted');
   const lessonStep=add(steps,'div');
   add(lessonStep,'strong',finished?'Lesson complete':target?(progress[target.l.id]?.visitedAt?'Continue learning':'Next lesson'):'All lessons complete');
   const pick=finished||target;
@@ -111,24 +114,26 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   if(reviewing)add(heading,'strong','Recall from memory');
   add(heading,'span',due.length+' due','learningMuted');
   if(!all.length)add(box,'p','Select a passage in a lesson and tap Save concept to create your first review card.','learningMuted');
-  else if(!due.length)add(box,'p','Next review · '+new Date(all[0].due).toLocaleDateString(),'learningMuted');
+  else if(!due.length)add(box,'p','Next review · '+new Date(all[0].due).toLocaleDateString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'}),'learningMuted');
   else if(reviewing){
    const card=due[0],{c,l}=entries.get(card.id);
    add(box,'small',c.title+' / '+l.title,'learningMuted');
+   add(box,'div',memory(card).label,'learningMuted');
    add(box,'p',card.prompt,'dailyPrompt').tabIndex=-1;
    const reveal=button(box,'Show answer',()=>{
     reveal.hidden=true;
     add(box,'blockquote',card.answer);
     const actions=add(box,'div',undefined,'studyLine');
-    function rate(days){
-     const next=new Date();next.setDate(next.getDate()+days);next.setHours(0,0,0,0);
+    function rate(choice){
      const list=cards(),item=list.find(x=>x.id===card.id&&x.answer===card.answer);
-     if(item&&item.due===card.due){item.due=next.getTime();item.days=days;item.reviewDay=dayKey();if(!persist(list))return}
+     if(item&&item.due===card.due){Object.assign(item,rating(item,choice,Date.now()));if(!persist(list))return}
      release();renderHome();
     }
-    const interval=Math.min(30,Math.max(3,(card.days||0)*2));
-    button(actions,'Again · tomorrow',()=>rate(1));
-    button(actions,'Got it · '+interval+'d',()=>rate(interval));
+    const interval=gotDays(card);
+    button(actions,'Again · tomorrow',()=>rate('again'));
+    button(actions,'Hard · 2d',()=>rate('hard'));
+    button(actions,'Got it · '+interval+'d',()=>rate('got'));
+    button(box,'Revisit lesson',()=>{reviewing=false;void openLesson(c,l)});
    },'studyPrimary');
    button(box,'Pause review',()=>{reviewing=false;release();renderHome()},'dailyPause');
   }
@@ -136,7 +141,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
    const shelf=add(box,'details');add(shelf,'summary','Saved concepts · '+all.length);
    for(const card of all){
     const {c,l}=entries.get(card.id),item=add(shelf,'div',undefined,'studySaved');
-    add(item,'strong',l.title);add(item,'p',card.answer);
+    add(item,'strong',l.title);add(item,'div',memory(card).label+' · '+(card.due<=Date.now()?'Due':new Date(card.due).toLocaleDateString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'})),'learningMuted');add(item,'p',card.answer);
     button(item,'Open lesson',()=>void openLesson(c,l));
     button(item,'Remove',()=>{
      if(confirm('Remove this review card?')&&persist(cards().filter(x=>x.id!==card.id||x.answer!==card.answer))){release();renderHome()}

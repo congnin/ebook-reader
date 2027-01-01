@@ -575,18 +575,20 @@ try{
  await learnPage.click('#learningCourses .learningResume');await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody').textContent.includes('Another example'));
  assert.match(await learnPage.innerText('#learningLessonStatus'),/offline/);assert.equal(reads.length,previousReads);
  await learnPage.click('#learningBack');await learnPage.click('#learningBack');
- await learnPage.evaluate(()=>localStorage.setItem('learning-recall-v1',JSON.stringify([1,2,3,4].map(i=>({id:'demo-one',prompt:'Question '+i,answer:'Answer '+i,due:i,days:0})))));
+ await learnPage.evaluate(()=>localStorage.setItem('learning-recall-v1',JSON.stringify([1,2,3,4].map(i=>({id:'demo-one',prompt:'Question '+i,answer:'Answer '+i,due:i,days:0,recall:i===3?['again','again']:[]})))));
  await learnPage.reload();await learnPage.click('#libraryLearning');
  await learnPage.setViewportSize({width:320,height:740});
  await learnPage.click('.dailyStart');
  await learnPage.click('.dailyPause');
  await learnPage.click('.dailyStart');
- for(let i=1;i<=3;i++){
+ assert.match(await learnPage.innerText('.dailyPlan'),/Struggling/);
+ for(const i of [3,1,2]){
   assert.equal(await learnPage.innerText('.dailyPrompt'),'Question '+i);
   await learnPage.click('.dailyPlan .studyPrimary');
-  await learnPage.getByRole('button',{name:'Again · tomorrow'}).click();
+  await learnPage.getByRole('button',{name:i===3?'Hard · 2d':'Again · tomorrow'}).click();
  }
  assert.equal(await learnPage.locator('.dailyPrompt').count(),0);
+ assert.deepEqual(await learnPage.evaluate(()=>JSON.parse(localStorage.getItem('learning-recall-v1'))[2].recall),['again','again','hard']);
  assert.equal(await learnPage.evaluate(()=>JSON.parse(localStorage.getItem('learning-recall-v1'))[3].due),4);
  assert.ok(await learnPage.locator('.dailyPlan').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  await learnPage.click('#learningBack');

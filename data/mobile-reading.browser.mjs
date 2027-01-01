@@ -613,6 +613,14 @@ try{
  await learnPage.evaluate(()=>localStorage.setItem('learning-recall-v1',JSON.stringify([1,2,3,4].map(i=>({id:'demo-one',prompt:'Question '+i,answer:'Answer '+i,due:i,days:0,recall:i===3?['again','again']:[]})))));
  await learnPage.reload();await learnPage.click('#libraryLearning');
  await learnPage.setViewportSize({width:320,height:740});
+ const storedLearning=()=>learnPage.evaluate(()=>['learning-recall-v1','reader-learning-progress-v1','learning-activity-v1'].map(k=>localStorage.getItem(k)));
+ const beforePick=await storedLearning();
+ assert.match(await learnPage.innerText('.pickInfo'),/Struggling/);
+ await learnPage.click('.pickAnother');
+ assert.match(await learnPage.innerText('.pickInfo'),/Second lesson/);
+ await learnPage.click('.pickAnother');
+ assert.match(await learnPage.innerText('.pickInfo'),/First lesson/);
+ assert.deepEqual(await storedLearning(),beforePick);
  await learnPage.click('.knowledgeMap > summary');
  await learnPage.click('.mapFilters [data-filter="weak"]');
  await learnPage.click('.mapNode > summary');

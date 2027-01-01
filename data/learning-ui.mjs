@@ -1,3 +1,4 @@
+import {recommend} from './learning-recommend.mjs?v=1';
 import {knowledge} from './knowledge-map.mjs?v=1';
 import {recordActivity,weekSummary} from './learning-week.mjs?v=1';
 import {setupRequests} from './lesson-requests.mjs?v=1';
@@ -97,11 +98,11 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
  }
  let mapOpen=false,mapFilter='all';
  const expandedCourses=new Set();
- function renderKnowledge(root,rows){
+ function renderKnowledge(root,nodes){
   const box=add(root,'details',undefined,'knowledgeMap');
   const label=add(box,'summary','Knowledge map');
   const count=add(label,'span','','learningMuted');
-  const nodes=knowledge(catalog.courses,progress,rows,Date.now());
+
   const weak=nodes.filter(n=>n.weak.length).length;
   count.textContent=weak?weak+' to revisit':nodes.length+' lessons';
   const body=add(box,'div');
@@ -150,7 +151,9 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   const entries=new Map();
   for(const c of catalog.courses)for(const l of c.lessons)entries.set(l.id,{c,l});
   const all=cards().filter(x=>entries.has(x.id)).sort((a,b)=>a.due-b.due);
-  const due=dueQueue(all,Date.now());
+  const now=Date.now();
+  const due=dueQueue(all,now);
+  const nodes=knowledge(catalog.courses,progress,all,now);
   const today=dayKey();
   let finished;
   try{const saved=JSON.parse(localStorage.getItem(dailyKey)||'null');
@@ -159,9 +162,9 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   const reviewed=all.filter(x=>x.reviewDay===today).length;
   const remaining=Math.min(due.length,Math.max(0,3-reviewed));
   if(!remaining)reviewing=false;
-  const last=resumeLesson(catalog.courses,progress);
+  const suggestions=recommend(nodes,progress,due);
   const pending=[...entries.values()].filter(x=>!progress[x.l.id]?.completed);
-  const target=last&&!progress[last.lesson.id]?.completed?entries.get(last.lesson.id):pending[0];
+  let choice=0;
   const box=add(root,'section',undefined,'studyBox dailyPlan');
   const top=add(box,'div',undefined,'studyLine');
   add(top,'h3','Today’s learning');
@@ -173,17 +176,33 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   add(review,'span',total?reviewed+' / '+total+' reviewed':'No reviews due','learningMuted');
   const focus=due.slice(0,remaining).filter(x=>memory(x).boost>0).length;
   if(focus)add(review,'small',focus+' to revisit in this session','learningMuted');
-  const lessonStep=add(steps,'div');
-  add(lessonStep,'strong',finished?'Lesson complete':target?(progress[target.l.id]?.visitedAt?'Continue learning':'Next lesson'):'All lessons complete');
-  const pick=finished||target;
-  if(pick)add(lessonStep,'span',pick.c.title+' · '+pick.l.title,'learningMuted');
-  const go=()=>{reviewing=false;void openLesson(target.c,target.l)};
+  if(finished){
+   const done=add(steps,'div');
+   add(done,'strong','Lesson complete');
+   add(done,'span',finished.c.title+' · '+finished.l.title,'learningMuted');
+  }
+  if(!pending.length&&!finished)add(steps,'strong','All lessons complete');
   if(remaining&&!reviewing){
    button(box,'Start review · '+remaining,()=>{reviewing=true;release();renderHome();root.querySelector('.dailyPrompt')?.focus()},'studyPrimary dailyStart');
   }
-  if(target&&!reviewing){
-   const jump=button(box,remaining?'Go straight to lesson →':finished?'Learn another lesson →':'Start lesson →',go,'learningResume');
+  if(suggestions.length&&!reviewing){
+   const panel=add(box,'div',undefined,'lessonPick');
+   const info=add(panel,'div',undefined,'pickInfo');
+   info.setAttribute('aria-live','polite');
+   const name=add(info,'strong'),why=add(info,'small',undefined,'learningMuted');
+   const jump=button(panel,'',()=>{
+    const pick=suggestions[choice];
+    void openLesson(pick.course,pick.lesson)
+   },'learningResume');
    if(remaining||finished)jump.classList.add('dailySkip');
+   function show(){
+    const pick=suggestions[choice];
+    name.textContent=pick.course.title+' · '+pick.lesson.title;
+    why.textContent=pick.reason;
+    jump.textContent=pick.action+' →';
+   }
+   if(suggestions.length>1)button(panel,'Another suggestion',()=>{choice=(choice+1)%suggestions.length;show()},'pickAnother');
+   show()
   }
   if(finished&&!reviewing){
    const challenge=add(box,'details',undefined,'dailyChallenge');
@@ -191,7 +210,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
    add(challenge,'p','Think of a real situation where you could use “'+finished.l.title+'”. What would you do differently, and why?');
    button(challenge,'Check the lesson',()=>void openLesson(finished.c,finished.l));
   }
-  if(!remaining&&(finished||!target))add(box,'p','You’re done for today.','dailyDone');
+  if(!remaining&&(finished||!suggestions.length))add(box,'p','You’re done for today.','dailyDone');
   if(!remaining&&due.length)add(box,'p','Your short session is complete. Remaining cards keep their due dates.','learningMuted');
   const heading=add(box,'div',undefined,'studyLine');
   if(reviewing)add(heading,'strong','Recall from memory');
@@ -232,7 +251,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
    }
   }
   renderWeek(root,entries,today);
-  renderKnowledge(root,all);
+  renderKnowledge(root,nodes);
   add(root,'h3','My courses · '+(entries.size-pending.length)+' / '+entries.size+' lessons complete');
   root.append(home.querySelector('.learningTools'));
  }

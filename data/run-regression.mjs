@@ -1,3 +1,4 @@
+import './learning-recommend.test.mjs';
 import './knowledge-map.test.mjs';
 import './learning-week.test.mjs';
 import './learning-review.test.mjs';

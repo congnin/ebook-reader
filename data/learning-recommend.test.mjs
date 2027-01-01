@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {recommend} from './learning-recommend.mjs';
+import {knowledge} from './knowledge-map.mjs';
+import {dueQueue} from './learning-review.mjs';
+const courses=[{id:'ai',lessons:[{id:'a',title:'RAG'},{id:'b',title:'Workshop'}]},{id:'data',lessons:[{id:'c',title:'Database and Cache'}]}];
+const progress={a:{visitedAt:90,completed:true},b:{visitedAt:50,completed:true}};
+const cards=[{id:'b',due:20,recall:['hard']},{id:'b',due:22,recall:['again']},{id:'x',due:11,recall:['again']}];
+const input=JSON.stringify([progress,cards]);
+const run=(p,now)=>recommend(knowledge(courses,p,cards,now),p,dueQueue(cards,now));
+assert.equal(run({},0)[0].lesson.id,'a');
+assert.equal(run(progress,15)[0].action,'Related lesson');
+assert.deepEqual(run(progress,25).map(x=>x.lesson.id),['b','c']);
+assert.equal(run({...progress,b:{visitedAt:100}},15)[0].action,'Continue lesson');
+assert.equal(run({a:progress.a},15)[0].action,'Next in course');
+assert.deepEqual(run({...progress,c:{completed:true}},15),[]);
+assert.deepEqual(run({...progress,c:{completed:true}},25).map(x=>x.lesson.id),['b']);
+assert.equal(JSON.stringify([progress,cards]),input);

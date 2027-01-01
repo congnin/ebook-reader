@@ -535,3 +535,8 @@ body[data-reader-theme=dark] #requestDialog{background:#24343e;color:#f0f5fa;col
 .mapInfo{display:grid;gap:10px;padding-bottom:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .mapInfo p{margin:0}
 #learningScreen .mapJump{text-align:left;border-radius:12px;background:#619b9e16;color:inherit;padding:12px}
+
+.lessonPick{margin:14px 0 8px;padding:12px;border-radius:14px;background:#379b8410;overflow-wrap:anywhere}
+.pickInfo small{display:block;font-size:14px;line-height:1.45;margin-top:5px}
+#learningScreen .lessonPick .learningResume{margin:10px 0 0}
+#learningScreen .lessonPick .pickAnother{display:block;background:transparent;color:inherit;border:0;text-decoration:underline;text-underline-offset:4px;margin:auto;font-size:14px;min-height:44px}

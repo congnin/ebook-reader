@@ -1,3 +1,4 @@
+import {createActivity,priority,SYNC_KEY} from './lookup-activity.mjs';
 import assert from 'node:assert/strict';
 import {createVocabulary} from '../ui/vocabulary.mjs';
 import {vocabEntries,vocabRef} from './vocabulary-model.mjs';
@@ -13,7 +14,19 @@ export async function runVocabularyControllerTests(){
   for(const kind of ['all','books','articles']){const el=node('button');el.dataset.vocabType=kind;get('vocabSourceTabs').append(el)}
   get('vocabScreen').hidden=true;get('libraryScreen').hidden=true;
   const noop=()=>{};const entries=book=>vocabEntries(state.notes,book);
-  const controller=createVocabulary({state,pdfjsLib:{},pdfContentsFor:noop,retrieveBook:noop,vocabEntries:entries,vocabAllEntries:()=>Object.keys(state.notes).flatMap(book=>entries(book).map(({key,n})=>({book,key,n,ref:vocabRef(book,key)}))),vocabSourceName:()=> 'Fixture Book',vocabTopicFor:()=> 'unclassified',persistVocabularyState:async(notes,inbox)=>{writes.push([notes,inbox]);state.notes=notes;state.inbox=inbox},openVocabPage:noop,viewSavedNote:noop,toast:(message,undo)=>messages.push({message,undo}),hideNote:noop,hideSelectionMenu:noop,navReconcile:noop,loadArticleCache:async()=>{},showLibrary:noop,verifyGitHub:noop,ghRequest:noop,articleJSON:x=>x,onClose:noop});
+  const activity=createActivity(old.localStorage,w=>w.toLowerCase(),w=>['swore','sworn'].includes(w)?'swear':w,noop,assert.fail);
+  activity.record('Swore');activity.record('sworn');
+  assert.equal(activity.index().get('swear').count,1);
+  assert.equal(await activity.sync(assert.fail,assert.fail),false);
+  old.localStorage.setItem(SYNC_KEY,'1');
+  let remote={sha:'test',data:{version:1,events:[1,2].map(d=>[Date.now()-86400000*d,'swear','lookup'])}};
+  await activity.sync(async()=>remote,async data=>{remote.data=data});
+  await activity.sync(async()=>remote,assert.fail);
+  const stats=activity.index().get('swear');
+  assert.equal(stats.count,3);assert.equal(priority(stats,'new').label,'Difficult');
+  assert.ok(priority(stats,'known').score<0);
+  assert.equal(priority({...stats,streak:2},'new').label,'Struggling');
+  const controller=createVocabulary({activity,priority,onLookupSync:noop,state,pdfjsLib:{},pdfContentsFor:noop,retrieveBook:noop,vocabEntries:entries,vocabAllEntries:()=>Object.keys(state.notes).flatMap(book=>entries(book).map(({key,n})=>({book,key,n,ref:vocabRef(book,key)}))),vocabSourceName:()=> 'Fixture Book',vocabTopicFor:()=> 'unclassified',persistVocabularyState:async(notes,inbox)=>{writes.push([notes,inbox]);state.notes=notes;state.inbox=inbox},openVocabPage:noop,viewSavedNote:noop,toast:(message,undo)=>messages.push({message,undo}),hideNote:noop,hideSelectionMenu:noop,navReconcile:noop,loadArticleCache:async()=>{},showLibrary:noop,verifyGitHub:noop,ghRequest:noop,articleJSON:x=>x,onClose:noop});
   controller.show();await Promise.resolve();
   assert.equal(get('vocabSummary').textContent,'1 expressions · 1 occurrences');
   get('vocabSearch').value='missing';get('vocabSearch').oninput();assert.match(get('vocabList').children[0].textContent,/No matching/);

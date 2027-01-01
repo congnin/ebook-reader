@@ -506,3 +506,14 @@ body[data-reader-theme=dark] .studyBox{background:#24343e}
 .requestRow{border-top:1px solid #8295a755;padding:8px 0}
 .requestRow p{margin:4px 0}
 body[data-reader-theme=dark] #requestDialog{background:#24343e;color:#f0f5fa;color-scheme:dark}
+
+.learningWeek{border:1px solid #8098a650;border-radius:16px;padding:14px;margin:16px 0;line-height:1.5;overflow-wrap:anywhere}
+.weekHead{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+.weekStrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:12px -6px 4px}
+.weekStrip>div{display:grid;justify-items:center;gap:5px}
+.weekStrip small{font-size:12px}
+.weekStrip span{display:grid;place-items:center;border-radius:50%;width:min(28px,100%);aspect-ratio:1;font:600 13px system-ui;background:#859aaa18}
+.weekActive span{color:white;background:#166553}
+.weekStrip [aria-current] span{outline:2px solid #399a85;outline-offset:2px}
+.learningWeek summary{cursor:pointer;font-size:14px;padding:12px 0 6px}
+.learningWeek button{display:block;white-space:normal;max-width:100%;min-height:44px;text-align:left}

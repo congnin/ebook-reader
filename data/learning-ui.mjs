@@ -1,3 +1,4 @@
+import {recordActivity,weekSummary} from './learning-week.mjs?v=1';
 import {setupRequests} from './lesson-requests.mjs?v=1';
 import {questionsFor} from './lesson-quiz.mjs?v=1';
 import {memory,dueQueue,rating,gotDays} from './learning-review.mjs?v=1';
@@ -65,6 +66,34 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
  const dayKey=()=>dayFormat.format(Date.now());
  const dailyKey='reader-learning-finish-v1';
  let reviewing=false;
+ function track(kind,id,index){
+  try{recordActivity(localStorage,dayKey(),kind,id,index)}
+  catch{toast('Could not save weekly activity on this device.')}
+ }
+ function renderWeek(root,entries,today){
+  const box=add(root,'section',undefined,'learningWeek');
+  let w;
+  try{w=weekSummary(localStorage,today)}catch{add(box,'p','Weekly activity unavailable.');return}
+  const head=add(box,'div',undefined,'weekHead');
+  add(head,'strong','This week · '+w.count+'/7');
+  add(head,'span',w.streak?w.streak+'-day streak':'Start a streak','learningMuted');
+  const strip=add(box,'div',undefined,'weekStrip');
+  w.days.forEach(({date,active},i)=>{
+   const cell=add(strip,'div',undefined,active?'weekActive':'weekIdle');
+   if(date===today)cell.setAttribute('aria-current','date');
+   cell.setAttribute('aria-label',date+(active?' · studied':date>today?' · upcoming':' · no activity'));
+   add(cell,'small',['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]);
+   add(cell,'span',active?'✓':String(Number(date.slice(-2))));
+  });
+  const detail=add(box,'details');
+  const count=(n,name)=>n+' '+name+(n===1?'':'s');
+  add(detail,'summary',[count(w.lessons.length,'lesson'),count(w.reviews,'review'),count(w.questions,'quiz answer')].join(' · '));
+  for(const id of w.lessons){
+   const entry=entries.get(id);
+   if(entry)button(detail,entry.l.title,()=>void openLesson(entry.c,entry.l));
+  }
+  add(detail,'p','Finish a lesson, rate a review card or answer a Quick Check to count today. Repeat answers count once per question each day. Saved on this device · Vietnam time.','learningMuted');
+ }
  function studyHome(root){
   const entries=new Map();
   for(const c of catalog.courses)for(const l of c.lessons)entries.set(l.id,{c,l});
@@ -128,7 +157,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
     const actions=add(box,'div',undefined,'studyLine');
     function rate(choice){
      const list=cards(),item=list.find(x=>x.id===card.id&&x.answer===card.answer);
-     if(item&&item.due===card.due){Object.assign(item,rating(item,choice,Date.now()));if(!persist(list))return}
+     if(item&&item.due===card.due){Object.assign(item,rating(item,choice,Date.now()));if(!persist(list))return;track('review')}
      release();renderHome();
     }
     const interval=gotDays(card);
@@ -150,6 +179,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
     });
    }
   }
+  renderWeek(root,entries,today);
   add(root,'h3','My courses · '+(entries.size-pending.length)+' / '+entries.size+' lessons complete');
   root.append(home.querySelector('.learningTools'));
  }
@@ -168,6 +198,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
     const option=button(options,'ABCD'[i]+'. '+label,()=>{
      for(const b of options.children)b.disabled=true;
      const right=i===correct;
+     track('quiz',l.id,index);
      if(right)score++;
      options.children[correct].classList.add('quizRight');
      if(!right)option.classList.add('quizWrong');
@@ -384,6 +415,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
  $('learningImproveToggle').onclick=()=>{captureSelection();const panel=$('learningImprovePanel');panel.hidden=!panel.hidden;const scope=$('learningImproveScope');scope.replaceChildren();add(scope,'span',improveSelection?'Selected: '+improveSelection:'Whole lesson. Select a passage first for a narrower question.');if(improveSelection){const refs=relatedMeanings(getNotes(),improveSelection,'','');for(const r of refs)add(scope,'p','Saved meaning: '+r.n.vi.meaning)}};
  $('learningImproveCopy').onclick=async()=>{if(!lessonReady||!lesson)return;const prompt=lessonImprovePrompt(lesson,$('learningImproveFocus').value,improveSelection);try{await navigator.clipboard.writeText(prompt);toast('Instructions copied · send manually when ready')}catch{window.prompt('Copy instructions',prompt)}};
  $('learningComplete').onclick=()=>{if(!lesson||loadingLesson)return;const done=!progress[lesson.id]?.completed;saveProgress({completed:done});
+  if(progress[lesson.id]?.completed===done)track(done?'complete':'undo',lesson.id);
   if(done&&progress[lesson.id]?.completed)try{localStorage.setItem(dailyKey,JSON.stringify({day:dayKey(),id:lesson.id}))}catch{toast('Daily summary unavailable')}
   paintLessonButtons()};
  $('learningNext').onclick=()=>{const i=course?.lessons.findIndex(x=>x.id===lesson?.id);if(i>=0&&i+1<course.lessons.length){saveProgress();void openLesson(course,course.lessons[i+1])}};

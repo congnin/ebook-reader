@@ -527,6 +527,7 @@ try{
  await learnPage.getByRole('button',{name:'Open lesson',exact:true}).click();
  await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody').textContent.includes('Another example'));
  await learnPage.click('#learningBack');await learnPage.click('#learningBack');
+ assert.equal(await learnPage.locator('.weekActive').count(),0);
  await learnPage.fill('#courseSearch','absent title');
  assert.match(await learnPage.innerText('.courseResults'),/No matches/);
  await learnPage.fill('#courseSearch','SECOND   lesson');
@@ -603,6 +604,8 @@ try{
  assert.equal(await learnPage.innerText('.studyBox blockquote'),'Concept');
  await learnPage.getByRole('button',{name:'Got it · 3d'}).click();
  assert.match(await learnPage.innerText('.studyBox'),/0 due/);
+ assert.equal(await learnPage.locator('.weekActive').count(),1);
+ assert.match(await learnPage.innerText('.learningWeek summary'),/1 lesson · 1 review · 2 quiz answers/);
  assert.match(await learnPage.innerText('.dailySteps'),/1 \/ 1 reviewed/);
  await learnPage.click('#learningCourses .learningResume');await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody').textContent.includes('Another example'));
  assert.match(await learnPage.innerText('#learningLessonStatus'),/offline/);assert.equal(reads.length,previousReads);
@@ -622,6 +625,7 @@ try{
  assert.equal(await learnPage.locator('.dailyPrompt').count(),0);
  assert.deepEqual(await learnPage.evaluate(()=>JSON.parse(localStorage.getItem('learning-recall-v1'))[2].recall),['again','again','hard']);
  assert.equal(await learnPage.evaluate(()=>JSON.parse(localStorage.getItem('learning-recall-v1'))[3].due),4);
+ assert.ok(await learnPage.locator('.learningWeek').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  assert.ok(await learnPage.locator('.dailyPlan').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  await learnPage.click('#learningBack');
  console.log('Learning: separate course catalog, Markdown/table/diagram/image, inert HTML, explicit completion, continue and offline cache passed');

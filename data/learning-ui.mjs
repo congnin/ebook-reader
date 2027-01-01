@@ -1,3 +1,4 @@
+import {splitVisual,notebook} from './visual-note.mjs?v=1';
 import {lessonPack} from './lesson-pack.mjs?v=1';
 import {recommend} from './learning-recommend.mjs?v=1';
 import {knowledge} from './knowledge-map.mjs?v=1';
@@ -34,7 +35,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
  async function loadCache(){if(loaded)return;if(loading)return loading;loading=(async()=>{try{const old=await cached('catalog');if(old?.catalog){catalog=validateLearningCatalog(old.catalog);indexSha=old.sha||null;etag=old.etag||null}}catch{status('Saved learning catalog could not be loaded. Refresh to retry.')}finally{loaded=true;loading=null}})();return loading}
  function saveProgress(patch={}){
   if(view!=='lesson'||!lesson||loadingLesson||!lessonReady)return;
-  try{progress=writeLearningProgress(localStorage,lesson.id,{visitedAt:Date.now(),scroll:readingMode==='quick'?fullScroll:screen.scrollTop,...patch})}
+  try{progress=writeLearningProgress(localStorage,lesson.id,{visitedAt:Date.now(),scroll:readingMode!=='full'?fullScroll:screen.scrollTop,...patch})}
   catch{toast('Learning progress could not be saved on this device')}
  }
  function image(node,path,rev,expected=null){
@@ -475,7 +476,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
     catch(e){if(saved?.path===l.path&&typeof saved.markdown==='string'){text=saved.markdown;old=true}else throw e}
    }
    if(g!==generation||!visible()||view!=='lesson')return;
-   const pack=lessonPack(text);
+   const visual=splitVisual(text),pack=lessonPack(visual.text);
    body.replaceChildren(renderLearningMarkdown(pack.body,l.path,(node,path)=>image(node,path,l.sha)));
    // Remove duplicate H1 converted to H2 when source title matches catalog.
    const first=body.firstElementChild?.firstElementChild;if(first?.tagName==='H2'&&first.textContent.trim()===l.title.trim())first.remove();
@@ -486,6 +487,9 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
    if(ranges){
     const root=body.firstElementChild,nodes=Array.from(root.children);
     const controls=document.createElement('div');controls.className='learningMode';controls.setAttribute('role','group');controls.setAttribute('aria-label','Lesson reading mode');
+    const sheet=visual.note?notebook(visual.note):null;
+    const tab=sheet?button(controls,'Visual Summary',()=>showMode('visual')):null;
+    if(sheet){controls.classList.add('inkModes');body.append(sheet)}
     const quick=button(controls,'Quick review',()=>showMode('quick'));
     const full=button(controls,'Full lesson',()=>showMode('full'));
     
@@ -495,11 +499,12 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
      if(!initial&&readingMode==='full')fullScroll=screen.scrollTop;
      readingMode=mode;improveSelection='';$('studyClip').hidden=true;$('learningImprovePanel').hidden=true;
      for(const [i,node] of nodes.entries())node.hidden=i>=ranges.quick&&(mode==='quick'?i>=ranges.full:i<ranges.full);
+     if(sheet){sheet.hidden=mode!=='visual';root.hidden=mode==='visual';tab.setAttribute('aria-pressed',String(mode==='visual'))}
      quick.setAttribute('aria-pressed',String(mode==='quick'));full.setAttribute('aria-pressed',String(mode==='full'));
 
-     lessonMap(body);screen.scrollTop=mode==='quick'?0:fullScroll;saveProgress();
+     lessonMap(body);screen.scrollTop=mode==='full'?fullScroll:0;saveProgress();
     }
-    showMode(fullScroll>0?'full':'quick',true);
+    showMode(fullScroll>0?'full':sheet?'visual':'quick',true);
    }else{lessonMap(body);screen.scrollTop=fullScroll;saveProgress()}
    interactive(l,pack.quiz);practice(l,body);lessonMap(body);
    paintLessonButtons()

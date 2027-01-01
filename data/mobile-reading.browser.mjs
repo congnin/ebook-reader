@@ -498,7 +498,7 @@ try{
   reads.push(path);
   if(path===rootLearn+'/index.json')return reply(JSON.stringify(fixtureCatalog),'a'.repeat(40));
   if(path===onePath)return reply(learnText,aLesson.sha);
-  if(path===twoPath)return reply("# Second lesson\n\nAnother example.\n\n<!-- study-pack-v1 -->\n## Quick Check\n\n### Q1 How many wheels on two bicycles?\n\n- A. 2\n- B. 4\n- C. 6\n- D. 8\n\n<details><summary>Show answer</summary> Answer: B\n\n- A. One bicycle.\n- B. Two pairs.\n- C. Three pairs.\n- D. Four pairs.\n\n</details>\n<!-- /study-pack -->",bLesson.sha);
+  if(path===twoPath)return reply("# Second lesson\n\n<!-- visual-note-v1\n{\"tag\":\"DEMO 02\",\"title\":\"Demo\",\"lead\":\"Lời giới thiệu\",\"goal\":\"Một tình huống\",\"compare\":[[\"A\",\"X\"],[\"B\",\"Y\"]],\"steps\":[[\"Mục tiêu\",\"Choose\"],[\"Đề nghị\",\"Suggest\"],[\"Thực thi\",\"Run\"],[\"Xác minh\",\"Verify\"]],\"example\":[[\"A\",\"One\"],[\"B\",\"Two\"],[\"C\",\"Three\"]],\"question\":\"Thử trả lời\",\"answer\":\"Gợi ý\",\"takeaway\":\"Nhớ điều này\"}\n-->\n\n## Quick Review\n\nPreview.\n\n## Deep Learning\n\nAnother example.\n\n<!-- study-pack-v1 -->\n## Quick Check\n\n### Q1 How many wheels on two bicycles?\n\n- A. 2\n- B. 4\n- C. 6\n- D. 8\n\n<details><summary>Show answer</summary> Answer: B\n\n- A. One bicycle.\n- B. Two pairs.\n- C. Three pairs.\n- D. Four pairs.\n\n</details>\n<!-- /study-pack -->",bLesson.sha);
   if(path===imagePath)return reply('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80"><rect width="160" height="80" fill="blue"/></svg>','b'.repeat(40));
   return route.fulfill({status:404,json:{},headers:{'Access-Control-Allow-Origin':'*'}});
  });
@@ -545,6 +545,28 @@ try{
  assert.match(await learnPage.innerText('#learningLessonTitle'),/Second lesson/);
  await learnPage.waitForSelector('.quizOptions button');
  assert.equal(await learnPage.locator('.quizOptions button').count(),4);
+ await learnPage.waitForSelector('.inkPage');
+ const oldViewport=learnPage.viewportSize();
+ for(const width of [320,390,768,1024]){
+  await learnPage.setViewportSize({width,height:760});
+  await learnPage.evaluate(w=>document.body.dataset.readerTheme=w===390?'dark':'light',width);
+  const layout=await learnPage.locator('.inkGrid').evaluate(el=>[el.scrollWidth<=el.clientWidth+1,el.children[0].offsetTop===el.children[1].offsetTop]);
+  assert.deepEqual(layout,[true,width>740]);
+  assert.ok(await learnPage.locator('#learningScreen').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ }
+ await learnPage.setViewportSize(oldViewport);
+ await learnPage.locator('.inkFlow button').last().click();
+ assert.equal(await learnPage.innerText('.inkExplain'),'Verify');
+ await learnPage.click('.inkPart summary');
+ assert.match(await learnPage.innerText('.inkPart details'),/Gợi ý/);
+ await learnPage.click('.inkModes button:nth-child(2)');
+ assert.equal(await learnPage.isVisible('.inkPage'),false);
+ await learnPage.click('.inkModes button:last-child');
+ await learnPage.locator('#learningScreen').evaluate(el=>el.scrollTop=65);
+ const storedScroll=await learnPage.locator('#learningScreen').evaluate(el=>el.scrollTop);
+ await learnPage.click('.inkModes button:first-child');
+ await learnPage.click('.inkModes button:last-child');
+ assert.equal(await learnPage.locator('#learningScreen').evaluate(el=>el.scrollTop),storedScroll);
  assert.ok(!(await learnPage.innerText('#learningLessonBody')).includes('Two pairs.'));
  await learnPage.click('#learningBack');await learnPage.click('#learningBack');
  await learnPage.fill('#courseSearch','');

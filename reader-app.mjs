@@ -23,7 +23,7 @@ import { publication, comparePublication, dateGroup, dateLabel, preview, thumbna
 import { resumeScrollPage, preserveViewportPosition } from './data/scroll-anchor.mjs?v=2';
 import { beginPdfPan, stepPdfPan, movePdfViewport } from './data/pdf-pan.mjs?v=1';
 import {readPdfContents,currentContentsIndex} from './data/pdf-contents.mjs?v=1';
-import {createLearning} from './data/learning-ui.mjs?v=15';
+import {createLearning} from './data/learning-ui.mjs?v=16';
 import {VOCAB_FOCUS,savedFocus,relatedMeanings} from './data/explanation-focus.mjs?v=1';
 import {DICTIONARY_KEY,parseDictionary,dictionaryMeaning} from './data/offline-dictionary.mjs?v=1';
 import {parseNewsFeed} from './data/news-feed.mjs?v=1';

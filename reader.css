@@ -550,3 +550,45 @@ body[data-reader-theme=dark] #requestDialog{background:#24343e;color:#f0f5fa;col
 #learningScreen #learningSaveInstructions{background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;color:inherit;font-size:14px}
 #learningScreen #newRequest{background:transparent;border:1px solid #71938b;color:inherit}
 @media(max-width:380px){#learningScreen .learningTop button{padding-inline:7px}#learningScreen .learningTop{gap:4px}}
+
+/* Lesson notebook */
+#learningScreen .learningMode.inkModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#learningScreen .inkModes button{font-size:14px;padding:8px 3px;min-width:0}
+.inkPage{--pen:#193464;--red:#ac3439;--paper:#fffef6;--blue:#dcecff;--rose:#ffe2e9;--mint:#ccf4e4;--gold:#ffed9f;--rule:#527cba25;color:var(--pen);font:16px/1.5 system-ui;position:relative;padding:22px 20px 20px 38px;border:1px solid #8297b059;border-radius:8px 16px 16px 8px;background:linear-gradient(90deg,transparent 25px,#e4686e66 25px 27px,transparent 27px),repeating-linear-gradient(transparent 0 27px,var(--rule) 27px 28px),var(--paper);box-shadow:0 5px 0 var(--rule);margin-bottom:20px;overflow-wrap:anywhere}
+.inkPage:before{content:"";position:absolute;inset:20px auto 20px -4px;width:17px;background:radial-gradient(ellipse 9px 3px at 7px 50%,#52617b 70%,transparent 90%) 0 0/17px 28px}
+.inkHero{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 3% 18px}
+.inkTag{color:var(--red);font:bold 13px/1.4 ui-monospace,monospace;letter-spacing:1.5px}
+.inkTitle{display:block;width:fit-content;font:bold clamp(32px,6vw,64px)/1.2 ui-rounded,system-ui;letter-spacing:-1.5px;transform:rotate(-2deg);background:linear-gradient(transparent 74%,var(--gold) 74% 94%,transparent 94%);margin-bottom:8px}
+.inkArt{flex:0 0 26%;max-width:148px;transform:rotate(4deg)}
+.inkArt svg{display:block;width:100%}
+.inkGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.inkPart{background:var(--paper);border:1.6px solid var(--pen);border-radius:16px 9px 18px 10px;padding:16px;min-width:0;box-shadow:3px 3px var(--blue)}
+#learningLessonBody .inkPart h3{display:flex;align-items:baseline;gap:8px;font-size:19px;color:var(--pen);margin:0 0 12px}
+.inkPart h3 span{color:var(--red);font:bold 16px ui-monospace,monospace}
+.inkPart h3 b{border-bottom:2px solid var(--red)}
+.inkGoal{font-weight:600;font-style:italic}
+.inkPair{margin-top:10px}
+.inkPair mark{color:inherit;background:var(--blue);padding:0 4px;font-weight:650}
+.inkPair:last-child mark{background:var(--mint)}
+.inkFlow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin:14px 0}
+#learningScreen .inkFlow button{min-height:46px;position:relative;padding:5px 2px;white-space:normal;background:var(--blue);color:var(--pen);border:1px solid var(--pen);border-radius:10px;font-size:14px;font-weight:650;overflow:visible}
+#learningScreen .inkFlow button:nth-child(2){background:var(--gold)}
+#learningScreen .inkFlow button:nth-child(3){grid-area:2/2;background:var(--rose)}
+#learningScreen .inkFlow button:nth-child(4){background:var(--mint)}
+.inkFlow button[aria-pressed=true]{outline:2px solid var(--pen);outline-offset:2px}
+.inkFlow button:after{position:absolute;font:700 17px/1 system-ui}
+.inkFlow button:first-child:after{content:'→';right:-22px;top:30%}
+.inkFlow button:nth-child(2):after{content:'↓';bottom:-18px;left:45%}
+.inkFlow button:nth-child(3):after{content:'←';left:-22px;top:30%}
+.inkHint{font-size:13px}
+.inkExplain{border-left:3px solid var(--red);padding-left:10px}
+.inkRow{display:grid;grid-template-columns:38% 1fr;border-bottom:1px solid var(--rule)}
+.inkRow>*{padding:7px;font-size:15px}
+.inkRow b{background:var(--blue)}
+.inkRow:nth-child(3) b{background:var(--gold)}
+.inkRow:last-child b{background:var(--mint)}
+#learningLessonBody .inkPart details{background:var(--rose);padding:0 10px 2px;color:inherit}
+.inkPart summary{padding:11px 0}
+.inkTake{margin-top:18px;padding:12px;border:2px dashed var(--pen);border-radius:18px;text-align:center;font-weight:700;background:var(--mint)}
+body[data-reader-theme=dark] .inkPage{--paper:#1d2a39;--pen:#e2edff;--red:#ffa9a9;--blue:#2c4566;--rose:#573342;--gold:#695326;--mint:#184c46;--rule:#96b6ee22}
+@media(max-width:740px){.inkGrid{grid-template-columns:minmax(0,1fr)}.inkPage{padding:16px 9px 16px 21px;background:repeating-linear-gradient(transparent 0 27px,var(--rule) 27px 28px),var(--paper)}.inkPart{padding:12px}.inkHero{margin-inline:0}.inkTag{font-size:11px;letter-spacing:.4px}.inkLead{font-size:14px}}

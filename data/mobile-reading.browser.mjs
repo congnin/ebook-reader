@@ -498,7 +498,7 @@ try{
   reads.push(path);
   if(path===rootLearn+'/index.json')return reply(JSON.stringify(fixtureCatalog),'a'.repeat(40));
   if(path===onePath)return reply(learnText,aLesson.sha);
-  if(path===twoPath)return reply('# Second lesson\n\nAnother example.',bLesson.sha);
+  if(path===twoPath)return reply("# Second lesson\n\nAnother example.\n\n<!-- study-pack-v1 -->\n## Quick Check\n\n### Q1 How many wheels on two bicycles?\n\n- A. 2\n- B. 4\n- C. 6\n- D. 8\n\n<details><summary>Show answer</summary> Answer: B\n\n- A. One bicycle.\n- B. Two pairs.\n- C. Three pairs.\n- D. Four pairs.\n\n</details>\n<!-- /study-pack -->",bLesson.sha);
   if(path===imagePath)return reply('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80"><rect width="160" height="80" fill="blue"/></svg>','b'.repeat(40));
   return route.fulfill({status:404,json:{},headers:{'Access-Control-Allow-Origin':'*'}});
  });
@@ -543,6 +543,9 @@ try{
  await learnPage.click('.courseMatch');
  await learnPage.waitForSelector('#learningLessonBody:not(:empty)');
  assert.match(await learnPage.innerText('#learningLessonTitle'),/Second lesson/);
+ await learnPage.waitForSelector('.quizOptions button');
+ assert.equal(await learnPage.locator('.quizOptions button').count(),4);
+ assert.ok(!(await learnPage.innerText('#learningLessonBody')).includes('Two pairs.'));
  await learnPage.click('#learningBack');await learnPage.click('#learningBack');
  await learnPage.fill('#courseSearch','');
  await learnPage.click('#learningCourses .learningCard');await learnPage.waitForSelector('#learningLessons .learningLessonRow');

@@ -1,3 +1,4 @@
+import {lessonPack} from './lesson-pack.mjs?v=1';
 import {recommend} from './learning-recommend.mjs?v=1';
 import {knowledge} from './knowledge-map.mjs?v=1';
 import {recordActivity,weekSummary} from './learning-week.mjs?v=1';
@@ -263,8 +264,8 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   $('courseJump').onclick=()=>{coursesTitle.focus({preventScroll:true});coursesTitle.scrollIntoView({block:'start'})};
   root.append(home.querySelector('.learningTools'));
  }
- function interactive(l){
-  const root=$('lessonQuiz'),questions=questionsFor(l.title);
+ function interactive(l,embedded){
+  const root=$('lessonQuiz'),questions=embedded.length?embedded:questionsFor(l.title);
   root.replaceChildren();root.hidden=!questions.length;
   if(!questions.length)return;
   let index=0,score=0;
@@ -287,8 +288,8 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
      add(feedback,'strong',right?'Correct':'Try again later');
      add(feedback,'p',reasons[i]);
      const answer=choices[correct]+' — '+reasons[correct];
-     if(!right){
-      add(feedback,'p','✓ '+answer);
+     {
+      if(!right)add(feedback,'p','✓ '+answer);
       const save=button(root,'Add to review',()=>{
        const list=cards();
        if(!list.some(x=>x.id===l.id&&x.answer===answer)&&!persist([...list,{id:l.id,prompt,answer,due:Date.now(),days:0}]))return;
@@ -474,7 +475,8 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
     catch(e){if(saved?.path===l.path&&typeof saved.markdown==='string'){text=saved.markdown;old=true}else throw e}
    }
    if(g!==generation||!visible()||view!=='lesson')return;
-   body.replaceChildren(renderLearningMarkdown(text,l.path,(node,path)=>image(node,path,l.sha)));
+   const pack=lessonPack(text);
+   body.replaceChildren(renderLearningMarkdown(pack.body,l.path,(node,path)=>image(node,path,l.sha)));
    // Remove duplicate H1 converted to H2 when source title matches catalog.
    const first=body.firstElementChild?.firstElementChild;if(first?.tagName==='H2'&&first.textContent.trim()===l.title.trim())first.remove();
    $('learningLessonStatus').textContent=old?'Saved older version · refresh when connected.':cacheWarning?'Loaded for this session only.':offline?'Saved offline lesson':'';
@@ -499,7 +501,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
     }
     showMode(fullScroll>0?'full':'quick',true);
    }else{lessonMap(body);screen.scrollTop=fullScroll;saveProgress()}
-   interactive(l);practice(l,body);lessonMap(body);
+   interactive(l,pack.quiz);practice(l,body);lessonMap(body);
    paintLessonButtons()
   }catch(e){if(g===generation&&view==='lesson'){$('learningLessonStatus').textContent=e.message;loadingLesson=false;body.replaceChildren();add(body,'p','Could not open this lesson. Retry will check the saved revision, or return to the course and refresh.');button(body,'Retry',()=>void openLesson(c,l))}}
  }

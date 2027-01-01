@@ -58,21 +58,64 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   try{localStorage.setItem(cardKey,JSON.stringify(rows));return true}
   catch{toast('Could not save review cards on this device');return false}
  }
+ const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'});
+ const dayKey=()=>dayFormat.format(Date.now());
+ const dailyKey='reader-learning-finish-v1';
+ let reviewing=false;
  function studyHome(root){
   const entries=new Map();
   for(const c of catalog.courses)for(const l of c.lessons)entries.set(l.id,{c,l});
   const all=cards().filter(x=>entries.has(x.id)).sort((a,b)=>a.due-b.due);
   const due=all.filter(x=>x.due<=Date.now());
-  const box=add(root,'section',undefined,'studyBox');
+  const today=dayKey();
+  let finished;
+  try{const saved=JSON.parse(localStorage.getItem(dailyKey)||'null');
+   if(saved?.day===today&&progress[saved.id]?.completed)finished=entries.get(saved.id)
+  }catch{}
+  const reviewed=all.filter(x=>x.reviewDay===today).length;
+  const remaining=Math.min(due.length,Math.max(0,3-reviewed));
+  if(!remaining)reviewing=false;
+  const last=resumeLesson(catalog.courses,progress);
+  const pending=[...entries.values()].filter(x=>!progress[x.l.id]?.completed);
+  const target=last&&!progress[last.lesson.id]?.completed?entries.get(last.lesson.id):pending[0];
+  const box=add(root,'section',undefined,'studyBox dailyPlan');
+  const top=add(box,'div',undefined,'studyLine');
+  add(top,'h3','Today’s learning');
+  add(top,'span',new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Asia/Ho_Chi_Minh'}),'learningMuted');
+  const total=reviewed+remaining;
+  const steps=add(box,'div',undefined,'dailySteps');
+  const review=add(steps,'div');
+  add(review,'strong','Review today');
+  add(review,'span',total?reviewed+' / '+total+' reviewed':'No reviews due','learningMuted');
+  const lessonStep=add(steps,'div');
+  add(lessonStep,'strong',finished?'Lesson complete':target?(progress[target.l.id]?.visitedAt?'Continue learning':'Next lesson'):'All lessons complete');
+  const pick=finished||target;
+  if(pick)add(lessonStep,'span',pick.c.title+' · '+pick.l.title,'learningMuted');
+  const go=()=>{reviewing=false;void openLesson(target.c,target.l)};
+  if(remaining&&!reviewing){
+   button(box,'Start review · '+remaining,()=>{reviewing=true;release();renderHome();root.querySelector('.dailyPrompt')?.focus()},'studyPrimary dailyStart');
+  }
+  if(target&&!reviewing){
+   const jump=button(box,remaining?'Go straight to lesson →':finished?'Learn another lesson →':'Start lesson →',go,'learningResume');
+   if(remaining||finished)jump.classList.add('dailySkip');
+  }
+  if(finished&&!reviewing){
+   const challenge=add(box,'details',undefined,'dailyChallenge');
+   add(challenge,'summary','Daily challenge · Apply it');
+   add(challenge,'p','Think of a real situation where you could use “'+finished.l.title+'”. What would you do differently, and why?');
+   button(challenge,'Check the lesson',()=>void openLesson(finished.c,finished.l));
+  }
+  if(!remaining&&(finished||!target))add(box,'p','You’re done for today.','dailyDone');
+  if(!remaining&&due.length)add(box,'p','Your short session is complete. Remaining cards keep their due dates.','learningMuted');
   const heading=add(box,'div',undefined,'studyLine');
-  add(heading,'strong','Review today');
+  if(reviewing)add(heading,'strong','Recall from memory');
   add(heading,'span',due.length+' due','learningMuted');
   if(!all.length)add(box,'p','Select a passage in a lesson and tap Save concept to create your first review card.','learningMuted');
   else if(!due.length)add(box,'p','Next review · '+new Date(all[0].due).toLocaleDateString(),'learningMuted');
-  else{
+  else if(reviewing){
    const card=due[0],{c,l}=entries.get(card.id);
    add(box,'small',c.title+' / '+l.title,'learningMuted');
-   add(box,'p',card.prompt);
+   add(box,'p',card.prompt,'dailyPrompt').tabIndex=-1;
    const reveal=button(box,'Show answer',()=>{
     reveal.hidden=true;
     add(box,'blockquote',card.answer);
@@ -80,13 +123,14 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
     function rate(days){
      const next=new Date();next.setDate(next.getDate()+days);next.setHours(0,0,0,0);
      const list=cards(),item=list.find(x=>x.id===card.id&&x.answer===card.answer);
-     if(item){item.due=next.getTime();item.days=days;if(!persist(list))return}
+     if(item&&item.due===card.due){item.due=next.getTime();item.days=days;item.reviewDay=dayKey();if(!persist(list))return}
      release();renderHome();
     }
     const interval=Math.min(30,Math.max(3,(card.days||0)*2));
     button(actions,'Again · tomorrow',()=>rate(1));
     button(actions,'Got it · '+interval+'d',()=>rate(interval));
    },'studyPrimary');
+   button(box,'Pause review',()=>{reviewing=false;release();renderHome()},'dailyPause');
   }
   if(all.length){
    const shelf=add(box,'details');add(shelf,'summary','Saved concepts · '+all.length);
@@ -99,7 +143,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
     });
    }
   }
-  add(root,'h3','My courses');
+  add(root,'h3','My courses · '+(entries.size-pending.length)+' / '+entries.size+' lessons complete');
   root.append(home.querySelector('.learningTools'));
  }
  function practice(l,body){
@@ -160,12 +204,6 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   if(view!=='home'||!visible())return;
   progress=readLearningProgress(localStorage);const root=$('learningCourses');
   home.prepend(home.querySelector('.learningTools'));root.replaceChildren();
-  const next=resumeLesson(catalog.courses,progress);
-  if(next)resumeCard(root,next);
-  else if(catalog.courses.length){
-   const c=catalog.courses.find(x=>x.lessons.length);
-   if(c){const start=button(root,'',()=>void openLesson(c,c.lessons[0]),'learningResume');add(start,'strong','Start learning →');add(start,'span',c.title+' · '+c.lessons[0].title)}
-  }
   if(catalog.courses.length)studyHome(root);
   const filter=$('learningCategory'),chosen=filter.value;filter.replaceChildren(new Option('All categories',''));
   const categories=[...new Set(catalog.courses.map(c=>c.category))].sort();for(const c of categories)filter.add(new Option(c,c));if(categories.includes(chosen))filter.value=chosen;
@@ -291,12 +329,14 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
  $('learningImproveToggle').addEventListener('pointerdown',captureSelection);
  $('learningImproveToggle').onclick=()=>{captureSelection();const panel=$('learningImprovePanel');panel.hidden=!panel.hidden;const scope=$('learningImproveScope');scope.replaceChildren();add(scope,'span',improveSelection?'Selected: '+improveSelection:'Whole lesson. Select a passage first for a narrower question.');if(improveSelection){const refs=relatedMeanings(getNotes(),improveSelection,'','');for(const r of refs)add(scope,'p','Saved meaning: '+r.n.vi.meaning)}};
  $('learningImproveCopy').onclick=async()=>{if(!lessonReady||!lesson)return;const prompt=lessonImprovePrompt(lesson,$('learningImproveFocus').value,improveSelection);try{await navigator.clipboard.writeText(prompt);toast('Instructions copied · send manually when ready')}catch{window.prompt('Copy instructions',prompt)}};
- $('learningComplete').onclick=()=>{if(!lesson||loadingLesson)return;saveProgress({completed:!progress[lesson.id]?.completed});paintLessonButtons()};
+ $('learningComplete').onclick=()=>{if(!lesson||loadingLesson)return;const done=!progress[lesson.id]?.completed;saveProgress({completed:done});
+  if(done&&progress[lesson.id]?.completed)try{localStorage.setItem(dailyKey,JSON.stringify({day:dayKey(),id:lesson.id}))}catch{toast('Daily summary unavailable')}
+  paintLessonButtons()};
  $('learningNext').onclick=()=>{const i=course?.lessons.findIndex(x=>x.id===lesson?.id);if(i>=0&&i+1<course.lessons.length){saveProgress();void openLesson(course,course.lessons[i+1])}};
  $('learningBack').onclick=back;$('learningRefresh').onclick=()=>void refresh(true);$('learningCategory').onchange=()=>{release();renderHome()};
  $('learningSaveInstructions').onclick=async()=>{const prompt='Save the lesson we just studied to my private second-brain. Read AGENTS.md and 03-Resources/Learning/README.md on the default branch. Reuse existing course and lesson IDs when applicable. Save a visual-first Markdown lesson with Quick Review, Deep Learning, common mistakes, practice and observed learning history, preserve other files, update the catalog index with the exact lesson blob SHA, verify the saved lesson and catalog. Do not change review scores or schedules.';try{await navigator.clipboard.writeText(prompt);toast('Instructions copied')}catch{$('learningInstructionsText').hidden=false;$('learningInstructionsText').value=prompt;$('learningInstructionsText').select()}};
  screen.addEventListener('scroll',()=>{if(view!=='lesson'||loadingLesson)return;clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{scrollTimer=null;saveProgress()},250)},{passive:true});
  window.addEventListener('pagehide',()=>saveProgress());window.addEventListener('online',()=>{hint=true;void refresh(false)});document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress();else{hint=true;void refresh(false)}});
  setInterval(()=>void refresh(false),15000);
- return {open:async()=>{screen.hidden=false;course=null;lesson=null;setView('home');await loadCache();if(!visible())return;renderHome();status(indexSha?'Saved courses available':'');hint=true;void refresh(!indexSha&&!!getToken())},back,visible,layers:()=>visible()?['learning',...(view==='home'?[]:['learningCourse']),...(view==='lesson'?['learningLesson']:[])]:[],notify:()=>{hint=true;void refresh(false)}}
+ return {open:async()=>{reviewing=false;screen.hidden=false;course=null;lesson=null;setView('home');await loadCache();if(!visible())return;renderHome();status(indexSha?'Saved courses available':'');hint=true;void refresh(!indexSha&&!!getToken())},back,visible,layers:()=>visible()?['learning',...(view==='home'?[]:['learningCourse']),...(view==='lesson'?['learningLesson']:[])]:[],notify:()=>{hint=true;void refresh(false)}}
 }

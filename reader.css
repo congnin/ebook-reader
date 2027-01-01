@@ -470,3 +470,16 @@ body[data-reader-theme=dark] .studyBox{background:#24343e}
 .learningTools select{max-width:100%}
 #learningScreen .courseMatch{display:grid;width:100%;min-height:48px;gap:4px;text-align:left;padding:12px;margin:6px 0;background:transparent;color:inherit;border:1px solid #879bad80;border-radius:12px;white-space:normal;overflow-wrap:anywhere}
 #learningScreen .courseMatch:focus-visible{outline:3px solid #379882}
+
+.dailyPlan{margin:12px 0 24px;border-top:4px solid #298774}
+.dailyPlan h3{margin:0;font-size:1.25rem}
+.dailySteps{display:grid;gap:14px;margin:16px 0}
+.dailySteps>div{display:grid;gap:2px;padding-inline-start:12px;border-inline-start:3px solid #379b84}
+.dailySteps span{font-size:.92rem}
+.dailyPlan button{min-height:44px;max-width:100%;white-space:normal}
+#learningScreen .dailyPlan .learningResume,.dailyStart{display:block;width:100%;box-sizing:border-box;text-align:center;font-weight:650;padding:13px;border-radius:12px}
+#learningScreen .dailyPlan .dailySkip,.dailyPause{background:transparent;color:inherit;border:0;text-decoration:underline;text-underline-offset:4px;margin:0}
+.dailyPrompt{font-size:1.12rem;font-weight:600}
+.dailyDone{font-weight:600}
+.dailyChallenge{padding:0 12px 10px;background:#379b8414;border-radius:12px}
+@media(max-width:480px){.dailyPlan{padding:14px}.dailyPlan .studyLine{flex-wrap:wrap}}

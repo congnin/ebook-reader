@@ -566,12 +566,30 @@ try{
  const previousReads=reads.length;
  await learnPage.evaluate(()=>sessionStorage.removeItem('reading-github-token-session-v1'));await learnPage.reload();await learnPage.waitForSelector('#libraryScreen:not([hidden])');
  await learnPage.click('#libraryLearning');await learnPage.waitForSelector('#learningCourses .learningResume');
+ await learnPage.click('.dailyStart');
  await learnPage.click('.studyBox .studyPrimary');
  assert.equal(await learnPage.innerText('.studyBox blockquote'),'Concept');
  await learnPage.getByRole('button',{name:'Got it · 3d'}).click();
  assert.match(await learnPage.innerText('.studyBox'),/0 due/);
+ assert.match(await learnPage.innerText('.dailySteps'),/1 \/ 1 reviewed/);
  await learnPage.click('#learningCourses .learningResume');await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody').textContent.includes('Another example'));
  assert.match(await learnPage.innerText('#learningLessonStatus'),/offline/);assert.equal(reads.length,previousReads);
+ await learnPage.click('#learningBack');await learnPage.click('#learningBack');
+ await learnPage.evaluate(()=>localStorage.setItem('learning-recall-v1',JSON.stringify([1,2,3,4].map(i=>({id:'demo-one',prompt:'Question '+i,answer:'Answer '+i,due:i,days:0})))));
+ await learnPage.reload();await learnPage.click('#libraryLearning');
+ await learnPage.setViewportSize({width:320,height:740});
+ await learnPage.click('.dailyStart');
+ await learnPage.click('.dailyPause');
+ await learnPage.click('.dailyStart');
+ for(let i=1;i<=3;i++){
+  assert.equal(await learnPage.innerText('.dailyPrompt'),'Question '+i);
+  await learnPage.click('.dailyPlan .studyPrimary');
+  await learnPage.getByRole('button',{name:'Again · tomorrow'}).click();
+ }
+ assert.equal(await learnPage.locator('.dailyPrompt').count(),0);
+ assert.equal(await learnPage.evaluate(()=>JSON.parse(localStorage.getItem('learning-recall-v1'))[3].due),4);
+ assert.ok(await learnPage.locator('.dailyPlan').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await learnPage.click('#learningBack');
  console.log('Learning: separate course catalog, Markdown/table/diagram/image, inert HTML, explicit completion, continue and offline cache passed');
  // Isolated mock tracker. Skip and end must not send a rating.
  let reviewWrites=0;

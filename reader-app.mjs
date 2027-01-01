@@ -1,5 +1,6 @@
+import {createActivity,priority,SYNC_KEY} from './data/lookup-activity.mjs?v=1';
 import {notes,aiInbox,readingHistory,cloudState,pageNum,fileId,readingMode,toolbarMode,articleActive,articleMode,openingBook,rendering,selectionDraft,githubBusy,cloudRunning,cloudApplying,metadataSuspended,reviewBusy,prefs,articlePrefs,initializeLearningState,commitLearningMetadata,setSession,updatePdfPrefs,updateArticlePrefs,createControllerStateViews} from './data/app-state.mjs?v=1';
-import {createVocabulary} from './ui/vocabulary.mjs?v=3';
+import {createVocabulary} from './ui/vocabulary.mjs?v=4';
 import {appendText as addVocabText} from './ui/dom.mjs?v=1';
 import {createNavigation} from './ui/navigation.mjs?v=1';
 import {vocabEntries as entriesForBook,vocabRef,vocabTime} from './data/vocabulary-model.mjs?v=1';
@@ -582,6 +583,8 @@ function baseWord(word){
  }
  return candidates.find(x=>x.length>=3&&(starterWords.has(x)||dictionaryMeaning(offlineDictionary,x)));
 }
+const lookupRoot=word=>otherSense(word)?word:(baseWord(word)||word);
+const activity=createActivity(localStorage,normalizeWord,lookupRoot,()=>{markCloudPending();scheduleCloud(60000)},()=>toast('Lookup history not saved on this device.'));
 async function englishEntry(word,controller){
  if(instantCache.has(word))return instantCache.get(word);
   const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(word),{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
@@ -627,6 +630,7 @@ async function paintDictionary(explicit=false){
  if(explicit&&!$('autoMeaning').classList.contains('pending'))$('autoMeaning').textContent='';
  const render=({label,meaning,vi,example})=>{
   if(!current())return;
+  if(explicit||tap)activity.record(selected);
   el.replaceChildren();articleAdd(el,'small','',label);articleAdd(el,'strong','',meaning);
   if(vi)articleAdd(el,'div','',vi);
   if(otherSense(word)&&!local&&!activeNote?.vi?.meaning)articleAdd(el,'div','','Also · '+otherSense(word));
@@ -722,7 +726,7 @@ function noteActions(){
  $('autoMeaning').classList.toggle('pending',queued)
 }
 function setNoteEditing(editing){noteEditing=editing;noteOptions(false);$('noteOptions').hidden=editing;$('noteEditor').hidden=!editing;$('save').hidden=!editing;noteActions();renderNoteContent()}
-function showNote(phrase,existing,key,notePage=pageNum,draft=null,editing=false){activeArticleDraft=draft;selected=phrase;activeNotePage=existing?.page||notePage;activeNoteKey=key||noteKeyFor({book:fileId,page:activeNotePage,phrase,context:selectedContext,rects});lookupSeq++;activeNote=existing||null;activeFocus="";detailsExpanded=false;const meaning=existing?.meaning||'';const bilingual=hasBilingual(existing);$('phrase').textContent=phrase;$('meaning').value=bilingual?(existing.personalNote||''):meaning;$('delete').style.display=existing?'block':'none';$('panel').style.display='block';navReconcile();$('panel').setAttribute('aria-hidden','false');$('noteBackdrop').hidden=false;document.body.classList.add('note-open');$('panel').scrollTop=0;if(existing)selectedContext=existing.context||selectedContext;setNoteEditing(editing);}
+function showNote(phrase,existing,key,notePage=pageNum,draft=null,editing=false){activeArticleDraft=draft;selected=phrase;activeNotePage=existing?.page||notePage;activeNoteKey=key||noteKeyFor({book:fileId,page:activeNotePage,phrase,context:selectedContext,rects});lookupSeq++;activeNote=existing||null;activeFocus="";detailsExpanded=false;const meaning=existing?.meaning||'';const bilingual=hasBilingual(existing);$('phrase').textContent=phrase;$('meaning').value=bilingual?(existing.personalNote||''):meaning;$('delete').style.display=existing?'block':'none';$('panel').style.display='block';navReconcile();$('panel').setAttribute('aria-hidden','false');$('noteBackdrop').hidden=false;document.body.classList.add('note-open');$('panel').scrollTop=0;if(existing)selectedContext=existing.context||selectedContext;setNoteEditing(editing);if(!editing&&(meaning||bilingual))activity.record(phrase);}
 $('langEN').onclick=()=>{updatePdfPrefs({noteLang:'en'});saveSettings();renderNoteContent()};
 $('langVI').onclick=()=>{updatePdfPrefs({noteLang:'vi'});saveSettings();renderNoteContent()};
 $('moreNote').onclick=()=>{detailsExpanded=!detailsExpanded;renderNoteContent()};
@@ -758,6 +762,7 @@ async function queueFocused(focus){
    const staged=stageRegenerate(notes,aiInbox,book,key,uid,new Date().toISOString(),focus);
    added=staged.added;if(added)await persistVocabularyState(notes,staged.inbox)
   }else added=await addToInbox({... (activeArticleDraft||{phrase:selected,context:selectedContext,page:activeNotePage,book,noteKey:key,rects:activeNote?.rects||rects}),...(focus?{focus}:{})});
+  if(added)activity.record(selected,'explain');
   if(activeNoteKey===key)hideNote();toast(added?'Added to Translation Center':'Already in Translation Center')
  }catch(e){toast(e.message)}finally{$('queueAI').disabled=false}
 }
@@ -1447,6 +1452,7 @@ $('quickAdd').onclick=async()=>{
  try{
   const added=await addToInbox(item);
   if(selectionDraft===item)hideSelectionMenu(true);
+  if(added)activity.record(item.phrase,'explain');
   if(added&&!flowView.hidden)drawHighlights();
   toast(added?'✓ Added to Translation Center':'Already in Translation Center');
  }catch(e){toast(e.message||'Unable to save — please retry')}
@@ -1514,12 +1520,13 @@ async function openVocabPage(book,key,edit=false){
   const root=readingMode==='scroll'?pdfReader.slot(target)?.querySelector('.scrollPage'):$('page');
   const focused=target===n.page&&vocabulary.focusWord(root,n);
   if(!focused)toast('Opened page '+target+' · exact word position unavailable');
-  if(edit){rects=n.rects||[];selectedContext=n.context||'';showNote(n.phrase,n,key,n.page);setNoteEditing(true)}
+  if(edit){rects=n.rects||[];selectedContext=n.context||'';showNote(n.phrase,n,key,n.page,null,true)}
  }catch(e){$('vocabScreen').hidden=false;$('vocabSummary').textContent='Unable to open page: '+e.message;toast('Unable to open page: '+e.message)}
  finally{setSession({openingBook:false})}
 }
 
 const vocabulary=createVocabulary({
+ activity,priority,onLookupSync:()=>{markCloudPending();scheduleCloud(1000)},
  state:controllerState.vocabulary,
  pdfjsLib,pdfContentsFor,retrieveBook,vocabEntries,vocabAllEntries,vocabSourceName,vocabTopicFor,persistVocabularyState,openVocabPage,viewSavedNote,toast,hideNote,hideSelectionMenu,navReconcile,loadArticleCache,showLibrary,verifyGitHub,ghRequest,articleJSON,onClose:()=>{vocabRequest++}
 });
@@ -1639,7 +1646,20 @@ async function runCloud(manual,enableAuto=manual){
   const latest=await captureCloud();let finalState=mergeCloud(latest,merged);
   if(!cloudSafe()){markCloudPending();resetCloudRetry();addSyncHistory('Cloud checked · local restore deferred');cloudStatus('cloud checked · local restore deferred; retry when reading action ends');scheduleCloud();return}
   if(!equalCloud(cloudState,finalState))finalState=await applyCloud(finalState);
-  const moreChanges=!equalCloud(cloudState,merged);
+  let lookupPending=false;
+  if(localStorage.getItem(SYNC_KEY)==='1'){
+   const endpoint='/contents/01-Projects/My-Reading-Space/lookup-events-v1.json';
+   lookupPending=await activity.sync(async()=>{
+    const file=await ghRequest(endpoint,{allow404:true});
+    return file?{sha:file.sha,data:articleJSON(file)}:null;
+   },async(data,sha)=>{
+    await metadataRepository.assertCurrent();
+    if(localStorage.getItem(SYNC_KEY)!=='1')throw Error('Lookup sync disabled');
+    await ghRequest(endpoint,{method:'PUT',body:{message:'Sync vocabulary lookup history',content:encodeCloud(data),...(sha?{sha}:{})}})
+   });
+   if(!$('vocabScreen').hidden)renderVocab();
+  }
+  const moreChanges=lookupPending||!equalCloud(cloudState,merged);
   cloudLast=Date.now();cloudRuntime.lastSuccess=cloudLast;cloudRuntime.pending=moreChanges;resetCloudRetry();if(enableAuto){cloudAuto=true;localStorage.setItem(CLOUD_AUTO,'1');$('autoCloud').checked=true}
   const count=Object.values(finalState.records).filter(r=>r.value!==null).length,conflicts=conflictOverview(finalState).pending.length;
   addSyncHistory(wrote?'Uploaded snapshot · '+changedRecords+' record changes':'Checked cloud · no upload');
@@ -2464,13 +2484,15 @@ function reviewRows(t){
  const counts=new Map();for(const r of t.expressions){const k=normalizeWord(r?.expression);counts.set(k,(counts.get(k)||0)+1)}
  return t.expressions.filter(r=>r&&typeof r.expression==='string'&&r.expression.trim()&&counts.get(normalizeWord(r.expression))===1&&['new','learning','hard','known','mastered','ignore'].includes(r.status))
 }
+function lookupScore(stats,key,status){return priority(stats.get(lookupRoot(key)),status).score}
 function buildReviewQueue(t,today,questions,notesByWord,limit=5,restrict=null){
+ const stats=activity.index();
  const ranked=reviewRows(t).filter(r=>r.status!=='ignore'&&(!restrict||restrict.has(normalizeWord(r.expression)))).map(r=>{
   const key=normalizeWord(r.expression),due=validReviewDate(r.next_review)&&r.next_review<=today;
   const priority=due?(r.status==='hard'?0:1):r.status==='hard'&&!r.next_review?0:r.status==='learning'&&!r.next_review?2:r.status==='new'&&!r.next_review?3:99;
-  return {r,key,due,priority,question:questions.get(key)||null,note:notesByWord.get(key)||null}
+  return {r,key,due,priority,signal:lookupScore(stats,key,r.status),question:questions.get(key)||null,note:notesByWord.get(key)||null}
  }).filter(x=>restrict||x.priority<99);
- ranked.sort((a,b)=>a.priority-b.priority||(a.due&&b.due?a.r.next_review.localeCompare(b.r.next_review):0)||Number(!!b.question)-Number(!!a.question)||Number(!!b.note)-Number(!!a.note)||a.r.expression.localeCompare(b.r.expression));
+ ranked.sort((a,b)=>a.priority-b.priority||(a.due&&b.due?a.r.next_review.localeCompare(b.r.next_review):0)||b.signal-a.signal||Number(!!b.question)-Number(!!a.question)||Number(!!b.note)-Number(!!a.note)||a.r.expression.localeCompare(b.r.expression));
  return ranked.slice(0,limit)
 }
 function ratingRecord(row,status,today,evidence){
@@ -2556,6 +2578,8 @@ async function saveReviewRating(status){
   await ghRequest(REVIEW_ENDPOINT,{method:'PUT',body:{message:'Record explicit English review self-rating',content:encodeCloud(latest),sha:file.sha}});
   const check=articleJSON(await ghRequest(REVIEW_ENDPOINT)),verified=reviewRows(check).find(r=>normalizeWord(r.expression)===current.key);
   if(JSON.stringify(verified)!==JSON.stringify(updated))throw Error('Save could not be verified. Refresh tracker before retrying.');
+  if(q&&reviewAnswered!==null)activity.record(current.r.expression,reviewAnswered===q.answer?'correct':'miss');
+  if(status==='hard'||status==='known'||status==='mastered')activity.record(current.r.expression,status==='hard'?'hard':'known');
   reviewTracker=check;cacheReviewStatus(check);reviewSaved++;reviewIndex++;reviewMessage('✓ Rating saved · '+current.r.expression+' → '+status)
  }catch(e){reviewMessage('Rating not confirmed: '+e.message+' · Refresh if the connection failed after sending.');return}
  finally{setGitHubBusy(false);reviewSetBusy(false)}

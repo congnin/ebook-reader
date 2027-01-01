@@ -231,6 +231,7 @@ try{
    await page.click('#close')
   }
   assert.equal(dictionaryCalls,1)
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('reader-lookup-events-v1')||'[]').filter(r=>r[1]==='lantern'&&r[2]==='lookup').length),1)
   await selectFixtureWord('Reading')
   await selectReading()
   await page.waitForSelector('#quickNote',{state:'visible'})
@@ -578,6 +579,7 @@ try{
   return route.fulfill({headers,status:404,json:{}})
  });
  await learnPage.evaluate(()=>sessionStorage.setItem('reading-github-token-session-v1','mock-review'));
+ await learnPage.evaluate(()=>localStorage.setItem('reader-lookup-events-v1',JSON.stringify([0,1,2].map(d=>[Date.now()-d*86400000,'fresh','lookup']))));
  await learnPage.reload();
  await learnPage.click('#libraryVocabulary');
  await learnPage.waitForFunction(()=>!document.querySelector('#vocabReviewSync').disabled);
@@ -585,6 +587,12 @@ try{
   await learnPage.setViewportSize({width,height:740});
   assert.ok(await learnPage.locator('#vocabScreen').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  }
+ assert.equal(await learnPage.inputValue('#vocabSort'),'smart');
+ await learnPage.click('#lookupHistory summary');
+ await learnPage.waitForSelector('#lookupRows .lookupRow');
+ assert.match(await learnPage.innerText('#lookupRows'),/Difficult/);
+ assert.equal(await learnPage.isChecked('#lookupSync'),false);
+ await learnPage.click('#lookupHistory summary');
  await learnPage.click('#vocabHardOnly');
  assert.equal(await learnPage.inputValue('#vocabMemory'),'hard');
  await learnPage.click('#vocabRepeatedOnly');await learnPage.click('#vocabPendingOnly');

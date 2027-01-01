@@ -457,3 +457,11 @@ body[data-reader-theme=dark] .studyBox{background:#24343e}
 #reviewScreen #reviewSentence{width:100%;box-sizing:border-box;font-size:16px}
 #reviewScreen .reviewCard{overflow-wrap:anywhere}
 #vocabScreen #vocabAdaptive{display:block;background:transparent;color:white;border:none;padding:5px 0;text-decoration:underline;font-size:13px;white-space:normal}
+
+#lookupHistory{margin:.6rem 0;overflow-wrap:anywhere}
+#lookupHistory summary{cursor:pointer;padding:.55rem 0;font-weight:600}
+#lookupRows{max-height:42vh;overflow:auto;overscroll-behavior:contain}
+.lookupRow{padding:.65rem .25rem;border-bottom:1px solid #8293aa38}
+.lookupStats{font-size:.85rem;line-height:1.45;overflow-wrap:anywhere}
+.lookupOpt{display:flex;align-items:center;gap:.5rem;padding:.4rem 0}
+.lookupOpt input{width:auto;flex:none}

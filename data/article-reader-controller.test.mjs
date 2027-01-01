@@ -26,13 +26,15 @@ export async function runArticleReaderControllerTests(){
    originals.set(key,Object.getOwnPropertyDescriptor(globalThis,key));Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});
   }
   get('articleBack').parentElement=element();get('articleBack').parentElement.rect={top:0,bottom:40,height:40};get('articleBack').parentElement.clientHeight=40;
-  const reader=createArticleReader({state,articleAdd:add,articleLink:(p,url,label,cls)=>{const a=add(p,'a',cls,label);a.href=url;return a},articleError:m=>errors.push(m),ghRequest:()=>new Promise(r=>{resolvePrivate=r}),articleEndpoint:x=>x,articleBytes:()=>new Uint8Array([1]),syncSmartRecallControls:noop,syncToolbar:noop,applyReaderTheme:noop,saveProgress:(id,a)=>saved.push({id,a}),queueParagraphTranslation:async item=>{queued.push(item);return true},toast:noop,openReview:noop,drawArticleMarks:()=>marks++});
+  const reader=createArticleReader({state,articleAdd:add,articleLink:(p,url,label,cls)=>{const a=add(p,'a',cls,label);a.href=url;return a},articleError:m=>errors.push(m),ghRequest:()=>new Promise(r=>{resolvePrivate=r}),articleEndpoint:x=>x,articleBytes:()=>new Uint8Array([1]),syncSmartRecallControls:noop,syncToolbar:noop,applyReaderTheme:noop,saveProgress:(id,a)=>saved.push({id,a}),previewParagraph:(panel,phrase,request)=>{panel.request=request},queueParagraphTranslation:async item=>{queued.push(item);return true},toast:noop,openReview:noop,drawArticleMarks:()=>marks++});
   reader.render();assert.equal(marks,1);
   const body=get('articleBody'),items=all(body);
   const img=items.find(x=>x.tagName==='IMG'),fig=items.find(x=>x.tagName==='FIGURE'),toggle=items.find(x=>x.passageKey);
   assert.equal(img.src,created[0]);assert.ok(fig.classList.contains('hasFollowingCaption'));assert.equal(all(fig).filter(x=>x.tagName==='FIGCAPTION').length,0);
   img.naturalWidth=20;img.onload();assert.equal(img.hidden,false);
-  await toggle.onclick();assert.equal(queued[0].anchor.blockId,'p1');assert.equal(queued[0].phrase,'Hello world.');
+  assert.equal(toggle.translationPanel.hidden,true);
+  toggle.toggleTranslation();assert.equal(toggle.translationPanel.hidden,false);assert.equal(queued.length,0);
+  await toggle.translationPanel.request({isConnected:true});assert.equal(queued[0].anchor.blockId,'p1');assert.equal(queued[0].phrase,'Hello world.');
   const block=items.find(x=>x.dataset.blockId==='p1');block.rect={top:28,bottom:128,height:100};get('articleScreen').scrollTop=300;
   const anchor=reader.captureAnchor();assert.equal(anchor.blockId,'p1');assert.equal(anchor.offset,0.2);assert.equal(anchor.ratio,0.5);
   reader.updateProgress();assert.equal(saved[0].id,'article1');assert.equal(get('articleProgress').textContent,'50%');

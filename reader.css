@@ -416,3 +416,13 @@ body[data-reader-theme=dark] .studyBox{background:#24343e}
 #articleCatalog .articleFilters>*{min-width:0!important;min-height:44px;box-sizing:border-box}
 #articleSearch{grid-column:1/-1;font-size:16px}
 @media(min-width:700px){#articleCatalog .articleFilters{grid-template-columns:2fr 1fr 1fr}#articleSearch{grid-column:auto}}
+
+#articleCatalog #quickPaste{background:#166553;color:white;border-color:#166553;font-weight:700}
+#articleCatalog .articleMainActions{grid-template-columns:1.25fr 1fr 1fr auto}
+#originalReaderForm{scroll-margin-top:74px}
+#pasteInfo summary,#originalDetails summary{cursor:pointer;padding:10px 0}
+#pasteInfo:has(#pasteDiagnostic[hidden]){display:none}
+#originalReaderForm #originalSave{flex:1;min-height:46px;font-weight:700}
+#originalReaderForm #originalCancel{min-height:44px}
+#originalReaderForm #originalTitle{font-size:16px}
+@media(max-width:540px){#originalText{max-height:38dvh;min-height:145px}}

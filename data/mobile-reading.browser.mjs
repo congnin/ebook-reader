@@ -595,18 +595,34 @@ try{
  const catalogSize=articlePage.viewportSize();
  for(const width of [320,390]){
   await articlePage.setViewportSize({width,height:740});
-  assert.ok(await articlePage.evaluate(()=>['#articleQuickForm','.articleMainActions','.articleFilters'].every(sel=>{
+  assert.ok(await articlePage.evaluate(()=>['.articleMainActions','.articleFilters'].every(sel=>{
    const el=document.querySelector(sel),r=el.getBoundingClientRect();
    return r.left>=0&&r.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1;
   })), 'Article controls fit '+width);
  }
  await articlePage.setViewportSize(catalogSize);
- assert.ok(await articlePage.isVisible('#articleQuickURL'));
+ assert.equal(await articlePage.isVisible('#articleQuickURL'),false);
  assert.ok(await articlePage.isVisible('#articleLatest'));
  assert.equal(await articlePage.isVisible('#articleChoices'),false);
  assert.equal(await articlePage.innerText('#articleSync'),'↻ Refresh');
  assert.equal(await articlePage.isVisible('#articleFullSync'),false);
+ await articlePage.click('#quickPaste');
+ assert.equal(await articlePage.isVisible('#originalURL'),false);
+ const pasteMarkup=html=>articlePage.locator('#originalText').evaluate((el,html)=>{
+  const d=new DataTransfer();d.setData('text/html',html);
+  el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}));
+ },html);
+ await pasteMarkup('<nav>Menu item</nav><h1>City lights</h1><p>Keep this story.</p><div data-ad-slot="abc">Paid banner</div>');
+ assert.equal(await articlePage.inputValue('#originalTitle'),'City lights');
+ assert.doesNotMatch(await articlePage.innerText('#originalText'),/Menu item|Paid banner/);
+ await articlePage.fill('#originalTitle','Custom heading');
+ await articlePage.uncheck('#pasteClean');
+ await pasteMarkup('<nav><p>Keep menu</p></nav><p>More text</p>');
+ assert.match(await articlePage.innerText('#originalText'),/Keep menu/);
+ assert.equal(await articlePage.inputValue('#originalTitle'),'Custom heading');
+ await articlePage.click('#originalCancel');
  await articlePage.click('#articleImportToggle');
+ assert.ok(await articlePage.isVisible('#articleQuickURL'));
  await articlePage.click('[data-article-choice="topic"]');
  await articlePage.fill('#articleInput','A new reading');
  await articlePage.click('#articleSend');
@@ -657,8 +673,10 @@ try{
 
  await originalPage.goto('http://127.0.0.1:'+server.address().port+'/pdf.html');
  await originalPage.click('#libraryArticles');await originalPage.click('#articleImportToggle');await originalPage.click('#originalReaderToggle');await originalPage.click('#originalDemo');
+ await originalPage.locator('#pasteInfo').evaluate(el=>el.open=true);
  // Keep original rich paste and trim a range without changing the selected image.
- await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Discard before</p><h2>Keep title</h2><p>Keep paragraph</p><p><img src="https://example.org/trim-photo.png" alt="Keep image"></p><p>Discard after</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
+ await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<nav>Navigation junk</nav><p>Discard before</p><div class="advertisement">Ad junk</div><h2>Keep title</h2><p>Keep paragraph</p><p><img src="https://example.org/trim-photo.png" alt="Keep image"></p><p>Discard after</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
+ assert.doesNotMatch(await originalPage.innerText('#originalText'),/Navigation junk|Ad junk/);
  await originalPage.waitForFunction(()=>document.querySelector('#pasteDiagnostic').textContent.includes('1 image tag(s)'));assert.match(await originalPage.innerText('#pasteDiagnostic'),/HTML: yes/);assert.match(await originalPage.innerText('#pasteDiagnostic'),/1 accepted/);
  await originalPage.waitForFunction(()=>document.querySelector('#originalText img[data-photo]')?.naturalWidth>0);
  assert.ok(await originalPage.locator('#originalText > *').count()>1);
@@ -772,7 +790,7 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  await originalPage.waitForSelector('.articleTranslation');
  // Full save/read/reload regression: a real image blob survives clearing the draft.
  await originalPage.click('#articleSettingsDone');
- await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');
+ await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');await originalPage.locator('#originalDetails').evaluate(el=>el.open=true);
  await originalPage.fill('#originalURL','not-a-url');await originalPage.click('#originalSave');
  await originalPage.waitForSelector('#toast[data-level="error"]:visible');
  assert.match(await originalPage.innerText('#toast'),/valid HTTPS source URL/);assert.equal(await originalPage.isVisible('#originalReaderForm'),true);
@@ -784,7 +802,7 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  await originalPage.click('#originalSave');await originalPage.waitForSelector('#articleReader:not([hidden])',{timeout:3000});assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
  assert.equal(slowImageFetches,0,'Linked photos should be displayed by img elements, not fetched for offline caching');
  assert.equal(await originalPage.innerText('#articleBack'),'← Articles');
- await originalPage.click('#articleBack');await originalPage.waitForSelector('#articleCatalog:not([hidden])');await originalPage.click('#quickPaste');await originalPage.fill('#originalTitle','Photo persistence test');await originalPage.fill('#originalURL','https://example.org/same-source-test');
+ await originalPage.click('#articleBack');await originalPage.waitForSelector('#articleCatalog:not([hidden])');await originalPage.click('#quickPaste');await originalPage.locator('#originalDetails').evaluate(el=>el.open=true);await originalPage.fill('#originalTitle','Photo persistence test');await originalPage.fill('#originalURL','https://example.org/same-source-test');
 
  await originalPage.evaluate(()=>{const el=document.querySelector('#originalText');const d=new DataTransfer();d.setData('text/html','<p>Article&nbsp;&nbsp;with <strong>a</strong> photo.</p><figure><img alt="Test photo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAwCAIAAAAJh2qgAAAAVElEQVR4nO3PAQ0AIRDAsOf96zwduIBktAq2NTPfS/7bAacZrjNcZ7jOcJ3hOsN1husM1xmuM1xnuM5wneE6w3WG6wzXGa4zXGe4znCd4TrDdYbrNnPKAxIJfs8kAAAAAElFTkSuQmCC"><figcaption style="font-size:12px;text-align:center"><em>A small image caption.</em></figcaption></figure><p>Final paragraph.</p>');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
  await originalPage.waitForFunction(()=>document.querySelector('#originalText img[data-photo]')?.naturalWidth>0);
@@ -797,7 +815,7 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  assert.match(await originalPage.locator('#articleBody .articleParagraph').first().innerText(),/^Article with a photo\.$/);
  await originalPage.reload();await originalPage.waitForSelector('#articleBody .articleFigure img:not([hidden])');assert.equal(await originalPage.locator('#articleBody .articleFigure').count(),1);
  assert.equal(await originalPage.locator('#articleBody .articlePhotoCaption').count(),1);
- await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');
+ await originalPage.click('#articleBack');await originalPage.click('#libraryArticles');await originalPage.click('#quickPaste');await originalPage.locator('#originalDetails').evaluate(el=>el.open=true);
  assert.equal(await originalPage.isChecked('#originalAutoLoad'),false);
  const autoURL='https://example.org/auto-load-experiment';
  let autoRequests=0;
@@ -808,7 +826,7 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  assert.equal(autoRequests,1);assert.equal(await originalPage.inputValue('#originalTitle'),'URL import test');assert.equal(await originalPage.isVisible('#originalReaderForm'),true);
  await originalPage.click('#originalSave');await originalPage.waitForSelector('#articleReader:not([hidden])');
  assert.equal(await originalPage.innerText('#articleBack'),'← Articles');
- await originalPage.click('#articleBack');await originalPage.waitForSelector('#articleCatalog:not([hidden])');await originalPage.click('#quickPaste');
+ await originalPage.click('#articleBack');await originalPage.waitForSelector('#articleCatalog:not([hidden])');await originalPage.click('#quickPaste');await originalPage.locator('#originalDetails').evaluate(el=>el.open=true);
  await originalPage.check('#originalAutoLoad');await originalPage.fill('#originalURL',autoURL);await originalPage.locator('#originalURL').press('Tab');
  await originalPage.waitForFunction(()=>document.querySelector('#toast').textContent.includes('already in your Library'));
  assert.equal(autoRequests,1);

@@ -5,7 +5,7 @@ import {createNavigation} from './ui/navigation.mjs?v=1';
 import {vocabEntries as entriesForBook,vocabRef,vocabTime} from './data/vocabulary-model.mjs?v=1';
 import {createArticleReader,restoreRich} from './ui/article-reader.mjs?v=2';
 import {createPdfReader} from './ui/pdf-reader.mjs?v=1';
-import {createArticleEditor} from './ui/article-editor.mjs?v=1';
+import {createArticleEditor} from './ui/article-editor.mjs?v=2';
 import {toolbarCycle,normalizeToolbarMode,renderToolbar,renderReaderTheme,renderReaderSettings,pdfToolbarOffset as measurePdfToolbarOffset,setReadingTitle as renderReadingTitle,updateArticleViewport as renderArticleViewport} from './ui/reader-chrome.mjs?v=2';
 import {ARTICLE_ROOT,ARTICLE_CATEGORIES,articleID,articleText,articlePair,articleKind,safeArticleURL,articlePath,articleImagePath,validArticleEntry,validateArticleIndex,validReadingPractice,validateArticle,raster,pasteSource} from './data/article-validation.mjs?v=1';
 import { resolveNoteKey, normalizeWord, hasBilingual, validResult, decodeResultFile, emptyCloud, plain, safeKey, canonical, equalCloud, idKey, uid, validateCloud, mergeCloudRecords, encodeCloud, decodeCloud, isArticleBook, articleBook, validArticleNoteAnchor, articleNoteKey, stageResults } from './data/core.mjs?v=5';
@@ -1874,7 +1874,7 @@ function renderArticleCatalog(){
  const state=$('articleReadFilter').value;const rows=visibleArticles().filter(a=>(!category||a.category===category)&&(!state||(state==='unread'?['new','updated'].includes(articleStatusKey(a)):articleStatusKey(a)===state))&&(!q||(a.title.en+' '+(a.title.vi||'')+' '+a.source.name+' '+preview(a)).toLowerCase().includes(q))).sort(articleSort);
  const count=rows.length+$('articlePdfList').childElementCount;
  $('articleReadyTitle').textContent=(filtered?'Results':'Ready to read')+' ('+count+')';
- if(!rows.length){if($('articlePdfList').childElementCount)return;articleAdd(root,'p','articleEmpty',filtered?'No matching articles.':'No saved articles. Paste a link or explore latest news.');return}
+ if(!rows.length){if($('articlePdfList').childElementCount)return;articleAdd(root,'p','articleEmpty',filtered?'No matching articles.':'No saved articles. Paste text or explore latest news.');return}
  let prev='';for(const a of rows){const group=dateGroup(a);if(group!==prev){articleAdd(root,'h3','feedDate',group);prev=group}const card=articleAdd(articleShelfRow(root,a),'button','articleCard');card.type='button';feedCard(card,a);card.onclick=()=>openArticle(a)}
 }
 // Article content controller; data workflows stay in the composition root.
@@ -1980,7 +1980,11 @@ restoreOriginalShare();
 $('shareOriginal').onchange=()=>{try{localStorage.setItem(ORIGINAL_SHARE_PREF,$('shareOriginal').checked?'on':'off')}catch{}};
 function originalPermission(){if($('originalPermission').checked)return true;return confirm('Import this full page only if you have permission to copy its text and display its images for personal reading.')} 
 $('originalReaderToggle').onclick=()=>{if(originalBusy){toast('An article is being saved or loaded.');return}if(articleEditingIssue){toast('Finish or cancel the current request edit first.');return}$('articleForm').hidden=true;$('originalReaderForm').hidden=false;$('originalDetails').open=true;$('originalURL').focus()};
-$('quickPaste').onclick=()=>{if(originalBusy){toast('An article is being saved or loaded.');return}if(articleEditingIssue){toast('Finish or cancel the request edit first.');return}setArticleOptions(false);$('articleForm').hidden=true;$('originalReaderForm').hidden=false;$('originalText').focus()};
+$('quickPaste').onclick=()=>{if(originalBusy){toast('An article is being saved or loaded.');return}if(articleEditingIssue){toast('Finish or cancel the request edit first.');return}setArticleOptions(false);$('articleForm').hidden=true;$('originalReaderForm').hidden=false;
+ $('originalDetails').open=Boolean($('originalURL').value.trim());
+ $('pasteInfo').open=false;
+ $('originalText').focus({preventScroll:true});
+ $('originalReaderForm').scrollIntoView({block:'start'})};
 $('originalText').addEventListener('input',()=>{if(!$('originalTitle').value.trim())$('originalTitle').placeholder='Optional · first line used by default'});
 $('originalTitle').required=false;
 $('originalTitle').placeholder='Optional · first line used by default';
@@ -2030,7 +2034,7 @@ async function saveOriginal(e){
  // Trim is optional; only Keep selection commits a trim.
  if(articleEditor.isTrimming())articleEditor.stopTrim();
  if(articleChanging||articleCatalogCommit){articleError('The library is being updated. Your draft is safe. Tap Save & read again.');return}
- const raw=$('originalURL').value.trim(),url=raw?safeArticleURL(raw):null;if(raw&&!url){articleError('Enter a valid HTTPS source URL.');$('originalURL').focus();return}
+ const raw=$('originalURL').value.trim(),url=raw?safeArticleURL(raw):null;if(raw&&!url){articleError('Enter a valid HTTPS source URL.');$('originalDetails').open=true;$('originalURL').focus();return}
  let completeSave;localOriginalSave=new Promise(resolve=>{completeSave=resolve});localArticleRevision++;
  let saved=null,shareAfterSave=false;
  originalSetBusy(true);$('originalSave').textContent='Saving…';originalStatus('Saving on this device…');try{

@@ -27,16 +27,35 @@ export function createArticleEditor({isBusy,onDraftChange,articleError,originalS
   const lines=['Last paste · Text: '+(d.text?'yes':'no')+' · HTML: '+(d.html?'yes':'no'),'Clipboard: '+d.tags+' image tag(s), '+d.files+' image file(s)'+(d.unsupported?' ('+d.unsupported+' unsupported)':'')];
   if(!d.tags&&!d.files)lines.push('No images received from the browser.');
   else if(d.processed)lines.push('Import: '+d.accepted+' accepted, '+d.unavailable+' unavailable, '+d.filtered+' filtered.');
+  if(d.cleaned)lines.push('Skipped '+d.cleaned+' menu or ad blocks.');
   if(d.blocked)lines.push('Paste exceeded the size limit.');
   lines.push('Editor photos: '+loaded+' loaded, '+failed+' failed'+(pending?', '+pending+' loading':'')+'.');
   el.textContent=lines.join('\n')
  }
+ let suggestedTitle='';
+ $('originalTitle').addEventListener('input',()=>{suggestedTitle=null});
+ $('originalReaderForm').addEventListener('reset',()=>{suggestedTitle=''});
+ function suggestTitle(){
+  const field=$('originalTitle');
+  if(suggestedTitle===null||field.value!==suggestedTitle)return;
+  suggestedTitle=editor.getText().trim().split(/\r?\n/)[0].slice(0,80);
+  field.value=suggestedTitle;
+ }
  function pasteRich(html,files,diagnostic=null){
   const t=document.createElement('template');t.innerHTML=html;
   const root=t.content,base=$('originalURL').value.trim()||root.querySelector('base[href]')?.getAttribute('href');
-  // Leave visible navigation, figures and related blocks for the user's Trim selection.
-  // Only remove unsafe/non-content markup; do not discard a photo because of its wrapper.
+  // Always sanitize, even when the optional cleanup is disabled.
   root.querySelectorAll('script,style,iframe,noscript,button,form,svg,object,template,[hidden]').forEach(n=>n.remove());
+  if($('pasteClean').checked){
+   const noise=[...root.querySelectorAll('nav,[role="navigation"],[role="menu"],[role="menubar"],[data-ad-slot],.advertisement,.ad-container,.ad-banner,.social-share,.share-buttons,.cookie-banner,[aria-label="Advertisement" i]')];
+   // Never discard the entire selection or strip a standalone photo.
+   const article=[...root.querySelectorAll('p,h1,h2,blockquote,li,article')].some(n=>n.textContent.trim()&&!noise.some(x=>x.contains(n)));
+   if(article){
+    const targets=noise.filter(n=>!n.querySelector('article,main'));
+    targets.forEach(n=>n.remove());
+    if(diagnostic)diagnostic.cleaned=targets.length;
+   }
+  }
   // Keep semantic image captions as small, selectable paragraphs instead of normal body text.
   const captionSelector='figcaption,[itemprop="caption"],p.Image,p.image-caption,p.img-caption,p.caption,.photo-caption,.image_caption,.image-caption,.img-caption,.figcaption,.caption-text,.photo_caption,.image-description,.photo-description,td.image-caption,.wp-caption-text';
   const captionNodes=new Set([...root.querySelectorAll(captionSelector)].filter(e=>!e.querySelector('img')&&e.textContent.trim()));
@@ -124,7 +143,7 @@ export function createArticleEditor({isBusy,onDraftChange,articleError,originalS
    if(!$('originalURL').value.trim()){const source=d.getData('text/uri-list').split(/\r?\n/).find(x=>!x.startsWith('#')&&pasteSource(x));if(source)$('originalURL').value=source}
    try{pasteRich(html,files,diag)}catch(e){articleError('Paste failed: '+e.message)}return true
   }},
-  onUpdate(){onDraftChange();$('originalPermission').checked=false;updateTools();if(!trimWriting)clearTrimUndo()}
+  onUpdate(){suggestTitle();onDraftChange();$('originalPermission').checked=false;updateTools();if(!trimWriting)clearTrimUndo()}
  });
  const controls=[];
  // Trim by top-level editor blocks, not by clipboard HTML or character ranges.
@@ -183,7 +202,8 @@ export function createArticleEditor({isBusy,onDraftChange,articleError,originalS
 
  function updateTools(){
   let n=0;editor.state.doc.descendants(node=>{if(node.type.name==='image')n++});
-  $('pasteSummary').textContent=n?n+' image'+(n===1?'':'s')+' · select a photo to remove it':'';
+  const cleaned=lastPasteDiagnostic?.cleaned;
+  $('pasteSummary').textContent=[n?n+' image'+(n===1?'':'s')+' · select a photo to remove it':'',cleaned?'Skipped '+cleaned+' menu or ad blocks':''].filter(Boolean).join(' · ');
   if(lastPasteDiagnostic)requestAnimationFrame(showPasteDiagnostic);
   for(const [button,type,attrs] of controls)if(type)button.setAttribute('aria-pressed',editor.isActive(type,attrs))
  }

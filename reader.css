@@ -483,3 +483,12 @@ body[data-reader-theme=dark] .studyBox{background:#24343e}
 .dailyDone{font-weight:600}
 .dailyChallenge{padding:0 12px 10px;background:#379b8414;border-radius:12px}
 @media(max-width:480px){.dailyPlan{padding:14px}.dailyPlan .studyLine{flex-wrap:wrap}}
+
+#lessonQuiz{margin:20px 0;line-height:1.55}
+#lessonQuiz h3{font-size:1.1rem;margin:6px 0 14px;scroll-margin-top:90px}
+#lessonQuiz button{min-height:46px;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:4px 4px 4px 0}
+#lessonQuiz .quizOptions button{display:block;text-align:left;width:100%;margin:8px 0;padding:12px;border:1px solid #8295a780;border-radius:12px;color:inherit;background:transparent}
+#lessonQuiz .quizOptions button.quizRight{background:#15966725;border:2px solid #258365;opacity:1}
+#lessonQuiz .quizOptions button.quizWrong{background:#e8805820;border:2px solid #cd7140;opacity:1}
+.quizFeedback{margin-block:12px;scroll-margin:90px 0 65px}
+.quizFeedback p{margin:6px 0}

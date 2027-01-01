@@ -483,7 +483,7 @@ try{
   await route.fulfill({body:await readFile(require.resolve('pdfjs-dist/build/'+file)),contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}})
  });
  const rootLearn='03-Resources/Learning',onePath=rootLearn+'/demo/01.md',twoPath=rootLearn+'/demo/02.md',imagePath=rootLearn+'/demo/figure.svg';
- const aLesson={id:'demo-one',title:'First lesson',path:onePath,sha:'1'.repeat(40)},bLesson={id:'demo-two',title:'Second lesson',path:twoPath,sha:'2'.repeat(40)};
+ const aLesson={id:'demo-one',title:'First lesson · Inflation',path:onePath,sha:'1'.repeat(40)},bLesson={id:'demo-two',title:'Second lesson',path:twoPath,sha:'2'.repeat(40)};
  const course={id:'demo',title:'Demo Course',category:'Technology',description:'Practice examples.',lessons:[aLesson,bLesson]};
  const fixtureCatalog={schema_version:1,courses:[course]},reads=[];let external=0;
  const learnText='# First lesson\n\n## Quick Review\n\n**Concept** from an example.\n\n![Diagram](figure.svg)\n\n## Deep Learning\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\nPractice with a real example.\n\n![External](https://example.com/pixel.png)\n\n| A | B |\n|---|---|\n| One | Two |\n\n```mermaid\nflowchart LR\n A[Input] --> B[Output]\n```\n\n<details><summary>Answer</summary>\n\nCorrect answer.\n\n</details>\n\n<script>window.__lessonExecuted=true</script>';
@@ -553,6 +553,15 @@ try{
  assert.equal(await learnPage.locator('#learningLessonBody .learningDiagram').count(),1);
  await learnPage.click('#learningLessonBody summary');assert.ok(await learnPage.isVisible('#learningLessonBody details p'));
  assert.ok(!await learnPage.evaluate(()=>window.__lessonExecuted));assert.equal(external,0);
+ await learnPage.locator('.quizOptions button').first().click();
+ await learnPage.click('#lessonQuiz button:not(:disabled):not(.studyPrimary)');
+ await learnPage.click('#lessonQuiz .studyPrimary');
+ await learnPage.locator('.quizOptions button').nth(2).click();
+ assert.match(await learnPage.innerText('#lessonQuiz'),/Score · 1 \/ 2/);
+ await learnPage.click('#lessonQuiz .studyPrimary');
+ await learnPage.locator('.quizOptions button').first().click();
+ assert.equal(await learnPage.getByRole('button',{name:'In review'}).isDisabled(),true);
+ await learnPage.evaluate(()=>{const k='learning-recall-v1',rows=JSON.parse(localStorage.getItem(k));if(rows.length!==2)throw Error('quiz duplicate');localStorage.setItem(k,JSON.stringify(rows.filter(x=>x.answer==='Concept')))});
  await learnPage.click('#studyPractice summary');
  await learnPage.click('#studyPractice button:last-of-type');
  assert.match(await learnPage.innerText('#studyPractice'),/concrete example/);

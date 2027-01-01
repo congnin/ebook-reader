@@ -1,3 +1,4 @@
+import {questionsFor} from './lesson-quiz.mjs?v=1';
 import {memory,dueQueue,rating,gotDays} from './learning-review.mjs?v=1';
 import {LESSON_FOCUS,lessonImprovePrompt,relatedMeanings} from './explanation-focus.mjs?v=1';
 import {LEARNING_INDEX,validateLearningCatalog,decodeContent,decodeText,resumeLesson,readLearningProgress,writeLearningProgress,resolveLessonRevision,learningSectionRanges} from './learning-core.mjs?v=2';
@@ -24,7 +25,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   $('learningFocus').textContent=active?'Show tools':'Focus';
  }
  $('learningFocus').onclick=()=>{if(view==='lesson')setFocus(!screen.classList.contains('lesson-focus'))};
- function setView(next){setFocus(false);release();$('learningImprove').hidden=true;$('learningImprovePanel').hidden=true;improveSelection='';view=next;$('studyClip').hidden=true;$('studyPractice').replaceChildren();$('learningFocus').hidden=next!=='lesson';$('studyMap').hidden=true;home.hidden=next!=='home';courseView.hidden=next!=='course';reader.hidden=next!=='lesson';$('learningTitle').textContent=next==='home'?'Learning':next==='course'?course?.title||'Course':course?.title||'Lesson';$('learningRefresh').hidden=next==='lesson';$('learningStatus').hidden=next==='lesson';$('learningSaveInstructions').hidden=next!=='home';screen.scrollTop=0}
+ function setView(next){$('lessonQuiz').hidden=true;$('lessonQuiz').replaceChildren();setFocus(false);release();$('learningImprove').hidden=true;$('learningImprovePanel').hidden=true;improveSelection='';view=next;$('studyClip').hidden=true;$('studyPractice').replaceChildren();$('learningFocus').hidden=next!=='lesson';$('studyMap').hidden=true;home.hidden=next!=='home';courseView.hidden=next!=='course';reader.hidden=next!=='lesson';$('learningTitle').textContent=next==='home'?'Learning':next==='course'?course?.title||'Course':course?.title||'Lesson';$('learningRefresh').hidden=next==='lesson';$('learningStatus').hidden=next==='lesson';$('learningSaveInstructions').hidden=next!=='home';screen.scrollTop=0}
  async function loadCache(){if(loaded)return;if(loading)return loading;loading=(async()=>{try{const old=await cached('catalog');if(old?.catalog){catalog=validateLearningCatalog(old.catalog);indexSha=old.sha||null;etag=old.etag||null}}catch{status('Saved learning catalog could not be loaded. Refresh to retry.')}finally{loaded=true;loading=null}})();return loading}
  function saveProgress(patch={}){
   if(view!=='lesson'||!lesson||loadingLesson||!lessonReady)return;
@@ -150,6 +151,51 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   }
   add(root,'h3','My courses · '+(entries.size-pending.length)+' / '+entries.size+' lessons complete');
   root.append(home.querySelector('.learningTools'));
+ }
+ function interactive(l){
+  const root=$('lessonQuiz'),questions=questionsFor(l.title);
+  root.replaceChildren();root.hidden=!questions.length;
+  if(!questions.length)return;
+  let index=0,score=0;
+  function draw(){
+   root.replaceChildren();
+   const [prompt,correct,choices,reasons]=questions[index];
+   add(root,'small','Quick check · '+(index+1)+' / '+questions.length,'learningMuted');
+   const title=add(root,'h3',prompt);title.tabIndex=-1;
+   const options=add(root,'div',undefined,'quizOptions');
+   choices.forEach((label,i)=>{
+    const option=button(options,'ABCD'[i]+'. '+label,()=>{
+     for(const b of options.children)b.disabled=true;
+     const right=i===correct;
+     if(right)score++;
+     options.children[correct].classList.add('quizRight');
+     if(!right)option.classList.add('quizWrong');
+     const feedback=add(root,'div',undefined,'quizFeedback');
+     feedback.setAttribute('role','status');
+     add(feedback,'strong',right?'Correct':'Try again later');
+     add(feedback,'p',reasons[i]);
+     const answer=choices[correct]+' — '+reasons[correct];
+     if(!right){
+      add(feedback,'p','✓ '+answer);
+      const save=button(root,'Add to review',()=>{
+       const list=cards();
+       if(!list.some(x=>x.id===l.id&&x.answer===answer)&&!persist([...list,{id:l.id,prompt,answer,due:Date.now(),days:0}]))return;
+       save.disabled=true;save.textContent='In review';
+      });
+      if(cards().some(x=>x.id===l.id&&x.answer===answer)){save.disabled=true;save.textContent='In review'}
+     }
+     const last=index===questions.length-1;
+     if(last)add(root,'p','Score · '+score+' / '+questions.length);
+     button(root,last?'Practice again':'Next question',()=>{
+      if(last){score=0;index=0}else index++;
+      draw().focus()
+     },'studyPrimary');
+     feedback.tabIndex=-1;feedback.focus({preventScroll:true});feedback.scrollIntoView({block:'nearest'});
+    })
+   });
+   return title
+  }
+  draw()
  }
  function practice(l,body){
   const box=$('studyPractice');
@@ -322,7 +368,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
     }
     showMode(fullScroll>0?'full':'quick',true);
    }else{lessonMap(body);screen.scrollTop=fullScroll;saveProgress()}
-   practice(l,body);
+   interactive(l);practice(l,body);
    paintLessonButtons()
   }catch(e){if(g===generation&&view==='lesson'){$('learningLessonStatus').textContent=e.message;loadingLesson=false;body.replaceChildren();add(body,'p','Could not open this lesson. Retry will check the saved revision, or return to the course and refresh.');button(body,'Retry',()=>void openLesson(c,l))}}
  }

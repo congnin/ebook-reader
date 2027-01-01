@@ -122,10 +122,12 @@ console.log('Article lookup, local save, reload, failed request and caching pass
 await page.click('#libraryArticles');
 const openArticleOptions=async()=>{if(!await page.isVisible('#articleChoices'))await page.click('#articleImportToggle');await page.waitForSelector('#articleChoices:not([hidden])')};
 assert.equal(await page.isVisible('#articleChoices'),false);await openArticleOptions();await page.click('#articlePdfStorage');assert.equal(await page.locator('#pdfCloudCheck').isVisible(),true);assert.equal(await page.locator('#realtimeSettings').getAttribute('open'),null);await page.click('#syncCenterClose');await openArticleOptions();assert.equal(await page.locator('#originalReaderForm').isVisible(),false);await page.click('#originalReaderToggle');assert.equal(await page.locator('#originalReaderForm').isVisible(),true);
-await page.click('#originalDemo');await page.click('#originalSave');await page.waitForSelector('#articleReader:not([hidden])');await page.getByRole('button',{name:'Translate paragraph'}).first().click();
+await page.click('#originalDemo');await page.click('#originalSave');await page.waitForSelector('#articleReader:not([hidden])');await page.locator('.articleParagraph.paragraphToggle').first().dblclick();
+assert.equal(await page.evaluate(()=>window.__testReader.inbox().length),0);
+await page.getByRole('button',{name:'Request translation'}).first().click();
 await page.waitForFunction(()=>window.__testReader.inbox().length===1);const row=await page.evaluate(()=>window.__testReader.inbox()[0]);assert.equal(row.focus,'translation');
 await page.evaluate(id=>window.__testReader.applyResults([{id,en:{meaning:'A lesson'},vi:{meaning:'Bài học',context:'Bản dịch thử nghiệm.'}}]),row.id);
-await page.getByRole('button',{name:'Show translation'}).first().click();assert.equal(await page.getByText('Bản dịch thử nghiệm.').isVisible(),true);assert.equal(await page.evaluate(()=>window.__testReader.inbox().length),0);
+await page.locator('.articleParagraph.paragraphToggle').first().dblclick();assert.equal(await page.getByText('Bản dịch thử nghiệm.').isVisible(),true);assert.equal(await page.evaluate(()=>window.__testReader.inbox().length),0);
 const item=await page.evaluate(()=>{const x=window.__testReader.notes();const b=Object.keys(x)[0];const k=Object.keys(x[b])[0];return {...x[b][k],book:b,noteKey:k}});
 await page.evaluate(x=>window.__testReader.openArticleNote(x),item);await page.click('#queueAI');await page.selectOption('#improveFocus','vietnamese');await page.click('#improveApply');await page.waitForFunction(()=>window.__testReader.inbox().length===1);
 const next=await page.evaluate(()=>window.__testReader.inbox()[0]);assert.equal(next.focus,'vietnamese');await page.evaluate(id=>window.__testReader.applyResults([{id,en:{meaning:'Improved'},vi:{meaning:'Bản nghĩa mới'}}]),next.id);

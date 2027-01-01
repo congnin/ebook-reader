@@ -26,7 +26,7 @@ export function restoreRich(el){
   if(pos<end)frag.append(b.en.slice(pos,end));pos=end;node.replaceWith(frag)
  }
 }
-export function createArticleReader({state,articleAdd,articleLink,articleError,ghRequest,articleEndpoint,articleBytes,syncSmartRecallControls,syncToolbar,applyReaderTheme,saveProgress,queueParagraphTranslation,toast,openReview,drawArticleMarks}){
+export function createArticleReader({state,articleAdd,articleLink,articleError,ghRequest,articleEndpoint,articleBytes,syncSmartRecallControls,syncToolbar,applyReaderTheme,saveProgress,queueParagraphTranslation,previewParagraph,toast,openReview,drawArticleMarks}){
  const $=id=>document.getElementById(id);
  let articleURLs=new Set(),articleRenderToken=0,articlePositionTimer=null,articleRestoring=false;
  function articleSelectable(parent,tag,cls,text,id,lang){const el=articleAdd(parent,tag,(cls?cls+' ':'')+'articleSelectable',text);el.dataset.noteBlock=id;el.dataset.noteLang=lang;return el}
@@ -55,7 +55,7 @@ export function createArticleReader({state,articleAdd,articleLink,articleError,g
   const screen=$('articleScreen');screen.style.setProperty('--article-font',state.prefs.font+'px');screen.style.setProperty('--article-line',String(state.prefs.line));
   $('articleFontSize').value=String(state.prefs.font);$('articleFontValue').textContent=state.prefs.font+'px';$('articleLineSpacing').value=String(state.prefs.line);
   $('articleHighlights').checked=state.highlights;syncSmartRecallControls();$('articleShowImages').checked=state.prefs.images;$('articleImages').setAttribute('aria-pressed',String(state.prefs.images));$('articleImages').title=state.prefs.images?'Hide images':'Show images';
-  $('articleLegacyLanguageLabel').hidden=!state.active?.blocks.some(b=>articleText(b.vi))&&!articleText(state.active?.title?.vi);$('articleLegacyLanguage').value=state.mode;syncToolbar();applyReaderTheme()
+  $('articleBilingual').setAttribute('aria-pressed',String(state.mode==='both'));$('articleBilingual').textContent=state.mode==='both'?'Bilingual mode ✓':'Bilingual mode';$('articleLegacyLanguage').value=state.mode;syncToolbar();applyReaderTheme()
  }
  function articleViewportTop(){const screen=$('articleScreen'),r=screen.getBoundingClientRect(),bar=$('articleBack').parentElement.getBoundingClientRect();return r.top+Math.max(0,Math.min(bar.bottom-r.top,bar.height))+8}
  function captureArticleAnchor(){
@@ -82,20 +82,22 @@ export function createArticleReader({state,articleAdd,articleLink,articleError,g
  function renderArticleReader(){
   const a=state.active;if(!a)return;releaseArticleImages();const token=articleRenderToken,root=$('articleBody');root.replaceChildren();
   syncArticlePrefs();
-  articleAdd(root,'div','articleBadge',ARTICLE_CATEGORIES[a.category]+' · '+(a.local_original?'Original Reader':a.practice?'Adaptive reading':a.kind));
   const headline=articleAdd(root,'h1','',articleLanguage(a.title));
   // Keep the original block ID and character offsets for vocabulary and highlights.
   const normalizeTitle=text=>text.normalize('NFC').replace(/\s+/gu,' ').trim();
   const firstText=a.local_original&&a.blocks.find(b=>!b.caption&&b.role!=='provenance'&&['paragraph','heading','code'].includes(b.type)&&articleText(b.en));
   const titleBlock=firstText&&firstText.type!=='code'&&!firstText.bullet&&!firstText.quote&&
    normalizeTitle(articleLanguage(firstText))===normalizeTitle(headline.textContent)?firstText:null;
-  if(a.source.url)articleLink(root,a.source.url,'Official source ↗','articleSource');if(state.mode==='both'&&articleText(a.title.vi))articleAdd(root,'p','articleTranslation',a.title.vi);
-  if(state.mode!=='vi')articleAdd(root,'p','lookupHint','Tap a word for its meaning. Hold to select a phrase.');
-  const info=articleAdd(root,'details','articleInfo');articleAdd(info,'summary','','Article Info');const meta=articleAdd(info,'p','articleMeta',a.source.name+(a.source.published_at?' · '+a.source.published_at:'')+(a.kind==='summary'?' · Summary (not full article)':a.kind==='adaptation'?' · English study adaptation (not full translation)':a.kind==='original'?(a.local_original&&!a.sharedOriginal?' · Original text (local only)':' · Original practice reading'):' · Translation'));
+  articleAdd(root,'div','articleMeta',[a.source.name,a.source.published_at?.slice(0,10),ARTICLE_CATEGORIES[a.category]].filter(Boolean).join(' · '));if(state.mode==='both'&&articleText(a.title.vi))articleAdd(root,'p','articleTranslation',a.title.vi);
+  try{if(state.mode!=='vi'&&!localStorage.getItem('reader-article-hint-v2')){
+   toast('Tap a word · Double-tap a paragraph · Hold to select');
+   localStorage.setItem('reader-article-hint-v2','1');
+  }}catch{}
+  const info=$('articleInfoContent');info.replaceChildren();const credits=new Set();const meta=articleAdd(info,'p','articleMeta',a.source.name+(a.source.published_at?' · '+a.source.published_at:'')+(a.kind==='summary'?' · Summary (not full article)':a.kind==='adaptation'?' · English study adaptation (not full translation)':a.kind==='original'?(a.local_original&&!a.sharedOriginal?' · Original text (local only)':' · Original practice reading'):' · Translation'));
   if(a.source.author)articleAdd(info,'p','','Author / credit: '+a.source.author);
   if(a.source.url){meta.append(document.createTextNode(' · '));articleLink(meta,a.source.url,'Read source ↗','articleSource')}
   if(a.source.requested_url&&a.source.requested_url!==a.source.url){const p=articleAdd(info,'p','','Requested source was not used directly. ');articleLink(p,a.source.requested_url,'Requested URL ↗','articleSource')}
-  const imageCount=a.blocks.filter(b=>b.type==='image').length;const imageInfo=articleAdd(info,'p','',imageCount===0?'No images supplied for this reading.':imageCount+' image'+(imageCount===1?'':'s')+' supplied · '+(state.prefs.images?'Show images is on':'Show images is off'));if(imageCount&&!state.prefs.images){const show=articleAdd(root,'button','articleSource','Show '+imageCount+' images');show.type='button';show.onclick=()=>changeArticlePrefs({images:true},true)}
+  const imageCount=a.blocks.filter(b=>b.type==='image').length;const imageInfo=articleAdd(info,'p','',imageCount===0?'No images supplied for this reading.':imageCount+' image'+(imageCount===1?'':'s')+' supplied · '+(state.prefs.images?'Show images is on':'Show images is off'));if(imageCount&&!state.prefs.images){const show=articleAdd(info,'button','articleSource','Show '+imageCount+' images');show.type='button';show.onclick=()=>{$('articleInfoDialog').close();changeArticlePrefs({images:true},true)}}
   if(a.local_original&&imageCount){const saved=a.blocks.filter(b=>b.type==='image'&&raster(b.image.localBlob)).length;articleAdd(info,'p','',(imageCount-saved)+' linked images · '+saved+' local image files.')}
   if(a.editorial?.note)articleAdd(info,'p','',a.editorial.note);
   if(Array.isArray(a.sources))for(const src of a.sources){if(src?.url&&src.url!==a.source.url){const p=articleAdd(info,'p','');articleLink(p,src.url,src.name||'Additional source','articleSource')}}
@@ -108,18 +110,41 @@ export function createArticleReader({state,articleAdd,articleLink,articleError,g
    if(b.quote)richLine.classList.add('richQuote');
    if(b.type==='heading'&&Number.isInteger(b.level)&&b.level>=1&&b.level<=6){richLine.dataset.headingLevel=String(b.level)}
   }
-  if(state.mode==='both'&&articleText(b.vi)&&!(b===titleBlock&&articleText(a.title.vi)&&normalizeTitle(b.vi)===normalizeTitle(a.title.vi)))articleSelectable(group,'p','articleTranslation',b.vi,b.id,'vi');
-  if(a.local_original&&!b.caption&&b.type==='paragraph'&&!articleText(b.vi)&&articleText(b.en)&&b.en.length<=2000){
-  const phrase=b.en.trim(),start=b.en.indexOf(phrase),anchor={blockId:b.id,language:'en',start,end:start+phrase.length},book=articleBook(a.id),key=articleNoteKey(anchor,phrase),n=state.notes[book]?.[key],saved=savedFocus(n,'translation');
-  const pending=state.inbox.some(x=>x.book===book&&x.noteKey===key);
-  const toggle=articleAdd(group,'button','revealVI',saved?'Show translation':pending?'Translation pending':'Translate paragraph');toggle.type='button';toggle.passageKey=key;toggle.passageState=JSON.stringify([saved,pending]);
-  if(saved){const vi=articleAdd(group,'p','articleTranslation',saved.vi.context);vi.hidden=state.mode!=='both'&&state.mode!=='vi';toggle.textContent=vi.hidden?'Show translation':'Hide translation';toggle.onclick=()=>{vi.hidden=!vi.hidden;toggle.textContent=vi.hidden?'Show translation':'Hide translation'}}
-  else if(!pending)toggle.onclick=async()=>{toggle.disabled=true;try{const item={book,articleTitle:a.title.en,phrase,context:'',anchor,noteKey:key,focus:'translation'};const added=await queueParagraphTranslation(item,n);toggle.textContent='Translation pending';toast(added?'Added to Translation Inbox':'Already in Translation Inbox')}catch(e){toast(e.message);toggle.disabled=false}};else toggle.disabled=true;
+  if(state.mode!=='vi'&&articleText(b.vi)&&!(b===titleBlock&&articleText(a.title.vi)&&normalizeTitle(b.vi)===normalizeTitle(a.title.vi))){
+   const vi=articleSelectable(group,'p','articleTranslation',b.vi,b.id,'vi');
+   vi.lang='vi';vi.hidden=state.mode!=='both';
+   group.translationPanel=vi;
   }
-  if(state.mode==='tap'&&articleText(b.vi)){
-   const toggle=articleAdd(group,'button','revealVI','Show translation'),vi=articleSelectable(group,'p','articleTranslation',b.vi,b.id,'vi');
-   vi.lang='vi';vi.hidden=true;toggle.type='button';toggle.setAttribute('aria-expanded','false');
-   toggle.onclick=()=>{vi.hidden=!vi.hidden;toggle.textContent=vi.hidden?'Show translation':'Hide translation';toggle.setAttribute('aria-expanded',String(!vi.hidden))}
+  if(a.local_original&&b!==titleBlock&&!b.caption&&b.type==='paragraph'&&!articleText(b.vi)&&articleText(b.en)){
+   const phrase=b.en.trim(),start=b.en.indexOf(phrase),anchor={blockId:b.id,language:'en',start,end:start+phrase.length},book=articleBook(a.id),key=articleNoteKey(anchor,phrase),n=state.notes[book]?.[key],saved=savedFocus(n,'translation');
+   const pending=state.inbox.some(x=>x.book===book&&x.noteKey===key);
+   group.passageKey=key;group.passageState=JSON.stringify([saved,pending]);
+   const vi=articleAdd(group,saved?'p':'div',saved?'articleTranslation':'paragraphPreview');
+   group.translationPanel=vi;vi.hidden=!saved||!['both','vi'].includes(state.mode);
+   if(saved){vi.lang='vi';vi.textContent=saved.vi.context||saved.vi.meaning}
+   else if(pending)vi.textContent='Translation requested · Check Translation Center';
+   else{
+    const request=async button=>{
+     if(!button.isConnected||state.active!==a)return;
+     button.disabled=true;
+     try{
+      const added=await queueParagraphTranslation({book,articleTitle:a.title.en,phrase,context:'',anchor,noteKey:key,focus:'translation'},n);
+      toast(added?'Added to Translation Center':'Already queued');
+     }catch(e){toast(e.message);button.disabled=false}
+    };
+    group.preparePreview=()=>previewParagraph(vi,phrase,request);
+   }
+  }
+  if(group.translationPanel){
+   richLine.classList.add('paragraphToggle');richLine.tabIndex=0;
+   richLine.setAttribute('aria-keyshortcuts','Enter');
+   richLine.onkeydown=e=>{if(e.key==='Enter'&&e.target===richLine){e.preventDefault();group.toggleTranslation()}};
+   group.toggleTranslation=()=>{
+    const panel=group.translationPanel;
+    if(panel.hidden&&state.mode==='en')for(const other of root.querySelectorAll('.articleTextBlock'))if(other.translationPanel)other.translationPanel.hidden=true;
+    panel.hidden=!panel.hidden;
+    if(!panel.hidden&&group.preparePreview){group.preparePreview();group.preparePreview=null}
+   };
   }}}
   else if(state.prefs.images){const i=b.image,fig=articleAdd(root,'figure','articleFigure'),placeholder=articleAdd(fig,'div','articleImageMissing','Image unavailable or not loaded'),img=articleAdd(fig,'img','');fig.dataset.blockId=b.id;img.alt=articleLanguage(i.caption);img.hidden=true;img.referrerPolicy='no-referrer';img.decoding='async';img.loading='eager';img.tabIndex=0;
    const zoom=()=>{if(img.hidden||!img.src)return;$('articleZoomImage').src=img.src;$('articleZoomImage').alt=img.alt;$('articleZoomCaption').textContent=articleCaption(i.caption);$('articleZoom').showModal()};img.onclick=zoom;img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zoom()}};
@@ -128,7 +153,10 @@ export function createArticleReader({state,articleAdd,articleLink,articleError,g
    if(a.local_original&&following?.caption)fig.classList.add('hasFollowingCaption');
    // Pasted captions already exist as selectable blocks; alt text is not a visible caption.
    if(i.showCaption!==false&&!(a.local_original&&following?.caption&&(!captionText||captionText==='Article image'||captionText.replace(/\s+/g,' ').trim()===following.en.replace(/\s+/g,' ').trim())))articleAdd(fig,'figcaption','',captionText);
-   const credit=articleAdd(a.local_original?info:fig,'div','articleCredit',i.credit+' · '+(a.local_original?(raster(i.localBlob)?'Local image':'Original image link'):i.rights));if(i.source_url){credit.append(document.createTextNode(' · '));articleLink(credit,i.source_url,'Image source ↗','articleSource')}void loadArticleImage(a,i,img,placeholder,token)}
+   const creditKey=JSON.stringify([i.credit,i.source_url||'',!!raster(i.localBlob)]);
+   if(!a.local_original||!credits.has(creditKey)){
+   credits.add(creditKey);
+   const credit=articleAdd(a.local_original?info:fig,'div','articleCredit',i.credit+' · '+(a.local_original?(raster(i.localBlob)?'Local image':'Original image link'):i.rights));if(i.source_url){credit.append(document.createTextNode(' · '));articleLink(credit,i.source_url,'Image source ↗','articleSource')}}void loadArticleImage(a,i,img,placeholder,token)}
   }
   if(a.practice){const btn=articleAdd(root,'button','reviewReading','Practice these expressions');btn.type='button';btn.onclick=()=>void openReview(false,a.id)}
   drawArticleMarks()

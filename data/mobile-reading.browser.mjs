@@ -774,9 +774,17 @@ await originalPage.locator('#originalText h2').filter({hasText:'Keep title'}).cl
  await originalPage.waitForSelector('#libraryArticleList .shelfItem:first-of-type[data-shelf="article:Zulu"]');
  await originalPage.reload();
  await originalPage.click('#libraryArticleList .shelfItem:first-of-type[data-shelf="article:Zulu"] .bookRow');
- await originalPage.click('.revealVI');
+ assert.equal(await originalPage.locator('#articleBody .revealVI,#articleBody .articleInfo,#articleBody .lookupHint').count(),0);
+ await originalPage.click('#articleNoteActions summary');
+ await originalPage.click('#articleInfoBtn');
+ assert.match(await originalPage.innerText('#articleInfoContent'),/Demo/);
+ await originalPage.click('#articleInfoDialog button');
+ const paragraph=originalPage.locator('#articleBody .articleParagraph').first();
+ await paragraph.tap();await paragraph.tap();
  assert.equal(await originalPage.innerText('.articleTranslation'),'Chào buổi sáng.');
- await originalPage.click('.revealVI');
+ await paragraph.dblclick();
+ await originalPage.waitForTimeout(380);
+ assert.equal(await originalPage.isVisible('#panel'),false);
  assert.equal(await originalPage.isVisible('.articleTranslation'),false);
  // Reserve the fixed toolbar button's space: real pointer input must reach Aa and actions at phone widths.
  for(const width of [360,390]){

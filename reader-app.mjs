@@ -3,7 +3,7 @@ import {createVocabulary} from './ui/vocabulary.mjs?v=2';
 import {appendText as addVocabText} from './ui/dom.mjs?v=1';
 import {createNavigation} from './ui/navigation.mjs?v=1';
 import {vocabEntries as entriesForBook,vocabRef,vocabTime} from './data/vocabulary-model.mjs?v=1';
-import {createArticleReader,restoreRich} from './ui/article-reader.mjs?v=3';
+import {createArticleReader,restoreRich} from './ui/article-reader.mjs?v=4';
 import {createPdfReader} from './ui/pdf-reader.mjs?v=1';
 import {createArticleEditor} from './ui/article-editor.mjs?v=2';
 import {toolbarCycle,normalizeToolbarMode,renderToolbar,renderReaderTheme,renderReaderSettings,pdfToolbarOffset as measurePdfToolbarOffset,setReadingTitle as renderReadingTitle,updateArticleViewport as renderArticleViewport} from './ui/reader-chrome.mjs?v=2';
@@ -1738,7 +1738,7 @@ function articleEndpoint(path){return '/contents/'+path.split('/').map(encodeURI
 let articleRows=[],articleCacheLoaded=false,articleRequestId='',articleEditingIssue=null,articleFromLibrary=false,articleCachePromise=null,articleSyncMeta=Object.create(null);
 let libraryFilter='all',articlePositions={};
 try{const p=JSON.parse(localStorage.getItem('reader-article-display-v1')||'{}');if(Number.isFinite(p.font))updateArticlePrefs({font:Math.max(15,Math.min(30,p.font))});if([1.45,1.7,2].includes(p.line))updateArticlePrefs({line:p.line});if(typeof p.images==='boolean')updateArticlePrefs({images:p.images});const saved=JSON.parse(metadataRepository.get('reader-article-positions-v1')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))articlePositions=saved}catch{}
-try{const mode=localStorage.getItem('reader-article-language-v1');if(['tap','en','vi','both'].includes(mode)){updateArticlePrefs({language:mode});setSession({articleMode:mode})}}catch{}
+try{const mode=localStorage.getItem('reader-article-language-v1')||'en';if(['tap','en','vi','both'].includes(mode)){updateArticlePrefs({language:mode});setSession({articleMode:mode})}}catch{}
 function articleCacheDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open('reader-articles-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('cache');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Close other reader tabs and retry'))})}
 async function articleCacheRead(){const db=await articleCacheDB();try{return await new Promise((resolve,reject)=>{const r=db.transaction('cache','readonly').objectStore('cache').get('catalog');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}finally{db.close()}}
 async function articleCacheWrite(data){const db=await articleCacheDB();try{await new Promise((resolve,reject)=>{const tx=db.transaction('cache','readwrite');tx.objectStore('cache').put(data,'catalog');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Article cache write aborted'))})}finally{db.close()}}
@@ -1882,6 +1882,35 @@ const articleReader=createArticleReader({
  state:controllerState.article,
  articleAdd,articleLink,articleError,ghRequest,articleEndpoint,articleBytes,syncSmartRecallControls,syncToolbar,applyReaderTheme,
  saveProgress(id,a){rememberReadingTarget({kind:'article',id,anchor:a});void enqueueMetadata(async()=>{const next={...articlePositions,[id]:a};await metadataRepository.commit({},[],{'reader-article-positions-v1':JSON.stringify(next)});articlePositions=next;if(!articleActive&&!$('articleScreen').hidden&&!$('articleCatalog').hidden)renderArticleCatalog();if(!articleActive&&!$('libraryScreen').hidden)renderLibraryArticles()}).catch(e=>toast('Article progress not saved: '+e.message))},
+ previewParagraph(panel,phrase,request){
+  const status=articleAdd(panel,'div','','No saved translation.');
+  status.setAttribute('role','status');
+  const action=(text,fn)=>{const b=articleAdd(panel,'button','',text);b.type='button';b.onclick=()=>fn(b);return b};
+  const local=dictionaryMeaning(offlineDictionary,phrase)||quickTranslations.get(phrase);
+  if(local){status.textContent=local;return}
+  if(new TextEncoder().encode(phrase).length<=500){
+   const lookup=action('Look up on MyMemory',async button=>{
+    button.disabled=true;status.textContent='Looking up Vietnamese…';
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+    try{
+     const query=new URLSearchParams({q:phrase,langpair:'en|vi',mt:'0'});
+     const res=await fetch('https://api.mymemory.translated.net/get?'+query,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+     const data=await res.json();
+     if(!res.ok||Number(data.responseStatus)!==200||data.quotaFinished)throw Error();
+     const match=data.matches?.find(m=>m.segment?.trim()===phrase&&typeof m.translation==='string'&&m.translation.trim()&&m['created-by']!=='MT!');
+     if(!match){status.textContent='No exact match.';return}
+     const value=match.translation.trim();
+     if(quickTranslations.size>=100)quickTranslations.delete(quickTranslations.keys().next().value);
+     quickTranslations.set(phrase,value);panel.textContent=value
+    }catch{status.textContent='Lookup unavailable. Try again.'}
+    finally{clearTimeout(timer);button.disabled=false}
+   });
+   if(allowTranslationLookup)lookup.click();
+   else status.textContent='No saved translation. Online lookup sends this paragraph to MyMemory.';
+  }
+  if(phrase.length<=2000)action('Request translation',request);
+  else status.textContent='Select a shorter passage to translate.';
+ },
  async queueParagraphTranslation(item,n){const {book,noteKey:key}=item;let added;if(hasBilingual(n)){const staged=stageRegenerate(notes,aiInbox,book,key,uid,new Date().toISOString(),'translation');added=staged.added;if(added)await persistVocabularyState(notes,staged.inbox)}else added=await addToInbox(item);return added},
  toast,openReview,drawArticleMarks
 });
@@ -2285,7 +2314,7 @@ function matchingArticleNotes(text,entries,blockId,lang){
 function drawArticleMarks(){
  if(!articleActive||$('articleScreen').hidden)return;
  const book=articleBook(articleActive.id),entries=Object.entries(notes[book]||{}).filter(([,n])=>!n.translationOnly);
- for(const toggle of $('articleBody').querySelectorAll('.revealVI'))if(toggle.passageKey){
+ for(const toggle of $('articleBody').querySelectorAll('.articleTextBlock'))if(toggle.passageKey){
  const key=toggle.passageKey,state=JSON.stringify([savedFocus(notes[book]?.[key],'translation'),aiInbox.some(x=>x.book===book&&x.noteKey===key)]);
  if(state!==toggle.passageState){const anchor=captureArticleAnchor();renderArticleReader();restoreArticleAnchor(anchor);return}
  }
@@ -2370,12 +2399,33 @@ document.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('readerSettings').hidden=true;$('articleSettings').hidden=true;$('articleNoteActions').open=false}});
 // Single tap on an English article word opens a lookup without saving.
-let articleLookupTap=null,wordTapDraft=null;
+$('articleInfoBtn').onclick=()=>{$('articleNoteActions').open=false;$('articleInfoDialog').showModal()};
+$('articleGuide').onclick=()=>{$('articleNoteActions').open=false;showHelp()};
+$('flowGuide').onclick=showHelp;
+$('articleBilingual').onclick=()=>{
+ $('articleNoteActions').open=false;
+ const select=$('articleLegacyLanguage');
+ select.value=articleMode==='both'?'en':'both';
+ select.dispatchEvent(new Event('change'));
+};
+let articleLookupTap=null,wordTapDraft=null,lastParagraphTap=null,articleWordTimer;
+$('articleBody').addEventListener('mousedown',e=>{
+ if(e.detail===2&&e.target.closest('.paragraphToggle'))e.preventDefault()
+});
 $('articleBody').addEventListener('pointerdown',e=>{articleLookupTap=null;if(!e.isPrimary||e.button!==0||!e.target.closest('.articleSelectable[data-note-lang="en"]')||e.target.closest('a,button,mark')||$('panel').style.display==='block')return;articleLookupTap={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}},{passive:true});
 $('articleBody').addEventListener('pointercancel',()=>{articleLookupTap=null},{passive:true});
 $('articleBody').addEventListener('pointerup',e=>{
  const tap=articleLookupTap;articleLookupTap=null;if(!tap||tap.id!==e.pointerId||performance.now()-tap.t>280||Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)return;
  const el=e.target.closest('.articleSelectable[data-note-lang="en"]');if(!el||e.target.closest('a,button,mark'))return;
+ const group=el.closest('.articleTextBlock');
+ if(group?.toggleTranslation){
+  const last=lastParagraphTap;
+  clearTimeout(articleWordTimer);
+  if(last&&last.group===group&&tap.t-last.t<330&&Math.hypot(tap.x-last.x,tap.y-last.y)<28){
+   lastParagraphTap=null;hideSelectionMenu(true);group.toggleTranslation();return
+  }
+  lastParagraphTap={...tap,group}
+ }
  const pos=document.caretPositionFromPoint?.(e.clientX,e.clientY),range=pos?null:document.caretRangeFromPoint?.(e.clientX,e.clientY),node=pos?.offsetNode||range?.startContainer,offset=pos?.offset??range?.startOffset;
  if(!node||node.nodeType!==3||!el.contains(node))return;
  if(node.parentElement.closest('mark,code')||!articleActive)return;
@@ -2385,7 +2435,7 @@ $('articleBody').addEventListener('pointerup',e=>{
   if(![...r.getClientRects()].some(b=>e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top-2&&e.clientY<=b.bottom+2))continue;
   const item=captureArticleSelection({getRangeAt:()=>r});if(!item)return;
   const source=articleActive;
-  setTimeout(()=>{if(source===articleActive&&el.isConnected&&window.getSelection()?.isCollapsed!==false&&!selectionDraft&&$('panel').style.display!=='block')openArticleNote(item,false,true)},80);
+  articleWordTimer=setTimeout(()=>{if(source===articleActive&&el.isConnected&&window.getSelection()?.isCollapsed!==false&&!selectionDraft&&$('panel').style.display!=='block')openArticleNote(item,false,true)},group?.toggleTranslation?340:80);
   break
  }
 

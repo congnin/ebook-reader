@@ -619,6 +619,9 @@ try{
  assert.match(await learnPage.innerText('.mapNode'),/Struggling · Question 3/);
  assert.ok(await learnPage.locator('.knowledgeMap').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  await learnPage.click('.mapInfo .studyPrimary');
+ await learnPage.waitForSelector('.learningMode');
+ assert.match(await learnPage.innerText('#learningLessonTitle'),/First lesson/);
+ await learnPage.locator('.learningMode button').first().click();
  await learnPage.waitForSelector('#learningLessonBody strong');
  await learnPage.click('#learningBack');await learnPage.click('#learningBack');
  await learnPage.click('.dailyStart');

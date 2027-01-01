@@ -96,7 +96,8 @@ assert.equal(await mobile.locator('.articleFigure .articleImageMissing a').first
 assert.equal(await mobile.innerText('.articleParagraph strong'),'Before');
 assert.equal(await mobile.innerText('.articleParagraph em'),'the');
 assert.equal(await mobile.getAttribute('.articleParagraph a','href'),'https://example.org/story');
-assert.equal(await mobile.innerText('.articleHeading'),'Title');
+assert.equal(await mobile.innerText('#articleBody h1.articleSelectable'),'Title');
+assert.equal(await mobile.locator('#articleBody .articleHeading').count(),0);
 assert.deepEqual(await mobile.locator('.articleParagraph,.articleFigure').evaluateAll(nodes=>nodes.map(n=>n.matches('figure')?'photo':n.textContent.trim())),['Before the picture.','photo','Original photo','After the picture.']);
 assert.equal(await mobile.locator('.articlePhotoCaption').innerText(),'Original photo');
 assert.equal(await mobile.locator('.articleFigure figcaption').count(),0);

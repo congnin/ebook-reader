@@ -440,3 +440,20 @@ body[data-reader-theme=dark] .studyBox{background:#24343e}
 #flowNav{gap:8px}
 #flowGuide{min-width:32px}
 #helpScreen{z-index:89}
+
+.vocabDaily{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;background:linear-gradient(110deg,#13374a,#166553);color:white;border-radius:16px;margin:14px 0}
+.vocabDaily small{display:block;font-size:12px;color:#dbefe8;line-height:1.45;margin-top:3px}
+#vocabScreen #vocabPractice{background:white;color:#154d48;font-weight:700;min-height:44px;border-radius:11px;border:none;flex:none}
+#vocabQuick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+#vocabQuick button{background:#fff;color:#28435b;border:1px solid #cddbe5;padding:6px 3px;border-radius:12px;font-size:14px;min-height:44px}
+#vocabQuick button[aria-pressed=true],#reviewStart,#reviewReveal{background:#156453;color:white;border-color:#156453}
+#vocabFilterPanel>summary{padding:5px 0}
+#vocabScreen #vocabSearch{font-size:16px;box-sizing:border-box;width:100%}
+#vocabScreen .vocabManage{flex-wrap:wrap}
+#vocabResetFilters[hidden],#reviewHomeActions[hidden]{display:none!important}
+#reviewProgress{display:block;accent-color:#166553;width:100%;height:9px}
+#reviewScreen button{min-height:44px}
+#reviewRatings{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
+#reviewScreen #reviewSentence{width:100%;box-sizing:border-box;font-size:16px}
+#reviewScreen .reviewCard{overflow-wrap:anywhere}
+#vocabScreen #vocabAdaptive{display:block;background:transparent;color:white;border:none;padding:5px 0;text-decoration:underline;font-size:13px;white-space:normal}

@@ -1,5 +1,5 @@
 import {notes,aiInbox,readingHistory,cloudState,pageNum,fileId,readingMode,toolbarMode,articleActive,articleMode,openingBook,rendering,selectionDraft,githubBusy,cloudRunning,cloudApplying,metadataSuspended,reviewBusy,prefs,articlePrefs,initializeLearningState,commitLearningMetadata,setSession,updatePdfPrefs,updateArticlePrefs,createControllerStateViews} from './data/app-state.mjs?v=1';
-import {createVocabulary} from './ui/vocabulary.mjs?v=2';
+import {createVocabulary} from './ui/vocabulary.mjs?v=3';
 import {appendText as addVocabText} from './ui/dom.mjs?v=1';
 import {createNavigation} from './ui/navigation.mjs?v=1';
 import {vocabEntries as entriesForBook,vocabRef,vocabTime} from './data/vocabulary-model.mjs?v=1';
@@ -2501,7 +2501,7 @@ function renderAdaptiveReadings(){
  for(const a of rows){const b=addVocabText(root,'button','reviewReading',a.title.en+' · '+a.practice.targets.join(', '));b.type='button';b.onclick=()=>{if(reviewBusy)return;closeReview();$('vocabScreen').hidden=true;vocabRequest++;if(articleActive)closeArticleReader();$('articleScreen').hidden=false;openArticle(a,false)}}
 }
 function renderReviewHome(){
- $('reviewHome').hidden=false;$('reviewSession').hidden=true;const today=reviewDate();const questions=reviewQuestions(reviewArticleId),restrict=reviewArticleId?new Set(questions.keys()):null;
+ $('reviewHomeActions').hidden=false;$('reviewHome').hidden=false;$('reviewSession').hidden=true;const today=reviewDate();const questions=reviewQuestions(reviewArticleId),restrict=reviewArticleId?new Set(questions.keys()):null;
  reviewQueue=reviewTracker?buildReviewQueue(reviewTracker,today,questions,reviewNotesMap(),5,restrict):[];
  const due=reviewTracker?reviewRows(reviewTracker).filter(r=>r.status!=='ignore'&&validReviewDate(r.next_review)&&r.next_review<=today).length:0;
  $('reviewDue').textContent=reviewTracker?today+' · '+due+' due · '+reviewQueue.length+' selected'+(reviewArticleId?' · practice this reading':''):'Connect GitHub and refresh to load the review queue.';
@@ -2532,6 +2532,8 @@ function startReview(){
 function showReviewQuestion(){
  if(reviewIndex>=reviewQueue.length){reviewCurrent=null;reviewMessage('Session complete · '+reviewSaved+' rating(s) saved to Second Brain.');reviewArticleId=null;renderReviewHome();return}
  reviewCurrent=reviewQueue[reviewIndex];reviewAnswered=null;reviewRevealed=false;const x=reviewCurrent,q=x.question,n=x.note;
+ $('reviewHomeActions').hidden=true;$('reviewScreen').scrollTop=0;
+ $('reviewProgress').max=reviewQueue.length;$('reviewProgress').value=reviewIndex+1;
  $('reviewHome').hidden=true;$('reviewSession').hidden=false;$('reviewStep').textContent=(reviewIndex+1)+' / '+reviewQueue.length+' · '+(q?'Prepared context practice':n?'Recall from saved vocabulary':'Self-recall (no saved explanation)')+' · '+x.r.status;
  $('reviewWord').textContent=x.r.expression;$('reviewContext').textContent=q?q.context:n?.en?.example||n?.context||'Recall the meaning and try to use this expression.';
  $('reviewSentence').value='';$('reviewAnswer').hidden=true;$('reviewReveal').hidden=false;$('reviewExplanation').textContent='';$('reviewChoices').replaceChildren();
@@ -2576,7 +2578,11 @@ async function requestAdaptive(){
  finally{setGitHubBusy(false);reviewSetBusy(false)}
 }
 $('libraryReview').onclick=()=>void openReview();
-$('vocabPractice').onclick=()=>void openReview();
+$('vocabPractice').onclick=async()=>{
+ if(reviewBusy||!$('reviewScreen').hidden)return;
+ await openReview();
+ if(!$('reviewScreen').hidden&&reviewReady&&!reviewBusy&&$('reviewSession').hidden&&reviewQueue.length)startReview();
+};
 $('vocabAdaptive').onclick=()=>void openReview(true);
 $('reviewClose').onclick=closeReview;
 $('reviewRefresh').onclick=()=>{if(!reviewBusy&&(!$('reviewSession').hidden?confirm('End this session and refresh? Saved ratings are kept.'):true)){reviewCurrent=null;void refreshReview()}};

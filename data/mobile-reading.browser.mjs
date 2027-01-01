@@ -563,6 +563,44 @@ try{
  await learnPage.click('#learningCourses .learningResume');await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody').textContent.includes('Another example'));
  assert.match(await learnPage.innerText('#learningLessonStatus'),/offline/);assert.equal(reads.length,previousReads);
  console.log('Learning: separate course catalog, Markdown/table/diagram/image, inert HTML, explicit completion, continue and offline cache passed');
+ // Isolated mock tracker. Skip and end must not send a rating.
+ let reviewWrites=0;
+ await learnPage.route('https://api.github.com/**',async route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  const headers={'Access-Control-Allow-Origin':'*'};
+  if(req.method()!=='GET'){reviewWrites++;return route.abort()}
+  if(path.endsWith('/review-tracker.json')){
+   const tracker={schema_version:1,expressions:[{expression:'fresh',status:'new'},{expression:'urgent',status:'hard',next_review:'2020-01-01'}]};
+   return route.fulfill({headers,json:{encoding:'base64',sha:'a'.repeat(40),content:Buffer.from(JSON.stringify(tracker)).toString('base64')}})
+  }
+  if(path.endsWith('/second-brain'))return route.fulfill({headers,json:{full_name:'congnin/second-brain',private:true}});
+  if(path.endsWith('/issues')||path.endsWith('/contents'))return route.fulfill({headers,json:[]});
+  return route.fulfill({headers,status:404,json:{}})
+ });
+ await learnPage.evaluate(()=>sessionStorage.setItem('reading-github-token-session-v1','mock-review'));
+ await learnPage.reload();
+ await learnPage.click('#libraryVocabulary');
+ await learnPage.waitForFunction(()=>!document.querySelector('#vocabReviewSync').disabled);
+ for(const width of [320,390]){
+  await learnPage.setViewportSize({width,height:740});
+  assert.ok(await learnPage.locator('#vocabScreen').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ }
+ await learnPage.click('#vocabHardOnly');
+ assert.equal(await learnPage.inputValue('#vocabMemory'),'hard');
+ await learnPage.click('#vocabRepeatedOnly');await learnPage.click('#vocabPendingOnly');
+ await learnPage.fill('#vocabSearch','test');await learnPage.click('#vocabResetFilters');
+ assert.equal(await learnPage.inputValue('#vocabSearch'),'');
+ assert.equal(await learnPage.locator('#vocabQuick [aria-pressed=true]').count(),0);
+ await learnPage.click('#vocabPractice');
+ await learnPage.waitForSelector('#reviewSession:not([hidden])');
+ assert.equal(await learnPage.innerText('#reviewWord'),'urgent');
+ assert.equal(await learnPage.isVisible('#reviewHomeActions'),false);
+ await learnPage.click('#reviewSkip');
+ assert.equal(await learnPage.innerText('#reviewWord'),'fresh');
+ assert.equal(await learnPage.getAttribute('#reviewProgress','value'),'2');
+ await learnPage.click('#reviewEnd');
+ assert.ok(await learnPage.isVisible('#reviewStart'));
+ assert.equal(reviewWrites,0);
  await learnPage.close();
  // Article workflow: mocked request, persistent next step, refresh and read.
  const articlePage=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});

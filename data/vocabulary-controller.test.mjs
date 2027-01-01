@@ -5,7 +5,7 @@ import {vocabEntries,vocabRef} from './vocabulary-model.mjs';
 export async function runVocabularyControllerTests(){
  const savedGlobals=new Map(),nodes=new Map(),messages=[],writes=[],cache=new Map();
  const state={notes:{book:{'1:bright':{phrase:'bright',page:1,meaning:'shining',rects:[]}}},inbox:[{id:'fixture',book:'book',noteKey:'1:bright'}],githubToken:'',githubBusy:false,cloudRunning:false,openingBook:false,reviewBusy:false};
- function node(tag='div'){return {tagName:tag.toUpperCase(),children:[],dataset:{},style:{},value:'',textContent:'',hidden:false,checked:false,open:false,attrs:{},append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children},setAttribute(k,v){this.attrs[k]=v},querySelectorAll(selector){return this.children.filter(x=>selector==='button'?x.tagName==='BUTTON':false)},get options(){return this.children},classList:{contains:()=>false}}}
+ function node(tag='div'){return {addEventListener(){},tagName:tag.toUpperCase(),children:[],dataset:{},style:{},value:'',textContent:'',hidden:false,checked:false,open:false,attrs:{},append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children},setAttribute(k,v){this.attrs[k]=v},querySelectorAll(selector){return this.children.filter(x=>selector==='button'?x.tagName==='BUTTON':false)},get options(){return this.children},classList:{contains:()=>false}}}
  function get(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)}
  const document={getElementById:get,createElement:node,addEventListener(){}};
  const old={document,localStorage:{getItem:k=>cache.get(k)||null,setItem:(k,v)=>cache.set(k,v)}};

@@ -492,3 +492,17 @@ body[data-reader-theme=dark] .studyBox{background:#24343e}
 #lessonQuiz .quizOptions button.quizWrong{background:#e8805820;border:2px solid #cd7140;opacity:1}
 .quizFeedback{margin-block:12px;scroll-margin:90px 0 65px}
 .quizFeedback p{margin:6px 0}
+
+#selectionMenu{flex-wrap:wrap;justify-content:center}
+#requestDialog{width:min(92vw,480px);max-height:85dvh;box-sizing:border-box;overflow:auto;border:none;border-radius:18px;padding:20px;color:#19354a;background:#fff}
+#requestDialog::backdrop{background:#0f223770}
+#requestDialog h2{margin-top:0;font-size:1.25rem}
+#requestDialog label{display:block;font-weight:600}
+#requestDialog :is(textarea,select){box-sizing:border-box;width:100%;margin:6px 0 14px;border-radius:10px;border:1px solid #8196a7;padding:10px;font:inherit;font-size:16px;color:inherit;background:transparent}
+#requestDialog button,#requestShelf button{min-height:44px;margin:4px 4px 4px 0;white-space:normal}
+#requestDialog .studyPrimary,#requestCopy{background:#166553;color:white;border-radius:10px}
+#requestShelf{width:100%;overflow-wrap:anywhere}
+#requestShelf summary{cursor:pointer;padding:12px 0}
+.requestRow{border-top:1px solid #8295a755;padding:8px 0}
+.requestRow p{margin:4px 0}
+body[data-reader-theme=dark] #requestDialog{background:#24343e;color:#f0f5fa;color-scheme:dark}

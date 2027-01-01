@@ -235,6 +235,10 @@ try{
   await selectFixtureWord('Reading')
   await selectReading()
   await page.waitForSelector('#quickNote',{state:'visible'})
+  await page.click('#quickLearn')
+  assert.ok((await page.inputValue('#requestTopic')).length>0)
+  await page.click('#requestClose')
+  await selectReading()
   await page.click('#quickNote')
   assert.equal(await page.isVisible('#meaning'),false)
   assert.equal(await page.isVisible('#save'),false)
@@ -504,6 +508,19 @@ try{
  await learnPage.reload();await learnPage.waitForSelector('#libraryScreen:not([hidden])');
  await learnPage.click('#libraryLearning');await learnPage.waitForSelector('#learningCourses .learningCard');
  assert.equal(await learnPage.locator('#learningCourses .learningCard').count(),1);
+ await learnPage.click('#newRequest');
+ await learnPage.fill('#requestTopic','How does cache work?');
+ await learnPage.click('#requestForm button[type=submit]');
+ const requestId=await learnPage.evaluate(()=>JSON.parse(localStorage.getItem('learning-requests-v1'))[0].id);
+ assert.ok((await learnPage.inputValue('#requestOutput')).includes(requestId));
+ await learnPage.fill('#requestTopic',' HOW does cache work? ');
+ await learnPage.click('#requestForm button[type=submit]');
+ assert.equal(await learnPage.evaluate(()=>JSON.parse(localStorage.getItem('learning-requests-v1')).length),1);
+ await learnPage.click('#requestClose');
+ await learnPage.click('#requestShelf summary');
+ await learnPage.click('#requestList button:first-of-type');
+ assert.ok((await learnPage.inputValue('#requestOutput')).includes(requestId));
+ await learnPage.click('#requestClose');
  await learnPage.fill('#courseSearch','absent title');
  assert.match(await learnPage.innerText('.courseResults'),/No matches/);
  await learnPage.fill('#courseSearch','SECOND   lesson');

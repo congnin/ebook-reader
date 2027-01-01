@@ -1,3 +1,4 @@
+import {setupRequests} from './lesson-requests.mjs?v=1';
 import {questionsFor} from './lesson-quiz.mjs?v=1';
 import {memory,dueQueue,rating,gotDays} from './learning-review.mjs?v=1';
 import {LESSON_FOCUS,lessonImprovePrompt,relatedMeanings} from './explanation-focus.mjs?v=1';
@@ -251,10 +252,12 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   };
  };
  $('studyCancel').onclick=()=>$('studyDialog').close();
+ const requests=setupRequests({openLesson});
  function renderHome(){
   if(view!=='home'||!visible())return;
   progress=readLearningProgress(localStorage);const root=$('learningCourses');
   home.prepend(home.querySelector('.learningTools'));root.replaceChildren();
+  requests.render(catalog.courses);
   if(catalog.courses.length)studyHome(root);
   const filter=$('learningCategory'),chosen=filter.value;filter.replaceChildren(new Option('All categories',''));
   const categories=[...new Set(catalog.courses.map(c=>c.category))].sort();for(const c of categories)filter.add(new Option(c,c));if(categories.includes(chosen))filter.value=chosen;
@@ -389,5 +392,5 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
  screen.addEventListener('scroll',()=>{if(view!=='lesson'||loadingLesson)return;clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{scrollTimer=null;saveProgress()},250)},{passive:true});
  window.addEventListener('pagehide',()=>saveProgress());window.addEventListener('online',()=>{hint=true;void refresh(false)});document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress();else{hint=true;void refresh(false)}});
  setInterval(()=>void refresh(false),15000);
- return {open:async()=>{reviewing=false;screen.hidden=false;course=null;lesson=null;setView('home');await loadCache();if(!visible())return;renderHome();status(indexSha?'Saved courses available':'');hint=true;void refresh(!indexSha&&!!getToken())},back,visible,layers:()=>visible()?['learning',...(view==='home'?[]:['learningCourse']),...(view==='lesson'?['learningLesson']:[])]:[],notify:()=>{hint=true;void refresh(false)}}
+ return {requestLesson:requests.start,open:async()=>{reviewing=false;screen.hidden=false;course=null;lesson=null;setView('home');await loadCache();if(!visible())return;renderHome();status(indexSha?'Saved courses available':'');hint=true;void refresh(!indexSha&&!!getToken())},back,visible,layers:()=>visible()?['learning',...(view==='home'?[]:['learningCourse']),...(view==='lesson'?['learningLesson']:[])]:[],notify:()=>{hint=true;void refresh(false)}}
 }

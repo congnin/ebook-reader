@@ -540,3 +540,13 @@ body[data-reader-theme=dark] #requestDialog{background:#24343e;color:#f0f5fa;col
 .pickInfo small{display:block;font-size:14px;line-height:1.45;margin-top:5px}
 #learningScreen .lessonPick .learningResume{margin:10px 0 0}
 #learningScreen .lessonPick .pickAnother{display:block;background:transparent;color:inherit;border:0;text-decoration:underline;text-underline-offset:4px;margin:auto;font-size:14px;min-height:44px}
+
+#learningStatus:empty{display:none}
+.learningIntro{margin-top:14px}
+.learningIntro h3{margin-top:0}
+.coursesTitle,#lessonQuiz,#studyPractice{scroll-margin-top:calc(82px + env(safe-area-inset-top))}
+.reviewHelp summary{font-size:14px;min-height:44px;box-sizing:border-box}
+#learningScreen .learningTools{align-items:center}
+#learningScreen #learningSaveInstructions{background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;color:inherit;font-size:14px}
+#learningScreen #newRequest{background:transparent;border:1px solid #71938b;color:inherit}
+@media(max-width:380px){#learningScreen .learningTop button{padding-inline:7px}#learningScreen .learningTop{gap:4px}}

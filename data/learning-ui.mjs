@@ -1,3 +1,4 @@
+import {knowledge} from './knowledge-map.mjs?v=1';
 import {recordActivity,weekSummary} from './learning-week.mjs?v=1';
 import {setupRequests} from './lesson-requests.mjs?v=1';
 import {questionsFor} from './lesson-quiz.mjs?v=1';
@@ -94,6 +95,57 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
   }
   add(detail,'p','Finish a lesson, rate a review card or answer a Quick Check to count today. Repeat answers count once per question each day. Saved on this device · Vietnam time.','learningMuted');
  }
+ let mapOpen=false,mapFilter='all';
+ const expandedCourses=new Set();
+ function renderKnowledge(root,rows){
+  const box=add(root,'details',undefined,'knowledgeMap');
+  const label=add(box,'summary','Knowledge map');
+  const count=add(label,'span','','learningMuted');
+  const nodes=knowledge(catalog.courses,progress,rows,Date.now());
+  const weak=nodes.filter(n=>n.weak.length).length;
+  count.textContent=weak?weak+' to revisit':nodes.length+' lessons';
+  const body=add(box,'div');
+  function draw(){
+   body.replaceChildren();
+   const filters=add(body,'div',undefined,'mapFilters');
+   const choices=[['all','All',()=>true],['weak','Needs practice',n=>n.weak.length],['due','Due',n=>n.due],['new','Not started',n=>n.state==='Not started']];
+   for(const [id,name,test] of choices){
+    const b=button(filters,name+' · '+nodes.filter(test).length,()=>{mapFilter=id;draw();filtersFocus(id)});
+    b.dataset.filter=id;b.setAttribute('aria-pressed',String(id===mapFilter));
+   }
+   const selected=nodes.filter(choices.find(x=>x[0]===mapFilter)[2]);
+   add(body,'p',mapFilter==='weak'?'Based on your latest Again or Hard ratings. Due dates stay unchanged.':'Numbers show course order. Select a lesson to see practice prompts and related topics.','learningMuted');
+   if(!selected.length)add(body,'p','No lessons match this filter.');
+   for(const c of catalog.courses){
+    const path=selected.filter(x=>x.course===c);if(!path.length)continue;
+    const section=add(body,'details',undefined,'mapCourse');
+    add(section,'summary',c.title+' · '+tally(c)+'/'+c.lessons.length+' complete');
+    section.open=mapFilter!=='all'||expandedCourses.has(c.id);
+    section.ontoggle=()=>{if(section.isConnected&&mapFilter==='all'){if(section.open)expandedCourses.add(c.id);else expandedCourses.delete(c.id)}};
+    for(const n of path){
+     const node=add(section,'details',undefined,'mapNode');
+     const line=add(node,'summary');
+     add(line,'span',String(n.num),'mapNum');
+     const meta=add(line,'span');
+     add(meta,'strong',n.lesson.title);
+     add(meta,'small',[n.state,n.weak.length?n.weak.length+' to revisit':'',n.due?n.due+' due':''].filter(Boolean).join(' · '),'learningMuted');
+     if(n.weak.length)node.classList.add('mapWeak');
+     const info=add(node,'div',undefined,'mapInfo');
+     button(info,'Open lesson',()=>void openLesson(c,n.lesson),'studyPrimary');
+     for(const w of n.weak)add(info,'p',w.label+' · '+w.prompt);
+     if(n.links.length)add(info,'strong','Related topics');
+     for(const link of n.links){
+      const jump=button(info,'',()=>void openLesson(link.course,link.lesson),'mapJump');
+      add(jump,'strong',link.lesson.title+' ↗');
+      add(jump,'small',link.course.title+' · '+link.why,'learningMuted')
+     }
+    }
+   }
+  }
+  function filtersFocus(id){body.querySelector('[data-filter="'+id+'"]')?.focus({preventScroll:true})}
+  box.open=mapOpen;if(mapOpen)draw();
+  box.ontoggle=()=>{if(!box.isConnected)return;mapOpen=box.open;if(mapOpen&&!body.childElementCount)draw()};
+ }
  function studyHome(root){
   const entries=new Map();
   for(const c of catalog.courses)for(const l of c.lessons)entries.set(l.id,{c,l});
@@ -180,6 +232,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
    }
   }
   renderWeek(root,entries,today);
+  renderKnowledge(root,all);
   add(root,'h3','My courses · '+(entries.size-pending.length)+' / '+entries.size+' lessons complete');
   root.append(home.querySelector('.learningTools'));
  }

@@ -613,6 +613,14 @@ try{
  await learnPage.evaluate(()=>localStorage.setItem('learning-recall-v1',JSON.stringify([1,2,3,4].map(i=>({id:'demo-one',prompt:'Question '+i,answer:'Answer '+i,due:i,days:0,recall:i===3?['again','again']:[]})))));
  await learnPage.reload();await learnPage.click('#libraryLearning');
  await learnPage.setViewportSize({width:320,height:740});
+ await learnPage.click('.knowledgeMap > summary');
+ await learnPage.click('.mapFilters [data-filter="weak"]');
+ await learnPage.click('.mapNode > summary');
+ assert.match(await learnPage.innerText('.mapNode'),/Struggling · Question 3/);
+ assert.ok(await learnPage.locator('.knowledgeMap').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await learnPage.click('.mapInfo .studyPrimary');
+ await learnPage.waitForSelector('#learningLessonBody strong');
+ await learnPage.click('#learningBack');await learnPage.click('#learningBack');
  await learnPage.click('.dailyStart');
  await learnPage.click('.dailyPause');
  await learnPage.click('.dailyStart');

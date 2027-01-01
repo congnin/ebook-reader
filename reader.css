@@ -517,3 +517,21 @@ body[data-reader-theme=dark] #requestDialog{background:#24343e;color:#f0f5fa;col
 .weekStrip [aria-current] span{outline:2px solid #399a85;outline-offset:2px}
 .learningWeek summary{cursor:pointer;font-size:14px;padding:12px 0 6px}
 .learningWeek button{display:block;white-space:normal;max-width:100%;min-height:44px;text-align:left}
+
+.knowledgeMap{border:1px solid #8a9db859;padding:0 14px;border-radius:16px;margin-bottom:16px;overflow-wrap:anywhere}
+.knowledgeMap summary{cursor:pointer;padding:14px 0;font-weight:600;line-height:1.45}
+.knowledgeMap>summary span{display:inline-block;margin-left:12px;font-size:14px}
+.mapFilters{display:flex;gap:6px;flex-wrap:wrap}
+.knowledgeMap button{white-space:normal;max-width:100%;min-height:44px;overflow-wrap:anywhere}
+#learningScreen .mapFilters button[aria-pressed=true]{background:#166553;color:white}
+.mapCourse{border-top:1px solid #8a9db859}
+.mapNode{position:relative;padding-left:38px}
+.mapNode:not(:last-child)::before{content:"";position:absolute;left:13px;top:30px;bottom:-16px;border-left:2px solid #799aa675}
+.mapNode>summary{list-style:none}
+.mapNode>summary::-webkit-details-marker{display:none}
+.mapNode small{display:block;font-size:13px;font-weight:400;margin-top:4px;line-height:1.45}
+.mapNum{position:absolute;left:0;top:14px;background:#205973;color:white;border-radius:50%;width:28px;line-height:28px;text-align:center;font-size:13px}
+.mapWeak .mapNum{background:#984517}
+.mapInfo{display:grid;gap:10px;padding-bottom:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.mapInfo p{margin:0}
+#learningScreen .mapJump{text-align:left;border-radius:12px;background:#619b9e16;color:inherit;padding:12px}

@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {knowledge} from './knowledge-map.mjs';
+const courses=[{lessons:[{id:'a',title:'RAG'}]},{lessons:[{id:'b',title:'Database and Cache'},{id:'c',title:'Other'}]}];
+const cards=[{id:'a',recall:['hard'],due:11},{id:'b',recall:['again','got'],due:9},{id:'x',recall:['again'],due:1}];
+const [a,b,c]=knowledge(courses,{a:{completed:true},b:{visitedAt:2}},cards,10);
+assert.equal(a.state,'Completed');assert.equal(a.weak.length,1);assert.equal(a.due,0);
+assert.equal(b.weak.length,0);assert.equal(b.due,1);assert.equal(b.state,'In progress');
+assert.equal(a.links[0].lesson.id,'b');assert.equal(b.links[0].lesson.id,'a');
+assert.equal(c.state,'Not started');assert.equal(c.links.length,0);
+assert.equal(cards[0].due,11);

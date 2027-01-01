@@ -83,7 +83,13 @@ export function createArticleReader({state,articleAdd,articleLink,articleError,g
   const a=state.active;if(!a)return;releaseArticleImages();const token=articleRenderToken,root=$('articleBody');root.replaceChildren();
   syncArticlePrefs();
   articleAdd(root,'div','articleBadge',ARTICLE_CATEGORIES[a.category]+' · '+(a.local_original?'Original Reader':a.practice?'Adaptive reading':a.kind));
-  articleAdd(root,'h1','',articleLanguage(a.title));if(a.source.url)articleLink(root,a.source.url,'Official source ↗','articleSource');if(state.mode==='both'&&articleText(a.title.vi))articleAdd(root,'p','articleTranslation',a.title.vi);
+  const headline=articleAdd(root,'h1','',articleLanguage(a.title));
+  // Keep the original block ID and character offsets for vocabulary and highlights.
+  const normalizeTitle=text=>text.normalize('NFC').replace(/\s+/gu,' ').trim();
+  const firstText=a.local_original&&a.blocks.find(b=>!b.caption&&b.role!=='provenance'&&['paragraph','heading','code'].includes(b.type)&&articleText(b.en));
+  const titleBlock=firstText&&firstText.type!=='code'&&!firstText.bullet&&!firstText.quote&&
+   normalizeTitle(articleLanguage(firstText))===normalizeTitle(headline.textContent)?firstText:null;
+  if(a.source.url)articleLink(root,a.source.url,'Official source ↗','articleSource');if(state.mode==='both'&&articleText(a.title.vi))articleAdd(root,'p','articleTranslation',a.title.vi);
   if(state.mode!=='vi')articleAdd(root,'p','lookupHint','Tap a word for its meaning. Hold to select a phrase.');
   const info=articleAdd(root,'details','articleInfo');articleAdd(info,'summary','','Article Info');const meta=articleAdd(info,'p','articleMeta',a.source.name+(a.source.published_at?' · '+a.source.published_at:'')+(a.kind==='summary'?' · Summary (not full article)':a.kind==='adaptation'?' · English study adaptation (not full translation)':a.kind==='original'?(a.local_original&&!a.sharedOriginal?' · Original text (local only)':' · Original practice reading'):' · Translation'));
   if(a.source.author)articleAdd(info,'p','','Author / credit: '+a.source.author);
@@ -93,8 +99,8 @@ export function createArticleReader({state,articleAdd,articleLink,articleError,g
   if(a.local_original&&imageCount){const saved=a.blocks.filter(b=>b.type==='image'&&raster(b.image.localBlob)).length;articleAdd(info,'p','',(imageCount-saved)+' linked images · '+saved+' local image files.')}
   if(a.editorial?.note)articleAdd(info,'p','',a.editorial.note);
   if(Array.isArray(a.sources))for(const src of a.sources){if(src?.url&&src.url!==a.source.url){const p=articleAdd(info,'p','');articleLink(p,src.url,src.name||'Additional source','articleSource')}}
-  for(const [blockIndex,b] of a.blocks.entries()){if(['paragraph','heading','code'].includes(b.type)){const group=articleAdd(b.role==='provenance'?info:root,'section','articleTextBlock');group.dataset.blockId=b.id;if(b.type==='code'){const pre=articleAdd(group,'pre','articleCode');articleSelectable(pre,'code','',b.en,b.id,'en')}else{const lang=state.mode==='vi'&&articleText(b.vi)?'vi':'en';const richLine=articleSelectable(group,b.type==='heading'?'h2':'p',b.type==='heading'?'articleHeading':'articleParagraph',articleLanguage(b),b.id,lang);
-  if(a.local_original&&lang==='en'){
+  for(const [blockIndex,b] of a.blocks.entries()){if(['paragraph','heading','code'].includes(b.type)){const group=articleAdd(b.role==='provenance'?info:root,'section','articleTextBlock');group.dataset.blockId=b.id;if(b===titleBlock)headline.replaceWith(group);if(b.type==='code'){const pre=articleAdd(group,'pre','articleCode');articleSelectable(pre,'code','',b.en,b.id,'en')}else{const lang=state.mode==='vi'&&articleText(b.vi)?'vi':'en';const richLine=articleSelectable(group,b===titleBlock?'h1':b.type==='heading'?'h2':'p',b===titleBlock?'':b.type==='heading'?'articleHeading':'articleParagraph',articleLanguage(b),b.id,lang);
+  if(a.local_original&&lang==='en'&&b!==titleBlock){
    richLine.richBlock=b;
    if(b.caption){richLine.classList.add('articlePhotoCaption');if(Number.isFinite(b.captionSize)&&b.captionSize>=11&&b.captionSize<=18)richLine.style.setProperty('--caption-size',b.captionSize+'px')}
    if(['left','center','right','justify'].includes(b.align))richLine.style.textAlign=b.align;
@@ -102,7 +108,7 @@ export function createArticleReader({state,articleAdd,articleLink,articleError,g
    if(b.quote)richLine.classList.add('richQuote');
    if(b.type==='heading'&&Number.isInteger(b.level)&&b.level>=1&&b.level<=6){richLine.dataset.headingLevel=String(b.level)}
   }
-  if(state.mode==='both'&&articleText(b.vi))articleSelectable(group,'p','articleTranslation',b.vi,b.id,'vi');
+  if(state.mode==='both'&&articleText(b.vi)&&!(b===titleBlock&&articleText(a.title.vi)&&normalizeTitle(b.vi)===normalizeTitle(a.title.vi)))articleSelectable(group,'p','articleTranslation',b.vi,b.id,'vi');
   if(a.local_original&&!b.caption&&b.type==='paragraph'&&!articleText(b.vi)&&articleText(b.en)&&b.en.length<=2000){
   const phrase=b.en.trim(),start=b.en.indexOf(phrase),anchor={blockId:b.id,language:'en',start,end:start+phrase.length},book=articleBook(a.id),key=articleNoteKey(anchor,phrase),n=state.notes[book]?.[key],saved=savedFocus(n,'translation');
   const pending=state.inbox.some(x=>x.book===book&&x.noteKey===key);

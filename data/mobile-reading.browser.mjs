@@ -655,6 +655,24 @@ try{
  assert.match(await articlePage.innerText('#articleResume'),/A new reading/);
  await articlePage.click('#articleResume button');
  await articlePage.waitForFunction(y=>Math.abs(document.querySelector('#articleScreen').scrollTop-y)<10,middle);
+ await articlePage.click('#articleBack');
+ await articlePage.click('#quickPaste');
+ await articlePage.evaluate(()=>document.querySelector('#originalReaderForm').reset());
+ await articlePage.click('#originalText');
+ await pasteMarkup('<h1>Fireworks light up Vietnam as millions welcome 2027</h1><p>By Staff reporters</p><p>Fireworks illuminate the skies across Vietnam.</p>');
+ await articlePage.click('#originalSave');
+ await articlePage.waitForSelector('#articleReader:not([hidden])');
+ const checkHeadline=async()=>{
+  const body=await articlePage.innerText('#articleBody');
+  assert.equal(body.split('Fireworks light up Vietnam as millions welcome 2027').length,2);
+  assert.match(body,/By Staff reporters/);
+  assert.match(body,/Fireworks illuminate/);
+  assert.equal(await articlePage.locator('#articleBody h1.articleSelectable[data-note-block]').count(),1);
+ };
+ await checkHeadline();
+ await articlePage.reload();
+ await articlePage.waitForSelector('#articleReader:not([hidden])');
+ await checkHeadline();
  await articlePage.close();console.log('Articles UX: request, next step, copy, refresh and read passed');
  // Original Reader: no GitHub/AI request, unchanged text, offline reload and safe HTML extraction.
  const originalPage=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});

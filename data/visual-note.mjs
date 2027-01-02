@@ -12,7 +12,22 @@ export function splitVisual(text){
   return {text:clean,note:v}
  }catch{return {text:clean}}
 }
-export function notebook(v){
+function recall(id,change){
+ const key='learning.ink.v1.'+id;
+ try{
+  const data=JSON.parse(localStorage.getItem(key)||'{}');
+  if(change){change(data);localStorage.setItem(key,JSON.stringify(data))}
+  return data
+ }catch{return {}}
+}
+export function recordRecall(id,prompt,right){
+ recall(id,d=>{
+  const set=new Set(d.missed||[]);
+  if(right)set.delete(prompt);else set.add(prompt);
+  d.missed=[...set].slice(-3)
+ })
+}
+export function notebook(v,id){
  const page=document.createElement('section');page.className='inkPage';page.lang='vi';
  const put=(p,tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;p.append(e);return e};
  const hero=put(page,'div','inkHero'),intro=put(hero,'div','');
@@ -30,14 +45,28 @@ export function notebook(v){
  <path d="M68 119l-7 6 7 6m13-12 7 6-7 6" stroke-width="3"/>
  <g transform="rotate(10 126 119)"><rect x="103" y="100" width="47" height="35" rx="7" fill="#ffdf76"/><path d="M116 117l8 7 13-16"/></g>
  <path d="M133 13l4 10 11 4-11 4-4 11-4-11-10-4 10-4z" fill="#ffb9cd" stroke-width="2.5"/></svg>`;
+ const review=put(page,'aside','inkPart');
+ function refresh(){
+  review.replaceChildren();
+  const d=recall(id),missed=Array.isArray(d.missed)?d.missed:[];
+  review.hidden=!missed.length&&!(d.views>=2);
+  if(review.hidden)return;
+  put(review,'strong','','Ưu tiên ôn · trên thiết bị này');
+  for(const q of missed)put(review,'div','inkRow','Từng trả lời sai · '+q);
+  if(d.views>=2)put(review,'p','','Đã xem lời giải nhiều lần · '+v.question);
+  const clear=put(review,'button','','Đã nhớ');clear.type='button';
+  clear.onclick=()=>{recall(id,x=>{x.views=0;x.missed=[]});refresh()}
+ }
+ refresh();
+ page.addEventListener('refreshRecall',refresh);
  const grid=put(page,'div','inkGrid');
  function part(n,title){
   const card=put(grid,'section','inkPart');
   const h=put(card,'h3','');put(h,'span','',n);put(h,'b','',title);return card
  }
- const one=part('01','Cùng một yêu cầu');put(one,'div','inkGoal',v.goal);
+ const one=part('01','So sánh nhanh');put(one,'div','inkGoal',v.goal);
  for(const [label,body] of v.compare){const row=put(one,'div','inkPair');put(row,'mark','',label);put(row,'div','',body)}
- const two=part('02','Ai làm gì?');
+ const two=part('02','Từng bước');
  put(two,'small','inkHint','Chạm từng bước để khám phá');
  const flow=put(two,'div','inkFlow'),info=put(two,'div','inkExplain');info.setAttribute('aria-live','polite');
  const btns=v.steps.map(([label],i)=>{
@@ -47,8 +76,13 @@ export function notebook(v){
  select(0);
  const three=part('03','Ví dụ thực tế');
  for(const [label,body] of v.example){const row=put(three,'div','inkRow');put(row,'b','',label);put(row,'span','',body)}
+ if(typeof v.code==='string'&&v.code.length<=160){
+  const code=put(three,'code','inkExplain',v.code);code.style.cssText='display:block;overflow-wrap:anywhere;white-space:pre-wrap'
+ }
  const four=part('04','Bạn sẽ làm gì?');put(four,'div','inkGoal',v.question);
  const reveal=put(four,'details','');put(reveal,'summary','','Xem cách xử lý');put(reveal,'div','',v.answer);
+ let counted=false;
+ reveal.ontoggle=()=>{if(reveal.open&&!counted){counted=true;recall(id,d=>{d.views=(Number(d.views)||0)+1});refresh()}};
  put(page,'div','inkTake',v.takeaway);
  return page
 }

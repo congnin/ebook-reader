@@ -1,4 +1,4 @@
-import {splitVisual,notebook} from './visual-note.mjs?v=1';
+import {splitVisual,notebook,recordRecall} from './visual-note.mjs?v=2';
 import {lessonPack} from './lesson-pack.mjs?v=1';
 import {recommend} from './learning-recommend.mjs?v=1';
 import {knowledge} from './knowledge-map.mjs?v=1';
@@ -281,6 +281,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
      for(const b of options.children)b.disabled=true;
      const right=i===correct;
      track('quiz',l.id,index);
+     recordRecall(l.id,prompt,right);
      if(right)score++;
      options.children[correct].classList.add('quizRight');
      if(!right)option.classList.add('quizWrong');
@@ -487,7 +488,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
    if(ranges){
     const root=body.firstElementChild,nodes=Array.from(root.children);
     const controls=document.createElement('div');controls.className='learningMode';controls.setAttribute('role','group');controls.setAttribute('aria-label','Lesson reading mode');
-    const sheet=visual.note?notebook(visual.note):null;
+    const sheet=visual.note?notebook(visual.note,l.id):null;
     const tab=sheet?button(controls,'Visual Summary',()=>showMode('visual')):null;
     if(sheet){controls.classList.add('inkModes');body.append(sheet)}
     const quick=button(controls,'Quick review',()=>showMode('quick'));
@@ -495,6 +496,7 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
     
     body.prepend(controls);
     function showMode(mode,initial=false){
+     if(mode==='visual')sheet?.dispatchEvent(new Event('refreshRecall'));
      if(!initial&&readingMode===mode)return;
      if(!initial&&readingMode==='full')fullScroll=screen.scrollTop;
      readingMode=mode;improveSelection='';$('studyClip').hidden=true;$('learningImprovePanel').hidden=true;

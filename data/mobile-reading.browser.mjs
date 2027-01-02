@@ -546,6 +546,15 @@ try{
  await learnPage.waitForSelector('.quizOptions button');
  assert.equal(await learnPage.locator('.quizOptions button').count(),4);
  await learnPage.waitForSelector('.inkPage');
+ await learnPage.evaluate(async()=>{
+  const {recordRecall,notebook}=await import('./data/visual-note.mjs?v=2');
+  recordRecall('trial','Test recall?',false);
+  const v={compare:[],steps:[['A','B']],example:[],question:'Retry?'};
+  const node=notebook(v,'trial');
+  if(!node.querySelector('aside').textContent.includes('Test recall?'))throw Error('Recall missing');
+  recordRecall('trial','Test recall?',true);
+  if(!notebook(v,'trial').querySelector('aside').hidden)throw Error('Recall still visible');
+ });
  const oldViewport=learnPage.viewportSize();
  for(const width of [320,390,768,1024]){
   await learnPage.setViewportSize({width,height:760});

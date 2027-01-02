@@ -579,6 +579,11 @@ try{
  assert.ok(!(await learnPage.innerText('#learningLessonBody')).includes('Two pairs.'));
  await learnPage.click('#learningBack');await learnPage.click('#learningBack');
  await learnPage.fill('#courseSearch','');
+ assert.equal(await learnPage.locator('.learningCard .courseGlyph svg path').count(),1);
+ assert.ok(await learnPage.locator('.learningCard').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await learnPage.emulateMedia({reducedMotion:'reduce'});
+ assert.equal(await learnPage.locator('.learningCard').first().evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+ await learnPage.emulateMedia({reducedMotion:'no-preference'});
  await learnPage.click('#learningCourses .learningCard');await learnPage.waitForSelector('#learningLessons .learningLessonRow');
  await learnPage.locator('#learningLessons .learningLessonRow').first().click();await learnPage.waitForSelector('#learningLessonBody strong');
  await learnPage.waitForFunction(()=>document.querySelector('#learningLessonBody img')?.naturalWidth>0);

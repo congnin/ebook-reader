@@ -423,9 +423,16 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
    more()
   }
   $('courseSearch').oninput=search;search();
-  for(const category of grouped){add(shelves,'h3',category,'learningCategoryTitle');const grid=add(shelves,'div',undefined,'learningGrid');
+  const grid=add(shelves,'div',undefined,'learningGrid');
+  for(const category of grouped){
    for(const c of catalog.courses.filter(c=>c.category===category)){
-    const card=button(grid,'',()=>openCourse(c),'learningCard'),cover=add(card,'div',undefined,'learningCover');add(cover,'span',c.title.slice(0,1).toUpperCase());if(c.cover){const img=add(cover,'img');img.alt='';image(img,c.cover.path,c.cover.sha,c.cover.sha)}
+    const card=button(grid,'',()=>openCourse(c),'learningCard');
+    const top=add(card,'span',undefined,'courseTop');
+    const icon=add(top,'span',undefined,'courseGlyph');
+    icon.setAttribute('aria-hidden','true');
+    drawCourseIcon(icon,c.id);
+    add(top,'span',category,'learningMuted');
+    const arrow=add(top,'span','›','courseArrow');arrow.setAttribute('aria-hidden','true');
     const info=add(card,'div',undefined,'learningCardInfo');add(info,'strong',c.title);add(info,'span',c.description,'learningDescription');add(info,'span',tally(c)+' / '+c.lessons.length+' completed','learningMuted');const bar=add(info,'progress');bar.max=c.lessons.length;bar.value=tally(c);bar.setAttribute('aria-label','Course progress')
    }
   }
@@ -531,4 +538,18 @@ export function createLearning({request,getToken,autoAllowed,isRealtime,onConnec
  window.addEventListener('pagehide',()=>saveProgress());window.addEventListener('online',()=>{hint=true;void refresh(false)});document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress();else{hint=true;void refresh(false)}});
  setInterval(()=>void refresh(false),15000);
  return {requestLesson:requests.start,open:async()=>{reviewing=false;screen.hidden=false;course=null;lesson=null;setView('home');await loadCache();if(!visible())return;renderHome();status(indexSha?'Saved courses available':'');hint=true;void refresh(!indexSha&&!!getToken())},back,visible,layers:()=>visible()?['learning',...(view==='home'?[]:['learningCourse']),...(view==='lesson'?['learningLesson']:[])]:[],notify:()=>{hint=true;void refresh(false)}}
+}
+
+function drawCourseIcon(node,id){
+ const icons=new Map([
+ ['english-natural',['#ffe3d8','#a23e22','M6 7h21v15H15l-6 5v-5H6z M12 13h9m-9 4h5 M27 14h7v16h-3v4l-6-4h-7v-4']],
+ ['economics-foundation',['#d4f5e4','#116949','M6 32h28 M10 26v-5m8 5V16m8 10V19m7 7V13 M6 16l11-8 7 4 9-7m-6 0h6v6']],
+ ['opencv-android',['#dceeff','#195aa5','M5 14V6h9m12 0h9v8m0 12v8h-9m-12 0H5v-8 M7 20Q20 2 33 20Q20 38 7 20Z M24 20a4 4 0 1 1-8 0a4 4 0 1 1 8 0']],
+ ['ai-engineering',['#eee4ff','#6742ac','M20 5v6m-2-6h4 M10 11h20q4 0 4 4v13q0 4-4 4H10q-4 0-4-4V15q0-4 4-4Z M3 19v5m34-5v5 M14 18v3m12-3v3m-10 5q4 3 8 0']],
+ ['system-design',['#ffedbc','#865009','M13 5h14v9H13z M20 14v6M10 25v-5h20v5 M4 25h12v9H4z M24 25h12v9H24z']]
+ ]);
+ const [bg,ink,path]=icons.get(id)||['#e4eef5','#385575','M20 11Q12 6 5 9v21q7-3 15 2 8-5 15-2V9q-7-3-15 2v21'];
+ node.style.background=bg;node.style.color=ink;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),shape=document.createElementNS(ns,'path');
+ svg.setAttribute('viewBox','0 0 40 40');shape.setAttribute('d',path);svg.append(shape);node.append(svg)
 }
